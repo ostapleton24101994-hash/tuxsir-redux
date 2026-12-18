@@ -1,0 +1,51 @@
+# Captures
+
+Captured on the Linux host with `dumpcap` (not `tshark`: Ubuntu's AppArmor profile for tshark blocks /dev/usbmon* and files under ~/Documents). Read them with `tshark -r - < file`.
+
+| File | Date | Bus | Controller address | What happened | Clean? |
+|---|---|---|---|---|---|
+| 000_rig_test_connect.pcapng | 2026-12-18 | usbmon3 | 3.5 (wired, XInput, 3537:1053) | Phase 1 rig test. GameSir Connect already open in the win10 VM; controller redirected into the VM via SPICE USB redirect; app detected the pad. No settings changed. ~75 s. | Yes: also usable as the baseline "connect + read full config" |
+| 001_idle_30s.pcapng | 2026-12-18 | usbmon3 | 3.5 | Idle baseline: app open, pad in VM, nothing touched, 30 s. Only `0F F2 00` heartbeat (1/s) and `12 …` state stream (~1000/s, every packet differs). | Yes |
+| 002_left_stick_deadzone_initial.pcapng | 2026-12-18 | usbmon3 | 3.5 | Profile 2, Sticks → Left Stick → Deadzone "Initial" dragged 10 → 20. App wrote live while dragging (13, 22, 21, 22, 21, 20). | Yes |
+| 003_left_stick_deadzone_initial_to_0.pcapng | 2026-12-18 | usbmon3 | 3.5 | Same slider 20 → 0 (passed through 48 on grab). | Yes |
+| 004_left_stick_deadzone_initial_back_to_10.pcapng | 2026-12-18 | usbmon3 | 3.5 | Same slider back to 10 (via 13, 10, 0, 13, 11, 10). Final bytes match the baseline exactly, so the pad is back to its original state. | Yes |
+| 005_left_stick_deadzone_max.pcapng | 2026-12-18 | usbmon3 | 3.5 | Left stick Deadzone "Max" 100 → 80 (via 84, 83, 81). | Yes |
+| 006_left_stick_deadzone_max_back_to_100.pcapng | 2026-12-18 | usbmon3 | 3.5 | Same slider 80 → 100 (via 90, 92). Last write was a single byte, because the curve points already matched. Back to baseline. | Yes |
+| 007_left_stick_antideadzone_initial.pcapng | 2026-12-18 | usbmon3 | 3.5 | Left stick Anti-Deadzone "Initial" 0 → 20 (via 17, 20, 21, 20). Curve y-points shift too. | Yes |
+| 008_left_stick_antideadzone_initial_back_to_0.pcapng | 2026-12-18 | usbmon3 | 3.5 | Same slider 20 → 0. Bytes back to baseline. | Yes |
+| 009_left_stick_antideadzone_max.pcapng | 2026-12-18 | usbmon3 | 3.5 | Left stick Anti-Deadzone "Max" 100 → 80 (via 86). | Yes |
+| 010_left_stick_antideadzone_max_back_to_100.pcapng | 2026-12-18 | usbmon3 | 3.5 | Same slider 80 → 100. Bytes back to baseline. | Yes |
+| 011_left_stick_curve_preset2.pcapng | 2026-12-18 | usbmon3 | 3.5 | Curve Adjustment: button 1 → button 2 ("bends up"; a strength slider appears, default 100). | Yes |
+| 012_left_stick_curve_preset2_slider.pcapng | 2026-12-18 | usbmon3 | 3.5 | Preset 2 strength slider 100 → 50 (via 51); graph goes straight. | Yes |
+| 013_left_stick_curve_preset3.pcapng | 2026-12-18 | usbmon3 | 3.5 | Button 3 clicked; slider stays 50, graph straight. | Yes |
+| 014_left_stick_curve_preset3_slider.pcapng | 2026-12-18 | usbmon3 | 3.5 | Preset 3 strength 50 → 100; graph becomes an S-curve. | Yes |
+| 015_left_stick_curve_preset4.pcapng | 2026-12-18 | usbmon3 | 3.5 | Button 4 (custom): 3 draggable middle dots appear (screenshot 08). | Yes |
+| 016_left_stick_curve_custom_drag_middle_point.pcapng | 2026-12-18 | usbmon3 | 3.5 | Custom: middle dot dragged up, (128,128) → (116,176). | Yes |
+| 017_left_stick_curve_back_to_preset1.pcapng | 2026-12-18 | usbmon3 | 3.5 | Button 1 (linear) again. Bytes back to baseline exactly. | Yes |
+| 018_left_stick_trajectory_raw.pcapng | 2026-12-18 | usbmon3 | 3.5 | Stick Trajectory Circle → Raw. | Yes |
+| 019_left_stick_trajectory_back_to_circle.pcapng | 2026-12-18 | usbmon3 | 3.5 | Raw → Circle. Back to baseline. | Yes |
+| 020_left_stick_adv_invert_x_on.pcapng | 2026-12-18 | usbmon3 | 3.5 | Left Stick → Advanced Settings: Invert X off → on. | Yes |
+| 021_left_stick_adv_invert_x_off.pcapng | 2026-12-18 | usbmon3 | 3.5 | Invert X on → off. | Yes |
+| 022_left_stick_adv_invert_y_on.pcapng | 2026-12-18 | usbmon3 | 3.5 | Invert Y off → on. | Yes |
+| 023_left_stick_adv_invert_y_off.pcapng | 2026-12-18 | usbmon3 | 3.5 | Invert Y on → off. | Yes |
+| 024_left_stick_adv_xy_sensitivity.pcapng | 2026-12-18 | usbmon3 | 3.5 | Advanced: X/Y Sensitivity Scale 50 → 20 (towards Horizontal). | Yes |
+| 025_left_stick_adv_xy_sensitivity_back_to_50.pcapng | 2026-12-18 | usbmon3 | 3.5 | Same slider 20 → 50 (via 47). | Yes |
+| 026_left_stick_adv_deadzone2_initial.pcapng | 2026-12-18 | usbmon3 | 3.5 | Advanced Settings "Deadzone" Initial 10 → 20. Wrote offset 553: the same byte as the main deadzone (it's a mirror, not a second deadzone). | Yes |
+| 027_left_stick_adv_deadzone2_back_to_10.pcapng | 2026-12-18 | usbmon3 | 3.5 | Same slider 20 → 10. Back to baseline. | Yes |
+| 028_left_stick_adv_output_right_stick.pcapng | 2026-12-18 | usbmon3 | 3.5 | Advanced: Output toggle left stick → right stick. | Yes |
+| 029_left_stick_adv_output_direction_buttons.pcapng | 2026-12-18 | usbmon3 | 3.5 | Output → direction buttons (no key set chosen). | Yes |
+| 030_left_stick_adv_output_dirbuttons_dpad.pcapng | 2026-12-18 | usbmon3 | 3.5 | Direction buttons: D-pad chosen. | Yes |
+| 031_left_stick_adv_output_dirbuttons_wasd.pcapng | 2026-12-18 | usbmon3 | 3.5 | Direction buttons: WASD chosen (centre = LShift). | Yes |
+| 032_left_stick_adv_output_mouse.pcapng | 2026-12-18 | usbmon3 | 3.5 | Output → mouse (DPI shows 50). | Yes |
+| 033_left_stick_adv_output_mouse_dpi.pcapng | 2026-12-18 | usbmon3 | 3.5 | Mouse DPI 50 → 80 (via 69, 77, 79). | Yes |
+| 034_left_stick_adv_output_mouse_dpi_back_to_50.pcapng | 2026-12-18 | usbmon3 | 3.5 | DPI 80 → 50. | Yes |
+| 035_left_stick_adv_output_back_to_left_stick.pcapng | 2026-12-18 | usbmon3 | 3.5 | Output → left stick. Bytes 577–581 still hold WASD/LShift from 031 (ignored in stick mode; baseline had 00s). | Yes |
+| 036_right_stick_deadzone_initial.pcapng | 2026-12-18 | usbmon3 | 3.5 | Right Stick Deadzone Initial 10 → 20. Wrote offset 585 = 553 + 32, as predicted. | Yes |
+| 037_right_stick_deadzone_initial_back_to_10.pcapng | 2026-12-18 | usbmon3 | 3.5 | Same slider 20 → 10. Back to baseline. | Yes |
+| 038_left_trigger_deadzone_initial.pcapng | 2026-12-18 | usbmon3 | 3.5 | Left Trigger Deadzone Initial 5 → 20 (offset 497, as predicted). **Side effect:** ~10 s later Owen opened the Right Trigger tab, and the app rewrote RT curve points (542–547) by itself. | Yes for LT; RT write is the app tidying up |
+| 039_left_trigger_deadzone_initial_back_to_5.pcapng | 2026-12-18 | usbmon3 | 3.5 | Same slider 20 → 5 (several releases). | Yes |
+| 040_left_trigger_hair_adaptive.pcapng | 2026-12-18 | usbmon3 | 3.5 | LT Hair Trigger Mode Off → Adaptive (an initial/max slider appears, 10/90). | Yes |
+| 041_left_trigger_hair_fixed.pcapng | 2026-12-18 | usbmon3 | 3.5 | Adaptive → Fixed. | Yes |
+| 042_left_trigger_hair_fixed_initial.pcapng | 2026-12-18 | usbmon3 | 3.5 | Hair trigger Initial 10 → 20 (via 19). | Yes |
+| 043_left_trigger_hair_fixed_initial_back_to_10.pcapng | 2026-12-18 | usbmon3 | 3.5 | Hair trigger Initial 20 → 10. | Yes |
+| 044_left_trigger_hair_off.pcapng | 2026-12-18 | usbmon3 | 3.5 | Fixed → Off. LT back to baseline. | Yes |

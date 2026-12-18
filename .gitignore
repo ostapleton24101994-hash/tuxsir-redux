@@ -1,1 +1,4 @@
 CLAUDE.md
+reference/
+captures/*.pcapng
+captures/*.pcap

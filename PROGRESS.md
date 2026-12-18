@@ -1,0 +1,65 @@
+# Progress
+
+## Current phase
+**Phase 1 done** (2026-12-18). Next: Phase 2 decisions (settings list and order).
+
+## Done
+- 2026-12-18 20:49–21:02: Wired XInput descriptors dumped; mode survey (Switch 057E:2009, PS4 054C:09CC) done. Pad left in XInput (green).
+- 2026-12-18: Local folder linked to GitHub repo `ostapleton24101994-hash/tuxsir-redux` (private). Icons pushed. `CLAUDE.md` is gitignored and stays local.
+- 2026-12-18: Found existing work: padctl (input only, experimental Cyclone 2 config) and MiguelSanzBr/gamesir-cyclone2-linux (config protocol, MIT, derived from unpacking GameSir Connect).
+- 2026-12-18: Dongle descriptor dumped (see PROTOCOL.md).
+
+## Decisions (Owen)
+- 2026-12-18: Commits use GitHub username + GitHub no-reply email (repo-local git config).
+- 2026-12-18: Reverse engineer wired XInput mode first.
+- 2026-12-18: Goal is to support **wired and wireless** (dongle, and Bluetooth if possible).
+- 2026-12-18: Don't build on MiguelSanzBr's project. Use it only as a map of what to look for; everything in PROTOCOL.md must be confirmed by our own captures, and our code is our own.
+- 2026-12-18: Phase 3 explanations: give the result plus a simple ELI5 of the protocol; full detail lives in PROTOCOL.md.
+- 2026-12-18: Install padctl (v0.1.33 .deb). Install it *after* the Phase 0 baseline readings. Not yet installed.
+
+## Open issues
+- 2026-12-18 (capture 038): **just opening the Right Trigger tab made GameSir Connect write** RT curve points (bytes 542–547) from `39 40 80 80 C6 BF` (baseline) to `28 29 80 80 D7 D6`. It recomputes the points from its own model and saves them. Harmless, near-linear either way. Our tool must not write on view.
+- Profile 2 left stick bytes 577–581 now hold WASD/LShift (from capture 031); baseline had 00s. No effect while output = left stick. Clear with reset-to-default or our own restore later.
+- ~~2026-12-18 ~20:35: Controller unplugged from the cable (it was on a hub at USB 3-6.2) and since then won't light up or enumerate over the cable. Nothing had been sent to it (read-only recon only). Next: reboot, try another cable/port, charge.~~ **Fixed 20:47** by pressing the reset hole on the back (forces power-off). It then woke and connected wirelessly via the dongle in PS4 mode.
+- Dongle is 3537:0575 when idle and 054C:09CC when the pad is in PS4 mode. Expect 3537:100b when the pad is in XInput mode (per other projects); to confirm.
+
+## Phase 1 notes
+- 2026-12-18: Existing libvirt VM `win10` found (q35, 8 GB, 6 vCPU, SATA qcow2 disk on SSD, QXL, SPICE USB redirection ×2, no snapshots). Owen had forgotten it.
+- It is very slow because **AMD SVM is disabled in BIOS** (`SVM disabled (by BIOS) in MSR_VM_CR`, no /dev/kvm), so the domain runs as `type='qemu'` (software emulation).
+- Plan: Owen enables SVM Mode in BIOS (MSI: OC → Advanced CPU Configuration → SVM Mode). Then (with approval) switch domain to `type='kvm'`, `cpu mode='host-passthrough'`, add Hyper-V enlightenments. Optional later: move disk SATA → virtio (needs virtio drivers in Windows; virtio-win ISO is in ~/Downloads).
+- 2026-12-18 21:20: SVM enabled in BIOS by Owen; /dev/kvm present. VM switched to `type='kvm'`, host-passthrough CPU (1×3×2), Hyper-V enlightenments. No snapshot (Owen: doesn't care much about the VM). Old XML was saved in the session scratchpad only.
+- 2026-12-18 decisions (Owen): use existing VM; GameSir Connect from GameSir's website; usbmon udev rule + `wireshark` group.
+- Capture setup: tshark installed, `/etc/modules-load.d/usbmon.conf`, `/etc/udev/rules.d/60-usbmon.rules` (GROUP=wireshark, 0640), owen added to `wireshark` (use `sg wireshark -c …` until he re-logs in). AppArmor blocks `tshark` from /dev/usbmon* and from ~/Documents files: capture with `dumpcap`, read with `tshark -r - < file`.
+- Passthrough: SPICE USB redirect (virt-manager → Virtual Machine → Redirect USB device). Host usbmon still sees all traffic.
+- Rig test passed: capture 000 shows GameSir Connect reading firmware, active profile and all records. Controller firmware 3.2.6.
+
+## Settings inventory (from Owen walking GameSir Connect, 2026-12-18; main screen only, sub-menus still to list)
+
+- **Top bar:** profiles 1–4 (hint: M + right stick up/down switches on the pad) · settings (language; check for updates: later, maybe) · light/dark theme · information (firmware version, turbo on/off; our version should link to the GitHub repo) · firmware upgrade (**never implement or use**) · **reset to default (wanted)** · **button test (wanted)** · back.
+- **Lights (top left):** profiles 1–4 (separate from the main profiles?) · presets: flow, rainbow, pulse, standoff, alarm, off · brightness slider · speed slider.
+- **Centre:** controller picture with the current section highlighted · "Cyclone 2" + battery indicator · **report rate**: 250 / 500 / 1000 Hz.
+- **Motion (top right):** X-axis output mode (yaw / roll) · activate method (off / hold to turn on / press to switch / always on) · activate button (any button) · output (sticks / X button? / mouse).
+- **Triggers (bottom left):** LT and RT each: two-ended deadzone slider · hair trigger mode (off / adaptive / fixed).
+- **Sticks (bottom middle):** L and R each: two-ended deadzone slider · anti-deadzone slider · output/input curve graph (click for more).
+- **Buttons (bottom right):** remap face buttons · map back buttons (L4/R4) to any controller button · shift layer (Owen unsure how it works).
+- GameSir Connect version **1.14.2**. Firmware-upgrade icon shows a red dot (update available): **do not accept**.
+- Top-level tabs in detail view: Buttons · Sticks · Motion · Triggers · Vibrations · Lights (LB/RB page between them).
+- **Lights (detail):** 4 animation slots I–IV (M + left stick left/right switches on the pad), copy-slot button · presets (flow, rainbow, pulse, standoff, alarm, off) · keyframes (add/remove, drag to reorder, play/pause) · 4 individually coloured LEDs (1 left, 2 top/home, 3 right, 4 bottom) · brightness · speed · audio reactive mode (off) · pick up to wake (on) · sleep when inactive for (10 min).
+- **Motion (detail):** two gyro configs, Aim and Tilt (switched with LT/RT) · X-axis output mode · activate method · activate button · output · deadzone (initial/max) · anti-deadzone (initial/max) · curve adjustment (4 presets, last looks custom) · X/Y sensitivity scale (horizontal ↔ vertical balance) · invert X · invert Y · live gyro X/Y % readout.
+- **Buttons (detail):** every button can be remapped: LT, LB, L3, D-pad ×4, View, Share, Menu, RT, RB, Y, B, A, X, R3, L4, R4. Current state: L4 → LB, R4 → R4.
+- **Sticks (detail):** Left/Right tabs · deadzone (initial/max) · anti-deadzone (initial/max) · curve adjustment (4 presets) · stick trajectory: circle / raw · "Advanced Settings" button (not seen yet) · live X/Y % readout.
+- **Triggers (detail):** Left/Right tabs · deadzone (initial/max; LT currently starts a little above 0 and ends a little below max) · anti-deadzone (initial/max) · curve adjustment (4 presets) · hair trigger: off / adaptive / fixed · live % gauge.
+- **Vibrations:** left grip level · right grip level (both ~75%) · "try grip vibration" toggle (LT/RT to test). No trigger motors.
+- Not seen yet: stick Advanced Settings, turbo, macros.
+- Screenshots saved locally in `reference/gamesir-connect-screenshots/` (gitignored). Owen likes the visual style (clickable controller diagram, per-LED colour dots, live gyro view): use as Phase 7 inspiration.
+- Screenshots of GameSir Connect stay local (GameSir's UI, don't commit them).
+
+## Phase 7 UI ideas (from Owen)
+- Visual style of GameSir Connect: clickable controller diagram, per-LED colour dots, live gyro view.
+- Live input view on settings screens: pressing triggers or moving sticks shows position and % in real time. Comes from the 0x12 state stream; also powers the button test screen.
+
+## Next
+1. ~~Get the controller enumerating over the cable again.~~ Done. Wired descriptors dumped 20:49.
+3. ~~Check modes other than XInput.~~ Done 2026-12-18: XInput, Switch, PS4 recorded over the cable. Config channel exists in XInput only. Android not reachable over the cable.
+4. ~~Install padctl.~~ Done 2026-12-18 21:03: padctl 0.1.33 .deb installed, user service enabled. Pad claimed (xpad detached), virtual "Xbox Elite Series 2 GameSir" on event12. evtest confirmed sticks, triggers, ABXY, LB/RB, L3/R3, D-pad, L4/R4 (BTN_TRIGGER_HAPPY1/2). Not yet tested: stick Y direction, Home, Share, M. Undo: `systemctl --user disable --now padctl` (quick) or `sudo apt remove padctl`. Possible upstream contribution: padctl lists the Cyclone 2 as hardware-untested.
+5. Ask Phase 1 decisions.

@@ -1,0 +1,184 @@
+# Cyclone 2 protocol
+
+Status key: `guessed` / `confirmed by capture` / `confirmed by write`.
+Source notes: this file contains only what we observed ourselves. Other projects are referenced as hints, never as proof.
+
+## Devices seen
+
+| VID:PID | What | bcdDevice | Notes |
+|---|---|---|---|
+| 3537:1053 | Controller, wired, XInput mode | 3.26 | Product string "Xbox 360 Controller for Windows", serial (omitted), USB 2.0 full-speed, 500 mA. See "Wired interfaces" below. When the cable went in (20:48) the dongle dropped back to idle 0575. |
+| 057E:2009 | Controller, wired, **Switch mode** (red light) | 3.26 | Seen 2026-12-18 20:58. Product "Gamepad". One HID interface (0), EP 0x82 IN / 0x02 OUT, 64 B. Bound by kernel `nintendo` driver (gyro exposed as "Gamepad (IMU)"). Standard Switch Pro descriptor (203 B): report IDs 0x30, 0x21, 0x81 in; 0x01, 0x10, 0x80, 0x82 out; vendor page 0xFF00 only. **No 0xFFF0 config channel** in this mode. Entered with Menu + Share (Owen), from XInput. |
+| 054C:09CC | Controller, wired, **PS4 mode** (blue light) | 3.26 | Seen 2026-12-18 ~21:00. Product "Wireless Controller". One HID interface (0), EP 0x82 IN / 0x02 OUT, 64 B. Bound by kernel `playstation` driver. Standard DS4 v2 descriptor (467 B), vendor pages 0xFF00/02/05/80. **No 0xFFF0 config channel** (its 0x10/0x12 report IDs are DS4 feature reports, not GameSir's). Entered with Menu + Share from Switch mode. |
+| 3537:0575 | 2.4 GHz dongle, **no controller connected** (idle) | 1.16 | Full-speed, 500 mA. One HID interface (0), EP 0x82 IN / 0x02 OUT, 64 B, 1 ms. |
+| 054C:09CC | 2.4 GHz dongle, **controller connected in PS4 mode** | 1.16 | Seen 2026-12-18 20:47. Dongle re-enumerated with Sony DS4 v2 IDs, product "Wireless Controller", bound by kernel `playstation` driver (hidraw3). Descriptor not yet dumped. The dongle takes on the identity of the pad's current mode. |
+
+Hints from other projects (unverified): wired 0x101D / 0x1053, 2.4 GHz 0x102A, dongle 0x100B.
+
+## Dongle (3537:0575) HID report descriptor (114 bytes)
+
+```
+05 0c 09 01 a1 01 85 dd 15 00 25 01 09 e9 09 ea 75 01 95 02 81 02 75 01 95 06 81 01 c0
+06 32 ff 09 74 a1 01 85 41 09 75 15 00 26 ff 00 95 3f 75 08 81 02 85 41 09 76 15 00 26 ff 00 95 3f 75 08 91 02 c0
+06 f0 ff 09 40 a1 01 06 00 ff 09 00 85 10 15 00 26 ff 00 35 00 46 ff 00 75 08 95 3f 81 02 85 12 09 21 95 3f 81 02 85 0f 09 22 95 3f 91 02 c0
+```
+
+Decoded:
+
+| Collection | Report ID | Direction | Size | Guess |
+|---|---|---|---|---|
+| Consumer (0x0C) | 0xDD | in | 1 B | Volume up/down bits |
+| Vendor 0xFF32 | 0x41 | in + out | 63 B | Unknown second vendor channel |
+| Vendor 0xFFF0 | 0x10 | in | 63 B | Config answers (`guessed`) |
+| Vendor 0xFFF0 | 0x12 | in | 63 B | Gamepad state stream (`guessed`) |
+| Vendor 0xFFF0 | 0x0F | out | 63 B | Config commands (`guessed`) |
+
+The 0xFFF0 layout matches what the other projects describe for wired, so wireless config through the dongle looks possible. `guessed`
+
+## Wired (3537:1053) interfaces
+
+| Interface | Class | Driver | Endpoints | Use |
+|---|---|---|---|---|
+| 0 | 0xFF/0x5D/0x01 (Xbox 360 vendor class) | `xpad` | 0x82 IN 32 B / 1 ms, 0x02 OUT 32 B / 8 ms | Normal gamepad input (Xbox 360 protocol) |
+| 1 | HID | `usbhid` (hid-generic), hidraw | 0x84 IN 64 B / 1 ms, 0x04 OUT 64 B / 5 ms | Keyboard, consumer, mouse + vendor config channel |
+
+hidraw nodes are `root:root 0600` by default, so a udev rule will be needed to open interface 1 without root.
+
+## Wired (3537:1053) interface 1 HID report descriptor (214 bytes)
+
+```
+05 01 09 06 a1 01 85 03 05 07 19 e0 29 e7 15 00 25 01 75 01 95 08 81 02 75 08 95 01 81 01 05 07
+19 00 2a ff 00 15 00 26 ff 00 75 08 95 06 81 00 05 08 19 01 29 03 25 01 75 01 95 03 91 02 95 05
+91 01 c0 06 0c 00 09 01 a1 01 85 02 19 00 2b ff ff 00 00 15 00 27 ff ff 00 00 75 10 95 02 81 00
+c0 05 01 09 02 a1 01 85 09 09 01 a1 00 05 09 19 01 29 05 15 00 25 01 95 05 75 01 81 02 95 01 75
+03 81 01 05 01 09 30 09 31 16 01 80 26 ff 7f 75 10 95 02 81 06 09 38 15 81 25 7f 75 08 95 01 81
+06 95 01 81 03 c0 c0 06 f0 ff 09 40 a1 01 06 00 ff 09 00 85 10 15 00 26 ff 00 35 00 46 ff 00 75
+08 95 3f 81 02 85 12 09 21 95 3f 81 02 85 0f 09 22 95 3f 91 02 c0
+```
+
+| Collection | Report ID | Direction | Size | Guess |
+|---|---|---|---|---|
+| Keyboard | 0x03 | in (+ LED out) | 8 B | Buttons remapped to keyboard keys |
+| Consumer | 0x02 | in | 2 × 16 bit | Media keys |
+| Mouse | 0x09 | in | 5 buttons, X/Y 16 bit, wheel | Buttons/stick remapped to mouse |
+| Vendor 0xFFF0 | 0x10 | in | 63 B | Config answers (`guessed`) |
+| Vendor 0xFFF0 | 0x12 | in | 63 B | Gamepad state stream (`guessed`) |
+| Vendor 0xFFF0 | 0x0F | out | 63 B | Config commands (`guessed`) |
+
+**Key finding:** the 0xFFF0 vendor collection (reports 0x0F / 0x10 / 0x12) is byte-for-byte identical on wired and on the idle dongle. The dongle's extra 0xFF32 / report 0x41 channel is not present on wired, so it is probably dongle-specific (pairing or dongle settings?). `guessed`
+
+## First look at the config traffic (capture 000)
+
+From `000_rig_test_connect.pcapng` (GameSir Connect connecting over wired XInput, no settings changed). PC → pad goes out on EP 0x04 as report 0x0F; pad → PC comes back on EP 0x84 as reports 0x10 / 0x12. All `confirmed by capture` unless marked.
+
+| Count | PC → pad (first bytes) | Pad → PC answer | Meaning |
+|---|---|---|---|
+| 1 | `0F 09 00` | `10 0A 30 00 33 00 32 00 36 …` | Firmware version. ASCII digits separated by NULs: "0","3","2","6" → **3.2.6**, which matches USB bcdDevice 3.26. |
+| 1 | `0F 0B 00` | `10 0C 02 …` | Active profile = 2 (`guessed`: numbering may be 0- or 1-based) |
+| 12 each | `0F 04 nn hi lo 3A` for nn = 01–05 | `10 05 …` (71 total) | Read 0x3A = 58 bytes from record nn, offset hi:lo (0x0000, 0x003A, 0x0074 …). 12 reads × 58 = 696 bytes per record. |
+| 11 | `0F 04 20 …` | `10 05 …` | Same read for record 0x20 (`guessed`: lighting) |
+| 2 | `0F 0D 01 …` | none | Unknown (`guessed`: lighting preview) |
+| 69 | `0F F2 00` | none | Heartbeat, about once a second |
+| 68 497 | — | `12 80 …` | Gamepad state stream (constant) |
+
+This matches the map from the other project's notes. Every field still needs a one-change capture before it counts as decoded.
+
+## Write command (from capture 002)
+
+`0F 03 <record> <offset hi> <offset lo> <length> <data…>` writes `length` bytes into a record at that offset. The pad answers `10 06 00` (ack). `confirmed by capture`
+
+- The app writes **live while a slider is dragged** (several writes per drag), and each write is sent twice about 200 ms apart (both acked).
+- It writes only the byte range that changed: the length varied between 0x0E and 0x0C depending on which trailing bytes differed.
+- No separate save or commit command was seen.
+
+## Profile record: left stick (record = profile number, 1–4)
+
+Base offset 550 (0x0226). From the baseline read (capture 000, profile 2) and the change in capture 002:
+
+| Offset | Baseline value | Meaning | Status |
+|---|---|---|---|
+| 550 | 01 | ? (stick block on?) | guessed |
+| **551** | **00** | **Stick trajectory:** 0 = Circle, 1 = Raw. Captures 018–019. | **confirmed by capture** |
+| 552 | 01 | ? (deadzone on?) | guessed |
+| **553** | **0A (10)** | **Deadzone initial, %, 1 byte.** Captures 002–004: 10 → 20 (0x14) → 0 (0x00) → 10 (0x0A). | **confirmed by capture** |
+| **554** | **64 (100)** | **Deadzone max, %.** Captures 005–006: 100 → 80 (0x50) → 100. | **confirmed by capture** |
+| **555** | **00** | **Anti-deadzone initial, %.** Captures 007–008: 0 → 20 (0x14) → 0. | **confirmed by capture** |
+| **556** | **64 (100)** | **Anti-deadzone max, %.** Captures 009–010: 100 → 80 (0x50) → 100. | **confirmed by capture** |
+| 557 | 01 | ? (curve on?) Never changed. | guessed |
+| **558** | **00** | **Curve preset:** 0 = linear (button 1), 1 = button 2 ("accelerating", below the diagonal), 2 = button 3 (S-curve), 3 = custom (button 4). Captures 011, 013, 015, 017. | **confirmed by capture** |
+| **559** | **64 (100)** | **Curve strength** (the unlabelled slider under presets 2/3), 0–100; 50 = straight line. Linear keeps 100. Captures 012, 014. | **confirmed by capture** |
+| **560–569** | 00 00, 28 29, 80 80, D7 D6, FF FF | **5 curve points as (x, y) byte pairs on 0–255.** Ends are always (0,0) and (255,255). The app computes the middle three from preset + strength + deadzones and always sends them; the pad just uses the points. Custom (preset 3) lets you drag the middle three: capture 016 moved point 3 (bytes 564–565) from (128,128) to (116,176). | **confirmed by capture** |
+
+| 570 | 01 | ? (output block on?) | guessed |
+| **571** | **00** | **Invert X** (Advanced Settings): 0 off, 1 on. Captures 020–021. | **confirmed by capture** |
+| **572** | **00** | **Invert Y**: 0 off, 1 on. Captures 022–023. | **confirmed by capture** |
+| **573** | **32 (50)** | **X/Y sensitivity scale**, 0–100, 50 = even; lower = towards Horizontal. Captures 024–025. | **confirmed by capture** |
+| **574** | **32 (50)** | **Mouse DPI** (used when output = mouse). 50 → 80 (0x50) → 50. Captures 033–034. | **confirmed by capture** |
+| **575** | **01** | **Output target:** 1 = left stick, 2 = right stick, 3 = direction buttons, 4 = mouse. Captures 028, 029, 032, 035. | **confirmed by capture** |
+| 576 | 00 | ? Never changed. | guessed |
+| **577–581** | 00 00 00 ? ? | **Direction-button keys:** up, down, left, right, centre (stick click). Used when output = 3. D-pad preset wrote `01 02 03 04 FF`; WASD preset wrote `4F 5D 5C 5E 68`. Not cleared when the output changes back. Captures 030–031. | **confirmed by capture** |
+
+Advanced Settings screen (screenshot 09): Output (target icon) · X/Y sensitivity scale · Invert X · Invert Y · Deadzone (initial/max). **That Deadzone is the same setting as the main one (offset 553/554), shown again: captures 026–027.**
+
+**Right stick:** the same 32-byte layout at base offset **582** (= 550 + 32). Checked with the deadzone initial at 585 (captures 036–037). The other right stick fields are `confirmed by capture` for the left stick and assumed the same for the right (`guessed`, high confidence).
+
+Curve points seen:
+
+| Setting | P2 | P3 | P4 |
+|---|---|---|---|
+| Linear (baseline, deadzone 10) | (40,41) | (128,128) | (215,214) |
+| Preset 2 @ 100 | (94,23) | (176,79) | (232,161) |
+| Preset 2 @ 50 | (57,59)* | (128,128) | (198,196) |
+| Preset 3 @ 100 | (40,77) | (128,128) | (215,179) |
+
+\* partly from the previous write; only the changed bytes were sent.
+
+ELI5: the pad only stores five dots and joins them up. "Presets" and "strength" only exist in the app, which computes the dots, so our tool can offer any curve.
+
+Example write (deadzone initial = 20, plus recomputed curve points):
+`0F 03 02 02 29 0E | 14 64 00 64 01 00 64 00 00 29 29 81 80 D6` → ack `10 06 00`.
+
+## Profile record: triggers
+
+LT block at offset **494**, RT block at **522** (28 bytes each). Baseline (capture 000, profile 2), LT: `00 00 01 05 5F 00 64 00 00 00 00 00 00 0A 5A 01 00 64 00 00 39 40 80 80 C6 BF FF FF`
+
+| LT offset | Baseline | Meaning | Status |
+|---|---|---|---|
+| 494–495 | 00 00 | ? (turbo on, turbo speed?) | guessed |
+| 496 | 01 | ? (deadzone on?) | guessed |
+| **497** | **05** | **Deadzone initial, %.** 5 → 20 → 5. Captures 038–039. | **confirmed by capture** |
+| 498 | 5F (95) | Deadzone max, % (the app shows 95) | guessed (same pattern as sticks) |
+| 499 | 00 | Anti-deadzone initial, % | guessed |
+| 500 | 64 | Anti-deadzone max, % | guessed |
+| 501–505 | 00… | ? (mapping / toggle?) | guessed |
+| **506** | **00** | **Hair trigger mode:** 0x00 off, 0x81 adaptive, 0x82 fixed (bit 7 = on, bit 0 = adaptive, bit 1 = fixed). Captures 040, 041, 044. | **confirmed by capture** |
+| **507** | **0A (10)** | **Hair trigger initial, %.** 10 → 20 → 10. Captures 042–043. | **confirmed by capture** |
+| 508 | 5A (90) | Hair trigger max, % (the app shows 90) | guessed |
+| 509–521 | 01 00 64, 00 00 39 40 80 80 C6 BF FF FF | Curve: ? / preset / strength / 5 points (same as sticks) | guessed |
+
+The app writes the deadzone together with recomputed curve points, exactly as for the sticks: `0F 03 02 01 F1 17 | 14 5F 00 64 …`.
+
+## Key codes (seen so far)
+
+| Code | Key | Source |
+|---|---|---|
+| 0x01 | D-pad Up | capture 030 |
+| 0x02 | D-pad Down | capture 030 |
+| 0x03 | D-pad Left | capture 030 |
+| 0x04 | D-pad Right | capture 030 |
+| 0x4F (79) | W | capture 031 |
+| 0x5C (92) | A | capture 031 |
+| 0x5D (93) | S | capture 031 |
+| 0x5E (94) | D | capture 031 |
+| 0x68 (104) | Left Shift | capture 031 (Owen confirmed the label) |
+| 0xFF | none | capture 030 |
+
+## Mode switching (observed)
+
+Menu + Share cycles the wired mode: XInput (green) → Switch (red) → PS4 (blue) → XInput (2026-12-18, confirmed by enumeration). Android/HID mode is not in this cycle. Home + A (manual's Android combo) did nothing on wired (2026-12-18); Android mode is probably Bluetooth-only (the manual lists Home + A under Bluetooth pairing). Not explored further, per the no-guessing rule.
+
+**Summary:** the 0xFFF0 config channel exists only in XInput mode (wired 3537:1053 and idle dongle 3537:0575). Switch and PS4 modes enumerate as genuine Nintendo/Sony IDs with standard descriptors and no config channel. The mode is remembered per connection type: wireless came up as PS4 while wired was XInput. The manual lists Home + X / Y / A instead and doesn't mention PS4 mode. Holding M shows the mode colour (confirmed: green in XInput).
+
+## Open questions
+- Wireless came up in PS4 mode while wired came up in XInput. Does the pad keep a separate mode per connection type?
+- What is the dongle's 0x41 channel for?
