@@ -78,3 +78,14 @@ Captured on the Linux host with `dumpcap` (not `tshark`: Ubuntu's AppArmor profi
 | 070_button_L4_mouse_targets_sweep.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 → Advanced → Mouse: clicked Left, Middle, Right, MB4, MB5, Scroll Up, Scroll Down in order (one accidental trip into the shift layer: `0F 07 05`/`0F 07 02` only). | Yes |
 | 071_button_L4_keyboard_sample.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 → Advanced → Keyboard: Esc, F1, `, 1, Backspace, Tab, Q, Caps, Enter, Z, RShift, Space. All 12 matched the row-by-row prediction. | Yes |
 | 072_button_L4_back_to_LB.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 → LB. Back to baseline. | Yes |
+| 073_button_L4_numpad_sample.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 → Numeric Keypad: Num Lock, 7, 4, 1, 0, Enter. | Yes |
+| 074_button_L4_numpad_sample2.pcapng | 2026-12-18 | usbmon3 | 3.5 | Numeric Keypad: / * − + . Insert Home PgUp Delete End PgDn ↑ ← ↓ → VolDown Mute VolUp Play Stop Prev Next (in that order). | Yes |
+| 075_button_L4_back_to_LB_2.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 → LB after the numpad sweep. Back to baseline. | Yes |
+| 076_macro_tab_view.pcapng | 2026-12-18 | usbmon3 | 3.5 | Opened L4 → Advanced → Macro tab (screenshot 16). Nothing sent. | Yes |
+| 077_macro_L4_single_action_A.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 macro: + one action (A, interval 0, duration 100), Confirm. One write at Confirm; it also cleared L4's LB remap (178–179 = 00 00). | Yes |
+| 078_macro_L4_duration_250.pcapng | 2026-12-18 | usbmon3 | 3.5 | Macro action 1 duration 100 → 250, Confirm. | Yes |
+| 079_macro_L4_add_second_action_B.pcapng | 2026-12-18 | usbmon3 | 3.5 | Macro: + second action B (defaults; interval between A and B shows 100), Confirm (screenshot 18). | Yes |
+| 080_macro_L4_long_press.pcapng | 2026-12-18 | usbmon3 | 3.5 | Macro trigger Single Press → Long Press, Confirm (183: 01 → 03). | Yes |
+| 081_macro_L4_loop_on.pcapng | 2026-12-18 | usbmon3 | 3.5 | Macro Loop on, Confirm (183: 03 → 07). No extra loop setting in the app. | Yes |
+| 082_macro_L4_clear_all.pcapng | 2026-12-18 | usbmon3 | 3.5 | Macro: Clear All (183 = 06, loop/count/steps zeroed), Loop off (183 = 02), Single Press (183 = 00), Confirm. Macro area back to baseline zeros. | Yes |
+| 083_button_L4_back_to_LB_3.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 → LB (178–179 = 01 05). Back to baseline. | Yes |

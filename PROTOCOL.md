@@ -172,6 +172,23 @@ LT block at offset **494**, RT block at **522** (28 bytes each). Baseline (captu
 
 The app writes the deadzone together with recomputed curve points, exactly as for the sticks: `0F 03 02 01 F1 17 | 14 5F 00 64 …`.
 
+## Macros (L4 and R4 only)
+
+L4's macro area follows its 7-byte slot: offsets **183–334** (152 bytes). R4's follows at 342. Macros are written **only when Confirm is pressed** in the app's Macro tab (screenshots 16–18). Saving a macro **turns the button's normal remap off** (178–179 = 00 00, capture 077).
+
+| L4 offset | Meaning | Status |
+|---|---|---|
+| **183** | **Macro flags:** bit 0 = on, bit 1 = long press (0 = single press), bit 2 = loop. Seen: 01, 03, 07, 06, 02, 00. | **confirmed by capture** (077, 080, 081, 082) |
+| 184–185 | Loop time? Always 00 00; not exposed by the app. | guessed |
+| **186** | **Number of actions** (max 30) | **confirmed by capture** (077, 079) |
+| **187…** | **Actions, 5 bytes each:** `button | hold ms (u16 big-endian) | gap after ms (u16 BE)`. The button uses the key code tables above. | **confirmed by capture** (077–079) |
+
+Example (capture 079), "A for 250 ms, wait 100, B for 100 ms":
+`0F 03 02 00 BA 0B | 02 | 09 00 FA 00 64 | 0A 00 64 00 64`
+The app shows the last action's gap as 0 but stores 100; presumably ignored.
+
+**Clear All** (082) writes 183 onward with zeros: flags, loop time, count and the used action slots.
+
 ## Records and switching
 
 - Records 1–4 = profiles, **record 5 = shift layer** (same layout as a profile). `confirmed by capture` (067: a shift-layer remap of A wrote record 5 offset 122).
@@ -223,7 +240,24 @@ Codes count **row by row across the app's on-screen keyboard** (screenshot 14), 
 | 5 | LShift 104, Z 105, X 106, C 107, V 108, B 109, N 110, M 111, , 112, . 113, / 114, RShift 115 |
 | 6 | LCtrl 116, Win 117, LAlt 118, Space 119, RAlt 120, RCtrl 121 |
 
-Numeric Keypad tab: probably 122 upward (the other project's range ends at 154). Not sampled yet.
+### Numeric Keypad tab codes (captures 073–074, every key clicked)
+
+| Code | Key | Code | Key |
+|---|---|---|---|
+| 122 | Insert | 137 | Numpad . |
+| 123 | Home | 138 | Numpad Enter |
+| 124 | Page Up | 139–148 | Numpad 0–9 |
+| 125 | Delete | 149 | Play/Pause |
+| 126 | End | 150 | Stop |
+| 127 | Page Down | 151 | Next track |
+| 128 | ↑ | 152 | Previous track |
+| 129 | ↓ | 153 | Volume up |
+| 130 | ← | 154 | Volume down |
+| 131 | → | 155 | Mute |
+| 132 | Num Lock | | |
+| 133–136 | Numpad / * − + | | |
+
+`confirmed by capture` (Play/Stop/Prev/Next and the volume keys were clicked in screen order; codes assigned from the icons in screenshot 15).
 
 ## Profile record: buttons
 

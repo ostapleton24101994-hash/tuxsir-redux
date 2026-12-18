@@ -1,7 +1,7 @@
 # Progress
 
 ## Current phase
-**Phase 1 done** (2026-12-18). Next: Phase 2 decisions (settings list and order).
+**Phase 4 (decoding settings) in progress** (2026-12-18). Done: sticks, triggers (deadzone and hair trigger), report rate, vibration, buttons, shift layer, all key codes, macros. Left: motion/gyro, lights, profiles and reset to default, plus the guessed fields still to confirm (trigger anti-deadzone and curve, right grip vibration, macro on R4).
 
 ## Done
 - 2026-12-18 20:49–21:02: Wired XInput descriptors dumped; mode survey (Switch 057E:2009, PS4 054C:09CC) done. Pad left in XInput (green).
