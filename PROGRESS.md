@@ -18,6 +18,7 @@
 - 2026-12-18: Install padctl (v0.1.33 .deb). Install it *after* the Phase 0 baseline readings. Not yet installed.
 
 ## Open issues
+- Profile 2 R4 slot (337–338) is now 00 00 (not remapped); baseline was 01 12 (remapped to itself). Same behaviour. Restore exactly later if wanted.
 - 2026-12-18 (capture 038): **just opening the Right Trigger tab made GameSir Connect write** RT curve points (bytes 542–547) from `39 40 80 80 C6 BF` (baseline) to `28 29 80 80 D7 D6`. It recomputes the points from its own model and saves them. Harmless, near-linear either way. Our tool must not write on view.
 - Profile 2 left stick bytes 577–581 now hold WASD/LShift (from capture 031); baseline had 00s. No effect while output = left stick. Clear with reset-to-default or our own restore later.
 - ~~2026-12-18 ~20:35: Controller unplugged from the cable (it was on a hub at USB 3-6.2) and since then won't light up or enumerate over the cable. Nothing had been sent to it (read-only recon only). Next: reboot, try another cable/port, charge.~~ **Fixed 20:47** by pressing the reset hole on the back (forces power-off). It then woke and connected wirelessly via the dongle in PS4 mode.
@@ -56,6 +57,7 @@
 
 ## Phase 7 UI ideas (from Owen)
 - Visual style of GameSir Connect: clickable controller diagram, per-LED colour dots, live gyro view.
+- Button remapping: clicking a button on the home screen jumps straight to its picker; picking a target closes the picker in one click; clicking the selected target again removes the mapping. Keep this quick flow.
 - Live input view on settings screens: pressing triggers or moving sticks shows position and % in real time. Comes from the 0x12 state stream; also powers the button test screen.
 
 ## Next

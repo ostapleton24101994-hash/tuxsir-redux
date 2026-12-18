@@ -49,3 +49,32 @@ Captured on the Linux host with `dumpcap` (not `tshark`: Ubuntu's AppArmor profi
 | 042_left_trigger_hair_fixed_initial.pcapng | 2026-12-18 | usbmon3 | 3.5 | Hair trigger Initial 10 → 20 (via 19). | Yes |
 | 043_left_trigger_hair_fixed_initial_back_to_10.pcapng | 2026-12-18 | usbmon3 | 3.5 | Hair trigger Initial 20 → 10. | Yes |
 | 044_left_trigger_hair_off.pcapng | 2026-12-18 | usbmon3 | 3.5 | Fixed → Off. LT back to baseline. | Yes |
+| 045_report_rate_500.pcapng | 2026-12-18 | usbmon3 | 3.5 | Home screen: Report Rate 1000 → 500 Hz. State stream drops from 1000/s to 500/s at the moment of the write. Also `0F 0D 01 01` on opening the home screen. | Yes |
+| 046_report_rate_250.pcapng | 2026-12-18 | usbmon3 | 3.5 | 500 → 250 Hz. Stream drops to 250/s. | Yes |
+| 047_report_rate_back_to_1000.pcapng | 2026-12-18 | usbmon3 | 3.5 | 250 → 1000 Hz. Stream back to 1000/s. Back to baseline. | Yes |
+| 048_vibration_left_grip.pcapng | 2026-12-18 | usbmon3 | 3.5 | Vibrations: Left Grip level 3 → 2. | Yes |
+| 049_vibration_left_grip_range_then_back_to_3.pcapng | 2026-12-18 | usbmon3 | 3.5 | Left Grip → max (4) → min (0) → back to 3, with some in-between values. Ends at baseline. | Yes |
+| 050_button_L4_map_to_A.pcapng | 2026-12-18 | usbmon3 | 3.5 | Buttons: L4 picker LB → A (179 = 09), then A clicked again, which unmapped it (178–179 = 00 00). Owen re-mapped to A outside the capture. | Yes (two steps, both noted) |
+| 051_button_L4_map_back_to_LB.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 picker → LB (179 = 05). Back to baseline. | Yes |
+| 052_button_L4_cycle_all_targets.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 mapped to every picker target in reading order (A B X Y, ▲▼◀▶, LB RB LT RT, LS RS View Menu, Share Mic Swap), then back to LB. One setting, many values: gives the full button code table. | Yes |
+| 053_button_L4_turbo.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 picker → Advanced Settings: Turbo Off → 15 Hz (via 14). | Yes |
+| 054_button_L4_turbo_off.pcapng | 2026-12-18 | usbmon3 | 3.5 | Turbo → Off. | Yes |
+| 055_button_L4_continuous_on.pcapng | 2026-12-18 | usbmon3 | 3.5 | Continuous trigger off → on. | Yes |
+| 056_button_L4_continuous_off.pcapng | 2026-12-18 | usbmon3 | 3.5 | Continuous trigger on → off. | Yes |
+| 057_button_L4_multi_toggle_on.pcapng | 2026-12-18 | usbmon3 | 3.5 | "Map multiple buttons" toggle on. **Nothing sent** (app-only switch). | Yes |
+| 058_button_L4_multi_add_RB.pcapng | 2026-12-18 | usbmon3 | 3.5 | Multiple buttons: added RB (L4 = LB + RB). | Yes |
+| 059_button_L4_multi_remove_RB.pcapng | 2026-12-18 | usbmon3 | 3.5 | RB removed, toggle off. Back to baseline. | Yes |
+| 060_button_A_map_to_B.pcapng | 2026-12-18 | usbmon3 | 3.5 | Buttons: A → B. Wrote 122–123 = 01 0A, as predicted from slot = 64 + (code−1)×7. | Yes |
+| 061_button_A_unmap.pcapng | 2026-12-18 | usbmon3 | 3.5 | A: B clicked again → unmapped (122–123 = 00 00). Back to baseline. | Yes |
+| 062_button_R4_map_to_A.pcapng | 2026-12-18 | usbmon3 | 3.5 | R4 → A. Wrote 338 = 09 (337 was already 01: baseline R4 = "remapped to itself", code 0x12). | Yes |
+| 063_button_R4_unmap.pcapng | 2026-12-18 | usbmon3 | 3.5 | R4: A clicked again → unmapped (337–338 = 00 00). Baseline was 01 12; same behaviour. | Yes |
+| 064_shift_layer_switch_view.pcapng | 2026-12-18 | usbmon3 | 3.5 | "Switch to Shift Layer" clicked (view only): app sent `0F 07 05` (activate record 5). | Yes |
+| 065a_shift_layer_clicking_around.pcapng | 2026-12-18 | usbmon3 | 3.5 | Owen navigating in the shift layer before the next step: only `0F 0D 01 01` and `0F 07 05`. | Navigation only |
+| 065_shift_layer_switch_back.pcapng | 2026-12-18 | usbmon3 | 3.5 | Left the shift layer, home screen shows Profile 2: app sent `0F 07 02`. | Yes |
+| 066_button_R4_map_to_shift.pcapng | 2026-12-18 | usbmon3 | 3.5 | Normal layer: R4 → ⇄ Shift. Wrote R4 slot 337–338 = 01 E7. No other bytes. | Yes |
+| 067_shift_layer_A_map_to_B.pcapng | 2026-12-18 | usbmon3 | 3.5 | Shift layer: A → B. App sent `0F 07 05`, then wrote **record 5** offset 122 = 01 0A, then `0F 07 02` on leaving. | Yes |
+| 068_shift_layer_A_unmap.pcapng | 2026-12-18 | usbmon3 | 3.5 | Shift layer: A unmapped (record 5 offset 122 = 00 00), with `0F 07 05` / `0F 07 02` around it. | Yes |
+| 069_button_R4_unmap_shift.pcapng | 2026-12-18 | usbmon3 | 3.5 | Normal layer: R4 Shift removed (337–338 = 00 00). | Yes |
+| 070_button_L4_mouse_targets_sweep.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 → Advanced → Mouse: clicked Left, Middle, Right, MB4, MB5, Scroll Up, Scroll Down in order (one accidental trip into the shift layer: `0F 07 05`/`0F 07 02` only). | Yes |
+| 071_button_L4_keyboard_sample.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 → Advanced → Keyboard: Esc, F1, `, 1, Backspace, Tab, Q, Caps, Enter, Z, RShift, Space. All 12 matched the row-by-row prediction. | Yes |
+| 072_button_L4_back_to_LB.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 → LB. Back to baseline. | Yes |

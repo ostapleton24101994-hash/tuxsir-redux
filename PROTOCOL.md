@@ -91,6 +91,20 @@ This matches the map from the other project's notes. Every field still needs a o
 - It writes only the byte range that changed: the length varied between 0x0E and 0x0C depending on which trailing bytes differed.
 - No separate save or commit command was seen.
 
+## Profile record: header (offsets 0–63)
+
+Baseline (capture 000, profile 2): bytes 0–31 all 00; 32–35 `4B 4B 00 00`; 36–45 00; 46 `02`; 47–57 00.
+
+| Offset | Baseline | Meaning | Status |
+|---|---|---|---|
+| 0–31 | 00… | Profile name? (empty) | guessed |
+| **32** | **4B (75)** | **Left grip vibration %**: the app slider shows levels 0–4, stored as 0/25/50/75/100 (00/19/32/4B/64). Captures 048–049. | **confirmed by capture** |
+| 33 | 4B (75) | Right grip vibration % (same encoding) | guessed (high confidence) |
+| 34–35 | 00 00 | ? | guessed |
+| **46** | **02** | **Report rate:** 0 = 250 Hz, 1 = 500 Hz, 2 = 1000 Hz. Captures 045–047; the state stream rate changed instantly to match. | **confirmed by capture** (and by observed effect) |
+
+Other command seen: `0F 0D 01 01` when the home screen opens (no answer). Possibly a lighting preview. `guessed`
+
 ## Profile record: left stick (record = profile number, 1–4)
 
 Base offset 550 (0x0226). From the baseline read (capture 000, profile 2) and the change in capture 002:
@@ -158,20 +172,85 @@ LT block at offset **494**, RT block at **522** (28 bytes each). Baseline (captu
 
 The app writes the deadzone together with recomputed curve points, exactly as for the sticks: `0F 03 02 01 F1 17 | 14 5F 00 64 …`.
 
-## Key codes (seen so far)
+## Records and switching
 
-| Code | Key | Source |
-|---|---|---|
-| 0x01 | D-pad Up | capture 030 |
-| 0x02 | D-pad Down | capture 030 |
-| 0x03 | D-pad Left | capture 030 |
-| 0x04 | D-pad Right | capture 030 |
-| 0x4F (79) | W | capture 031 |
-| 0x5C (92) | A | capture 031 |
-| 0x5D (93) | S | capture 031 |
-| 0x5E (94) | D | capture 031 |
-| 0x68 (104) | Left Shift | capture 031 (Owen confirmed the label) |
-| 0xFF | none | capture 030 |
+- Records 1–4 = profiles, **record 5 = shift layer** (same layout as a profile). `confirmed by capture` (067: a shift-layer remap of A wrote record 5 offset 122).
+- **`0F 07 n` = make record n active** (ack `10 06 00`). The app sends `0F 07 05` when you open the shift-layer view and `0F 07 02` when you leave it (back to the profile in use). Captures 064, 065, 067, 068. `confirmed by capture`
+- **Shift key:** map any button to target 0xE7 (231) in the normal layer (capture 066: R4 slot 337–338 = 01 E7). While held, the pad uses record 5's mappings. There's no separate "shift enabled" byte; the mapping is all it takes. `confirmed by capture` (behaviour while held not tested on the pad)
+- `0F 0D 01 01` is sent whenever the app's home screen or a layer change is shown (no answer). Meaning unknown. `guessed`
+
+## Key codes
+
+Gamepad codes from capture 052 (L4 mapped to each picker target in turn); keyboard codes from capture 031. All `confirmed by capture`.
+
+| Code | Target | Code | Target |
+|---|---|---|---|
+| 0x01 | D-pad Up | 0x0B (11) | X |
+| 0x02 | D-pad Down | 0x0C (12) | Y |
+| 0x03 | D-pad Left | 0x0E (14) | View |
+| 0x04 | D-pad Right | 0x0F (15) | Menu |
+| 0x05 | LB | 0x10 (16) | Share |
+| 0x06 | RB | 0x13 (19) | LT |
+| 0x07 | Left stick click | 0x14 (20) | RT |
+| 0x08 | Right stick click | 0xE6 (230) | Mic / mute |
+| 0x09 | A | 0xE7 (231) | Shift (⇄) |
+| 0x0A (10) | B | 0xFF | none |
+
+Not offered by the picker: **0x12 (18) = R4** (baseline R4 slot was "remapped to R4": 337–338 = 01 12, capture 000/062). 13 and 17 are then very likely Home and L4 (`guessed`, high confidence).
+
+### Mouse codes (capture 070)
+
+| Code | Target |
+|---|---|
+| 0xC8 (200) | Left button |
+| 0xC9 (201) | Middle button |
+| 0xCA (202) | Right button |
+| 0xCB (203) | Mouse button 5 (as clicked; recheck MB4/MB5 order) |
+| 0xCC (204) | Mouse button 4 (as clicked; recheck) |
+| 0xCD (205) | Scroll up |
+| 0xCE (206) | Scroll down |
+
+### Keyboard codes (captures 031, 071)
+
+Codes count **row by row across the app's on-screen keyboard** (screenshot 14), starting at Esc = 50. Twelve predicted keys all matched (071), plus W/A/S/D/LShift from 031. `confirmed by capture` for the sampled keys; the rest follow from the pattern (`guessed`, high confidence).
+
+| Row | Keys → codes |
+|---|---|
+| 1 | Esc 50, F1–F12 51–62 |
+| 2 | ` 63, 1–9 64–72, 0 73, - 74, = 75, Backspace 76 |
+| 3 | Tab 77, Q 78, W 79, E 80, R 81, T 82, Y 83, U 84, I 85, O 86, P 87, [ 88, ] 89, \ 90 |
+| 4 | Caps 91, A 92, S 93, D 94, F 95, G 96, H 97, J 98, K 99, L 100, ; 101, ' 102, Enter 103 |
+| 5 | LShift 104, Z 105, X 106, C 107, V 108, B 109, N 110, M 111, , 112, . 113, / 114, RShift 115 |
+| 6 | LCtrl 116, Win 117, LAlt 118, Space 119, RAlt 120, RCtrl 121 |
+
+Numeric Keypad tab: probably 122 upward (the other project's range ends at 154). Not sampled yet.
+
+## Profile record: buttons
+
+Each button has a 7-byte slot: `turbo_on turbo_hz remap_on target1 target2 target3 continuous`.
+
+- **Main buttons:** slot for button code *n* (1–16) starts at **64 + (n − 1) × 7**. Order = code order: Up, Down, Left, Right, LB, RB, L3, R3, A, B, X, Y, Home, View, Menu, Share. Checked with A (code 9 → slot 120; remap wrote 122–123, capture 060). `confirmed by capture`
+- **L4:** slot at **176**, followed by 152 bytes (macro?) up to 334.
+- **R4:** slot at **335** (= 176 + 159). Remap wrote 338 (capture 062). `confirmed by capture`
+- LT/RT have their own remap bytes inside the trigger blocks (not tested yet).
+
+L4 is at offset **176**. Baseline L4: `00 00 01 05 …` (176–179).
+
+| L4 offset | Baseline | Meaning | Status |
+|---|---|---|---|
+| **176** | **00** | **Turbo on** (1 = on). Captures 053–054. | **confirmed by capture** |
+| **177** | **00** | **Turbo speed, Hz** (slider Off…30 Hz; 15 Hz = 0x0F). Off writes 176–177 = 00 00. | **confirmed by capture** |
+| **178** | **01** | **Remap on** (0 = button does its normal job) | **confirmed by capture** (050: clicking the selected target again unmapped it → 178–179 = 00 00) |
+| **179** | **05** | **Target 1** (code from the table above) | **confirmed by capture** (050–052) |
+| **180** | **00** | **Target 2** ("Map multiple buttons": RB wrote 06, removing it wrote 00). Captures 058–059. | **confirmed by capture** |
+| 181 | 00 | Target 3 (same pattern) | guessed (high confidence) |
+| **182** | **00** | **Continuous trigger** (1 = on). Captures 055–056. | **confirmed by capture** |
+
+The "Map multiple buttons (up to 3)" switch itself sends nothing; it only unlocks extra picks in the app (capture 057).
+
+Button Advanced Settings (screenshot 11) also has tabs: Mouse, Keyboard, Numeric Keypad, Controller, Macro.
+
+In the app, picking a target closes the picker straight away, and clicking the target that's already selected removes the mapping.
 
 ## Mode switching (observed)
 
