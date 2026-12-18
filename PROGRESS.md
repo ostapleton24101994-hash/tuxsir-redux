@@ -59,6 +59,7 @@
 - Screenshots of GameSir Connect stay local (GameSir's UI, don't commit them).
 
 ## Phase 7 UI ideas (from Owen)
+- Show how the controller is connected right now: wired / 2.4 GHz dongle / Bluetooth (Owen, 2026-12-18).
 - Lights page: click an individual LED on the controller picture to colour it; show a live animated preview of the effect on the picture (Owen, 2026-12-18).
 - Visual style of GameSir Connect: clickable controller diagram, per-LED colour dots, live gyro view.
 - Button remapping: clicking a button on the home screen jumps straight to its picker; picking a target closes the picker in one click; clicking the selected target again removes the mapping. Keep this quick flow.

@@ -7,7 +7,7 @@ Source notes: this file contains only what we observed ourselves. Other projects
 
 | VID:PID | What | bcdDevice | Notes |
 |---|---|---|---|
-| 3537:1053 | Controller, wired, XInput mode | 3.26 | Product string "Xbox 360 Controller for Windows", serial (omitted), USB 2.0 full-speed, 500 mA. See "Wired interfaces" below. When the cable went in (20:48) the dongle dropped back to idle 0575. |
+| 3537:1053 | Controller, wired, XInput mode | 3.26 | Product string "Xbox 360 Controller for Windows", serial (16 hex digits, unique per pad; removed), USB 2.0 full-speed, 500 mA. See "Wired interfaces" below. When the cable went in (20:48) the dongle dropped back to idle 0575. |
 | 057E:2009 | Controller, wired, **Switch mode** (red light) | 3.26 | Seen 2026-12-18 20:58. Product "Gamepad". One HID interface (0), EP 0x82 IN / 0x02 OUT, 64 B. Bound by kernel `nintendo` driver (gyro exposed as "Gamepad (IMU)"). Standard Switch Pro descriptor (203 B): report IDs 0x30, 0x21, 0x81 in; 0x01, 0x10, 0x80, 0x82 out; vendor page 0xFF00 only. **No 0xFFF0 config channel** in this mode. Entered with Menu + Share (Owen), from XInput. |
 | 054C:09CC | Controller, wired, **PS4 mode** (blue light) | 3.26 | Seen 2026-12-18 ~21:00. Product "Wireless Controller". One HID interface (0), EP 0x82 IN / 0x02 OUT, 64 B. Bound by kernel `playstation` driver. Standard DS4 v2 descriptor (467 B), vendor pages 0xFF00/02/05/80. **No 0xFFF0 config channel** (its 0x10/0x12 report IDs are DS4 feature reports, not GameSir's). Entered with Menu + Share from Switch mode. |
 | 3537:0575 | 2.4 GHz dongle, **no controller connected** (idle) | 1.16 | Full-speed, 500 mA. One HID interface (0), EP 0x82 IN / 0x02 OUT, 64 B, 1 ms. |
