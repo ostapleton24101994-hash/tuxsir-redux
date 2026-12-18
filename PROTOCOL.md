@@ -83,9 +83,17 @@ From `000_rig_test_connect.pcapng` (GameSir Connect connecting over wired XInput
 
 This matches the map from the other project's notes. Every field still needs a one-change capture before it counts as decoded.
 
+## Talking to the pad from Linux (Phase 5, 2026-12-18)
+
+- The config channel is the hidraw node whose report descriptor contains usage page 0xFFF0 (wired XInput: interface 1). padctl's udev rule already gives the logged-in user access.
+- Write 64 bytes: report ID `0F` + 63 bytes. Read answers from the same node; skip the `12 …` state stream and wait for `10 05` (read answer) or `10 06` (write ack).
+- **Read** `0F 04 rec hi lo len` (len ≤ 0x3A) → `10 05 rec hi lo len data…` **confirmed by write** (dumped profile 2 and lights; identical to what the app read in capture 000).
+- **Backup and restore confirmed:** profile 2 and the lighting record were restored from the capture-000 backup, writing only the changed ranges, then read back and compared byte for byte: identical.
+- Test tool: `tools/cyclone_raw.py` (dry run by default; `--send` to actually send).
+
 ## Write command (from capture 002)
 
-`0F 03 <record> <offset hi> <offset lo> <length> <data…>` writes `length` bytes into a record at that offset. The pad answers `10 06 00` (ack). `confirmed by capture`
+`0F 03 <record> <offset hi> <offset lo> <length> <data…>` writes `length` bytes into a record at that offset. The pad answers `10 06 00` (ack). **`confirmed by write`** (2026-12-18, from Linux via hidraw: 64-byte output report, ID 0x0F; one write is enough, the app's repeat isn't needed)
 
 - The app writes **live while a slider is dragged** (several writes per drag), and each write is sent twice about 200 ms apart (both acked).
 - It writes only the byte range that changed: the length varied between 0x0E and 0x0C depending on which trailing bytes differed.
@@ -176,7 +184,7 @@ Read at connect with `0F 04 20 …` like the profiles; written with `0F 03 20 hi
 | **+0** | **Number of keyframes** (1–5). Flow = 5, Off = 1. Removing a keyframe only lowers this; its colours stay in memory. | **confirmed by capture** (099, 101, 105) |
 | +1 | 05 in every slot seen (max keyframes? LED count?) | unknown |
 | **+2** | **Speed**, stored as **20 − shown value** (shown 1 → 0x13, 10 → 0x0A, 5 → 0x0F) | **confirmed by capture** (097, 098) |
-| **+3** | **Brightness** 0–100 | **confirmed by capture** (096) |
+| **+3** | **Brightness** 0–100 | **confirmed by write** (slot II 100 → 50 → 5 from Linux; seen on the pad and in GameSir Connect) |
 | **+4 …** | **Keyframes**, 15 bytes each (up to 5 = 75 bytes): five RGB colours in the order **LED 1, LED 3, (hidden/unused), LED 2, LED 4** | **confirmed by capture** for keyframe 1 (101–104); keyframes 2–5 guessed at +19, +34, +49, +64 |
 
 LEDs as the app numbers them: 1 left, 2 top/home, 3 right, 4 bottom. The third colour in each keyframe isn't shown in the app.

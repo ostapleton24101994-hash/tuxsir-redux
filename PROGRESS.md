@@ -1,7 +1,7 @@
 # Progress
 
 ## Current phase
-**Phase 4 (decoding settings) in progress** (2026-12-18). Done: sticks, triggers (deadzone and hair trigger), report rate, vibration, buttons, shift layer, all key codes, macros. Motion done (2026-12-18). Lights done (2026-12-18): slots, keyframes, per-LED colours, brightness, speed, audio reactive, pick up to wake, sleep timer. Profiles and reset done (2026-12-18). **Phase 4 essentially complete.** Optional leftovers: other presets' data, copy-slot button, profiles and reset to default, plus the guessed fields still to confirm (trigger anti-deadzone and curve, right grip vibration, macro on R4).
+**Phase 4 (decoding settings) in progress** (2026-12-18). Done: sticks, triggers (deadzone and hair trigger), report rate, vibration, buttons, shift layer, all key codes, macros. Motion done (2026-12-18). Lights done (2026-12-18): slots, keyframes, per-LED colours, brightness, speed, audio reactive, pick up to wake, sleep timer. Profiles and reset done (2026-12-18). **Phase 4 essentially complete.** **Phase 5 done (2026-12-18/19):** first write from Linux (brightness, confirmed on the pad and in GameSir Connect), backup and restore of profile 2 and lights verified byte for byte. padctl paused during writes, restarted after. Optional leftovers: other presets' data, copy-slot button, profiles and reset to default, plus the guessed fields still to confirm (trigger anti-deadzone and curve, right grip vibration, macro on R4).
 
 ## Done
 - 2026-12-18 20:49–21:02: Wired XInput descriptors dumped; mode survey (Switch 057E:2009, PS4 054C:09CC) done. Pad left in XInput (green).
@@ -10,6 +10,7 @@
 - 2026-12-18: Dongle descriptor dumped (see PROTOCOL.md).
 
 ## Decisions (Owen)
+- 2026-12-18 ~00:30: Phase 5: tiny test first (lights brightness), then restore. Write from the Linux host, verify in the VM afterwards. Restore profile 2 and lights; leave profile 3 with the app's defaults.
 - 2026-12-18 ~23:50: Capture reset to default even though it wipes profile 2 and lights. Restore from `backups/000_record_*.bin` (made from capture 000) later as part of Phase 5, with approval.
 - 2026-12-18: Commits use GitHub username + GitHub no-reply email (repo-local git config).
 - 2026-12-18: Reverse engineer wired XInput mode first.
@@ -59,6 +60,7 @@
 - Screenshots of GameSir Connect stay local (GameSir's UI, don't commit them).
 
 ## Phase 7 UI ideas (from Owen)
+- Config library: save the full controller setup (or one profile) to a file in a normal folder (e.g. ~/Documents/TuxSir/) and load it back in one click; per-game setups, easy sharing. GameSir Connect has no such option (Owen, 2026-12-18).
 - Show how the controller is connected right now: wired / 2.4 GHz dongle / Bluetooth (Owen, 2026-12-18).
 - Lights page: click an individual LED on the controller picture to colour it; show a live animated preview of the effect on the picture (Owen, 2026-12-18).
 - Visual style of GameSir Connect: clickable controller diagram, per-LED colour dots, live gyro view.
