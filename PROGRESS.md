@@ -1,7 +1,7 @@
 # Progress
 
 ## Current phase
-**Phase 4 (decoding settings) in progress** (2026-12-18). Done: sticks, triggers (deadzone and hair trigger), report rate, vibration, buttons, shift layer, all key codes, macros. Motion done (2026-12-18). Left: lights, profiles and reset to default, plus the guessed fields still to confirm (trigger anti-deadzone and curve, right grip vibration, macro on R4).
+**Phase 4 (decoding settings) in progress** (2026-12-18). Done: sticks, triggers (deadzone and hair trigger), report rate, vibration, buttons, shift layer, all key codes, macros. Motion done (2026-12-18). Lights in progress (slot select, brightness, speed, preset done). Left: rest of lights, profiles and reset to default, plus the guessed fields still to confirm (trigger anti-deadzone and curve, right grip vibration, macro on R4).
 
 ## Done
 - 2026-12-18 20:49–21:02: Wired XInput descriptors dumped; mode survey (Switch 057E:2009, PS4 054C:09CC) done. Pad left in XInput (green).
@@ -18,6 +18,7 @@
 - 2026-12-18: Install padctl (v0.1.33 .deb). Install it *after* the Phase 0 baseline readings. Not yet installed.
 
 ## Open issues
+- Lights currently differ from the original (capture 000): brightness 50 (was 0), slot I overwritten with Flow at speed 5 (original slot I body is in capture 000), active slot II (was I). Restore at the end of lights work.
 - Profile 2 motion: Aim activate button is FF (none) instead of baseline 00; Tilt curve points were tidied by the app on view (094). No functional change.
 - Profile 2 R4 slot (337–338) is now 00 00 (not remapped); baseline was 01 12 (remapped to itself). Same behaviour. Restore exactly later if wanted.
 - 2026-12-18 (capture 038): **just opening the Right Trigger tab made GameSir Connect write** RT curve points (bytes 542–547) from `39 40 80 80 C6 BF` (baseline) to `28 29 80 80 D7 D6`. It recomputes the points from its own model and saves them. Harmless, near-linear either way. Our tool must not write on view.
@@ -57,6 +58,7 @@
 - Screenshots of GameSir Connect stay local (GameSir's UI, don't commit them).
 
 ## Phase 7 UI ideas (from Owen)
+- Lights page: click an individual LED on the controller picture to colour it; show a live animated preview of the effect on the picture (Owen, 2026-12-18).
 - Visual style of GameSir Connect: clickable controller diagram, per-LED colour dots, live gyro view.
 - Button remapping: clicking a button on the home screen jumps straight to its picker; picking a target closes the picker in one click; clicking the selected target again removes the mapping. Keep this quick flow.
 - Live input view on settings screens: pressing triggers or moving sticks shows position and % in real time. Comes from the 0x12 state stream; also powers the button test screen.

@@ -152,6 +152,32 @@ ELI5: the pad only stores five dots and joins them up. "Presets" and "strength" 
 Example write (deadzone initial = 20, plus recomputed curve points):
 `0F 03 02 02 29 0E | 14 64 00 64 01 00 64 00 00 29 29 81 80 D6` → ack `10 06 00`.
 
+## Lighting record (record 0x20, 635 bytes)
+
+Read at connect with `0F 04 20 …` like the profiles; written with `0F 03 20 hi lo len data`. Opening the Lights page does not re-read it.
+
+| Offset | Baseline | Meaning | Status |
+|---|---|---|---|
+| **0** | 00 | **Active animation slot** 0–3 = I–IV (on the pad: M + left stick left/right) | **confirmed by capture** (100) |
+| 1–124 | | Slot I | layout confirmed (096–099) |
+| 125–248 | | Slot II | guessed (same layout, stride 124) |
+| 249–372 | | Slot III | guessed |
+| 373–496 | | Slot IV | guessed |
+| 497–620 | 05 05 03 64 … | Fifth slot-shaped block (copy buffer? default?) | guessed |
+| 622–627 | 01 FF FF FF 01 0A | Global light options: likely audio reactive / pick up to wake (01 = on) / sleep timer (0x0A = 10 min) | guessed |
+
+**Slot layout** (offsets relative to slot start):
+
+| +Offset | Meaning | Status |
+|---|---|---|
+| **+0** | **Effect type.** Flow = 05. Others seen in baseline slots: 01, 02 (names still to match: rainbow, pulse, standoff, alarm, off) | Flow **confirmed by capture** (099) |
+| +1 | 05 in every slot seen (keyframe count? LED/colour count?) | unknown |
+| **+2** | **Speed**, stored as **20 − shown value** (shown 1 → 0x13, 10 → 0x0A, 5 → 0x0F) | **confirmed by capture** (097, 098) |
+| **+3** | **Brightness** 0–100 | **confirmed by capture** (096) |
+| +4… | Colour data: RGB triples for the 4 LEDs (1 left, 2 top/home, 3 right, 4 bottom) across keyframes; length depends on effect (Flow preset = 75 bytes) | guessed |
+
+Clicking a preset makes the app write the whole slot body (header + colours) in one go (`0F 03 20 00 01 3A …` then `0F 03 20 00 3B 15 …` for Flow). The new preset keeps the current brightness.
+
 ## Profile record: motion (gyro)
 
 Two 33-byte blocks: **Aim at 614**, **Tilt at 647**. Each one = 3 motion bytes + the same 30-byte layout as a stick block *without* the stick's first two bytes (i.e. stick offsets 552–581 → motion offsets +3…+32).

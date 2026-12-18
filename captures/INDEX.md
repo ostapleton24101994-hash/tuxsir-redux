@@ -100,3 +100,9 @@ Captured on the Linux host with `dumpcap` (not `tshark`: Ubuntu's AppArmor profi
 | 092_motion_aim_activate_method_cycle_to_off.pcapng | 2026-12-18 | usbmon3 | 3.5 | Activate Method cycled twice: press to switch 02, always on 03, off 00, hold 01, … ends off (00). | Yes |
 | 093_motion_aim_activate_button_clear.pcapng | 2026-12-18 | usbmon3 | 3.5 | Output cycled once more by accident (02, 03, 04, 01; ends left stick), then Activate Button → none (615 = FF; baseline was 00). | Yes (output ends at baseline) |
 | 094_motion_tilt_activate_method.pcapng | 2026-12-18 | usbmon3 | 3.5 | Motion → Tilt tab: app tidied Tilt curve points on view (660–665: 2B 40 71 80 B8 BF → 28 29 80 80 D7 D6). Then Activate Method hold 01 → 02 → 03 → off 00 at offset 647. | Yes (curve write = app tidy-up) |
+| 095_lights_open_tab.pcapng | 2026-12-18 | usbmon3 | 3.5 | Opened Lights page, no change. Only `0F 0D 01 01` (no re-read; record 0x20 was read at connect). | Yes |
+| 096_lights_brightness.pcapng | 2026-12-18 | usbmon3 | 3.5 | Lights brightness 0 → 50. Record 0x20 offset 4 = 0x32. (Pad lights were asleep, so no visible change.) | Yes |
+| 097_lights_speed.pcapng | 2026-12-18 | usbmon3 | 3.5 | Lights speed 1 → 10. Offset 3: 0x13 → 0x0A (stored = 20 − shown). | Yes |
+| 098_lights_speed_to_5.pcapng | 2026-12-18 | usbmon3 | 3.5 | Lights speed 10 → 5. Offset 3 = 0x0F. Confirms 20 − shown. | Yes |
+| 099_lights_preset_change.pcapng | 2026-12-18 | usbmon3 | 3.5 | Slot I: no preset highlighted → Flow. App wrote offsets 1–79 (whole slot body: effect 05, 05, speed 03, brightness kept 0x32, colours). | Yes |
+| 100_lights_slot_I_to_II.pcapng | 2026-12-18 | usbmon3 | 3.5 | Active animation slot I → II. Offset 0: 00 → 01. Pad lights changed. | Yes |
