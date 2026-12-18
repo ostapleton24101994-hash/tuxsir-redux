@@ -106,3 +106,11 @@ Captured on the Linux host with `dumpcap` (not `tshark`: Ubuntu's AppArmor profi
 | 098_lights_speed_to_5.pcapng | 2026-12-18 | usbmon3 | 3.5 | Lights speed 10 → 5. Offset 3 = 0x0F. Confirms 20 − shown. | Yes |
 | 099_lights_preset_change.pcapng | 2026-12-18 | usbmon3 | 3.5 | Slot I: no preset highlighted → Flow. App wrote offsets 1–79 (whole slot body: effect 05, 05, speed 03, brightness kept 0x32, colours). | Yes |
 | 100_lights_slot_I_to_II.pcapng | 2026-12-18 | usbmon3 | 3.5 | Active animation slot I → II. Offset 0: 00 → 01. Pad lights changed. | Yes |
+| 101_lights_led_colour.pcapng | 2026-12-18 | usbmon3 | 3.5 | **Several changes, separable by time.** 52 s: slot II KF1 LED 1 → white (offset 129 = FF FF FF). 83 s: Off preset (slot II header 01 05 0A 64 + 75 zero bytes). 86 s: Flow preset again. 94 s: LED 1 → white again. | Yes (each change at its own time and offset) |
+| 102_lights_led2_colour.pcapng | 2026-12-18 | usbmon3 | 3.5 | Slot II KF1 LED 2 → white: offset 139–140 = FF FF (138 already FF). | Yes |
+| 103_lights_led3_colour.pcapng | 2026-12-18 | usbmon3 | 3.5 | Slot II KF1 LED 3 (yellow) → white: offset 134 = FF. | Yes |
+| 104_lights_led4_colour.pcapng | 2026-12-18 | usbmon3 | 3.5 | Slot II KF1 LED 4 (red) → white: offset 142–143 = FF FF. | Yes |
+| 105_lights_remove_keyframe.pcapng | 2026-12-18 | usbmon3 | 3.5 | 5 s: accidental LED 4 tweak (142–143 = EB EB). 10 s: removed keyframe 5: slot II +0 (offset 125) 05 → 04. | Yes (two changes, separate times/offsets) |
+| 106_lights_pick_up_to_wake.pcapng | 2026-12-18 | usbmon3 | 3.5 | Pick up to wake on → off: offset 626 = 00. | Yes |
+| 107_lights_sleep_timer.pcapng | 2026-12-18 | usbmon3 | 3.5 | Sleep when inactive 10 → 20 min: offset 627 = 0x14. | Yes |
+| 108_lights_audio_reactive.pcapng | 2026-12-18 | usbmon3 | 3.5 | Audio reactive off → on: offset 621 = 01. | Yes |

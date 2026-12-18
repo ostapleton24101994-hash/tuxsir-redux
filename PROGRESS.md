@@ -1,7 +1,7 @@
 # Progress
 
 ## Current phase
-**Phase 4 (decoding settings) in progress** (2026-12-18). Done: sticks, triggers (deadzone and hair trigger), report rate, vibration, buttons, shift layer, all key codes, macros. Motion done (2026-12-18). Lights in progress (slot select, brightness, speed, preset done). Left: rest of lights, profiles and reset to default, plus the guessed fields still to confirm (trigger anti-deadzone and curve, right grip vibration, macro on R4).
+**Phase 4 (decoding settings) in progress** (2026-12-18). Done: sticks, triggers (deadzone and hair trigger), report rate, vibration, buttons, shift layer, all key codes, macros. Motion done (2026-12-18). Lights done (2026-12-18): slots, keyframes, per-LED colours, brightness, speed, audio reactive, pick up to wake, sleep timer. Left: other presets' data (optional), copy-slot button, profiles and reset to default, plus the guessed fields still to confirm (trigger anti-deadzone and curve, right grip vibration, macro on R4).
 
 ## Done
 - 2026-12-18 20:49–21:02: Wired XInput descriptors dumped; mode survey (Switch 057E:2009, PS4 054C:09CC) done. Pad left in XInput (green).
@@ -18,7 +18,7 @@
 - 2026-12-18: Install padctl (v0.1.33 .deb). Install it *after* the Phase 0 baseline readings. Not yet installed.
 
 ## Open issues
-- Lights currently differ from the original (capture 000): brightness 50 (was 0), slot I overwritten with Flow at speed 5 (original slot I body is in capture 000), active slot II (was I). Restore at the end of lights work.
+- Lights currently differ from the original (capture 000): brightness 50 (was 0), slot I overwritten with Flow at speed 5 (original slot I body is in capture 000), active slot II (was I); slot II keyframe 1 LEDs set to white/pale, keyframes 5 → 4; pick up to wake off (was on); sleep timer 20 (was 10); audio reactive on (was off). Restore at the end of lights work.
 - Profile 2 motion: Aim activate button is FF (none) instead of baseline 00; Tilt curve points were tidied by the app on view (094). No functional change.
 - Profile 2 R4 slot (337–338) is now 00 00 (not remapped); baseline was 01 12 (remapped to itself). Same behaviour. Restore exactly later if wanted.
 - 2026-12-18 (capture 038): **just opening the Right Trigger tab made GameSir Connect write** RT curve points (bytes 542–547) from `39 40 80 80 C6 BF` (baseline) to `28 29 80 80 D7 D6`. It recomputes the points from its own model and saves them. Harmless, near-linear either way. Our tool must not write on view.
