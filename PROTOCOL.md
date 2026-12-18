@@ -248,6 +248,12 @@ The app shows the last action's gap as 0 but stores 100; presumably ignored.
 - **Shift key:** map any button to target 0xE7 (231) in the normal layer (capture 066: R4 slot 337–338 = 01 E7). While held, the pad uses record 5's mappings. There's no separate "shift enabled" byte; the mapping is all it takes. `confirmed by capture` (behaviour while held not tested on the pad)
 - `0F 0D 01 01` is sent whenever the app's home screen or a layer change is shown (no answer). Meaning unknown. `guessed`
 
+### Profile switching and reset (captures 109–111)
+
+- **Switch profile:** `0F 07 n` (n = 1–4). Nothing else needed. `confirmed by capture`
+- **Never-used profiles can be half-blank** (no curve points, outputs 0). The first time the app switches to one, it writes its defaults into it. Our tool should do the same.
+- **Reset to default** has no command of its own. The app writes its default values over the current profile (offsets 34 to the end) and the lighting record (offsets 125–627). Profile bytes 0–33 are not touched. The exact default bytes are saved locally in `backups/app_defaults_writes.txt` (not published until we're sure they contain nothing device-specific). `confirmed by capture`
+
 ## Key codes
 
 Gamepad codes from capture 052 (L4 mapped to each picker target in turn); keyboard codes from capture 031. All `confirmed by capture`.

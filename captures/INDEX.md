@@ -114,3 +114,6 @@ Captured on the Linux host with `dumpcap` (not `tshark`: Ubuntu's AppArmor profi
 | 106_lights_pick_up_to_wake.pcapng | 2026-12-18 | usbmon3 | 3.5 | Pick up to wake on → off: offset 626 = 00. | Yes |
 | 107_lights_sleep_timer.pcapng | 2026-12-18 | usbmon3 | 3.5 | Sleep when inactive 10 → 20 min: offset 627 = 0x14. | Yes |
 | 108_lights_audio_reactive.pcapng | 2026-12-18 | usbmon3 | 3.5 | Audio reactive off → on: offset 621 = 01. | Yes |
+| 109_profile_2_to_3.pcapng | 2026-12-18 | usbmon3 | 3.5 | Profile 2 → 3: `0F 07 03`. Then the app filled in the never-opened profile 3 with its defaults (offsets 65–673: curve points, outputs, trigger blocks, turbo Hz 10 → 0). | Yes |
+| 110_profile_3_to_2.pcapng | 2026-12-18 | usbmon3 | 3.5 | Profile 3 → 2: `0F 07 02` only. | Yes |
+| 111_reset_to_default.pcapng | 2026-12-18 | usbmon3 | 3.5 | Reset to default (asks "reset this profile"). 25.9 s: Tilt block tidy write at 648 (app view-write). 27.4 s: app writes defaults to profile 2 offsets 34–675 and lights record 125–627. No dedicated reset command. | Yes |
