@@ -152,6 +152,25 @@ ELI5: the pad only stores five dots and joins them up. "Presets" and "strength" 
 Example write (deadzone initial = 20, plus recomputed curve points):
 `0F 03 02 02 29 0E | 14 64 00 64 01 00 64 00 00 29 29 81 80 D6` → ack `10 06 00`.
 
+## Profile record: motion (gyro)
+
+Two 33-byte blocks: **Aim at 614**, **Tilt at 647**. Each one = 3 motion bytes + the same 30-byte layout as a stick block *without* the stick's first two bytes (i.e. stick offsets 552–581 → motion offsets +3…+32).
+
+| Aim offset | Tilt | Baseline | Meaning | Status |
+|---|---|---|---|---|
+| **614** | **647** | 00 | **Activate method:** 0 off, 1 hold to turn on, 2 press to switch, 3 always on | **confirmed by capture** (084, 092, 094) |
+| **615** | 648 | 00 | **Activate button** (button code, e.g. 0x13 = LT; FF = none) | **confirmed by capture** (085, 093) |
+| **616** | 649 | 02 | **X-axis output mode (bit mask):** 1 = roll, 2 = yaw, 3 = yaw + roll. App cycles yaw → roll → yaw+roll. | **confirmed by capture** (087–089) |
+| 617–621 | 650–654 | 01 0A 64 00 64 | Deadzone on? / initial / max / anti initial / anti max | guessed (same as sticks) |
+| 622–634 | 655–667 | 01 00 64 + 5 points | Curve: ? / preset / strength / points | guessed (same as sticks) |
+| 635–637 | 668–670 | 01 00 00 | ? / invert X / invert Y | guessed (same as sticks) |
+| 638 | 671 | 32 | X/Y sensitivity scale | guessed (same as sticks) |
+| 639 | 672 | 32 | Mouse DPI | guessed (same as sticks) |
+| **640** | 673 | 01 | **Output:** 1 left stick, 2 right stick, 3 direction buttons, 4 mouse | **confirmed by capture** (090–091, 093) |
+| 641–646 | 674–679 | 00… | ? / direction keys | guessed (same as sticks) |
+
+The app tidies curve points just from viewing a tab (Tilt, capture 094; also RT in 038).
+
 ## Profile record: triggers
 
 LT block at offset **494**, RT block at **522** (28 bytes each). Baseline (capture 000, profile 2), LT: `00 00 01 05 5F 00 64 00 00 00 00 00 00 0A 5A 01 00 64 00 00 39 40 80 80 C6 BF FF FF`

@@ -89,3 +89,14 @@ Captured on the Linux host with `dumpcap` (not `tshark`: Ubuntu's AppArmor profi
 | 081_macro_L4_loop_on.pcapng | 2026-12-18 | usbmon3 | 3.5 | Macro Loop on, Confirm (183: 03 → 07). No extra loop setting in the app. | Yes |
 | 082_macro_L4_clear_all.pcapng | 2026-12-18 | usbmon3 | 3.5 | Macro: Clear All (183 = 06, loop/count/steps zeroed), Loop off (183 = 02), Single Press (183 = 00), Confirm. Macro area back to baseline zeros. | Yes |
 | 083_button_L4_back_to_LB_3.pcapng | 2026-12-18 | usbmon3 | 3.5 | L4 → LB (178–179 = 01 05). Back to baseline. | Yes |
+| 084_motion_aim_activate_method.pcapng | 2026-12-18 | usbmon3 | 3.5 | Motion → Aim: Activate Method Off → Hold to turn on (614 = 01). Picker opened by mistake first; it sent nothing. | Yes |
+| 085_motion_aim_activate_button.pcapng | 2026-12-18 | usbmon3 | 3.5 | Activate Button → LT (615 = 0x13). | Yes |
+| 086_motion_aim_xaxis_mode.pcapng | 2026-12-18 | usbmon3 | 3.5 | X-Axis Output Mode clicked twice by Owen (to check the labels). Only `616 = 02` seen (yaw). | Ambiguous: superseded by 087–089 |
+| 087_motion_aim_xaxis_mode_back.pcapng | 2026-12-18 | usbmon3 | 3.5 | X-Axis mode → roll (616 = 01). | Yes |
+| 088_motion_aim_xaxis_mode_to_yaw.pcapng | 2026-12-18 | usbmon3 | 3.5 | X-Axis mode → yaw + roll (616 = 03). | Yes |
+| 089_motion_aim_xaxis_mode_to_yaw_2.pcapng | 2026-12-18 | usbmon3 | 3.5 | X-Axis mode → yaw (616 = 02). Back to baseline. | Yes |
+| 090_motion_aim_output.pcapng | 2026-12-18 | usbmon3 | 3.5 | Aim Output: left stick → right stick (640 = 02). | Yes |
+| 091_motion_aim_output_back_to_left.pcapng | 2026-12-18 | usbmon3 | 3.5 | Output cycled: D-pad (03) → mouse (04) → left stick (01). Back to baseline. | Yes |
+| 092_motion_aim_activate_method_cycle_to_off.pcapng | 2026-12-18 | usbmon3 | 3.5 | Activate Method cycled twice: press to switch 02, always on 03, off 00, hold 01, … ends off (00). | Yes |
+| 093_motion_aim_activate_button_clear.pcapng | 2026-12-18 | usbmon3 | 3.5 | Output cycled once more by accident (02, 03, 04, 01; ends left stick), then Activate Button → none (615 = FF; baseline was 00). | Yes (output ends at baseline) |
+| 094_motion_tilt_activate_method.pcapng | 2026-12-18 | usbmon3 | 3.5 | Motion → Tilt tab: app tidied Tilt curve points on view (660–665: 2B 40 71 80 B8 BF → 28 29 80 80 D7 D6). Then Activate Method hold 01 → 02 → 03 → off 00 at offset 647. | Yes (curve write = app tidy-up) |
