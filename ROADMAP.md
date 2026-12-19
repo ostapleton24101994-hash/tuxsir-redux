@@ -39,7 +39,7 @@ Bits of the protocol seen in captures but not yet understood. Some may be featur
 - [ ] **Never-changed switches:** several "on?" bytes in the stick, trigger and motion settings that the app never touches
 - [ ] **Home and L4 button codes** (13 and 17, probably; GameSir Connect doesn't offer them as targets), a third remap target. LT/RT remaps ✓ (captures 135–136)
 - [ ] **`0F 0D 01 01`:** a command the app sends on page changes. Probably just UI
-- [ ] **The dongle's second channel** (report 0x41): pairing or dongle settings?
+- [x] **The dongle's second channel** (report 0x41): only exists while the dongle is idle and GameSir Connect doesn't use it with a pad connected; probably pairing or dongle updates. Not pursued
 - [ ] **Motion data** in the input stream (also listed under v0.5)
 
 ## v0.3: Desktop integration

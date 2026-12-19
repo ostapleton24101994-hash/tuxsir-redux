@@ -145,3 +145,4 @@ The raw files stay private. **Published copies** are in `public/` as `NNN_name.p
 | 135_lt_remap_to_a.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | Buttons page: LT mapped to A. One write: profile 1 offset 501 = `01 09`. | Yes |
 | 136_lt_remap_back_to_lt.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | LT mapped back to LT: offset 501 = `00 00`. | Yes |
 | 137_mode_switch_to_ps4_gsc_open.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | GameSir Connect open, Owen cycled modes with View + Menu (ended back in XInput). Large (100 MB), mixed; not decoded. Owen confirmed GameSir Connect only works with the pad in XInput mode. | No |
+| 138_dongle_gsc_connect_channel41.pcapng | 2026-12-19 | usbmon1 | 3.5.6 / dongle 1.1.6 | Dongle (3537:100B, pad connected) redirected to the VM with GameSir Connect open. Normal connect (`0F 09` → "0356" + "0116", `0F 0B`, `0F 0D`, reads). No report 0x41 traffic. | Yes |
