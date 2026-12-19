@@ -9,7 +9,9 @@
 - 2026-12-18: Found existing work: padctl (input only, experimental Cyclone 2 config) and MiguelSanzBr/gamesir-cyclone2-linux (config protocol, MIT, derived from unpacking GameSir Connect).
 - 2026-12-18: Dongle descriptor dumped (see PROTOCOL.md).
 
-## Decisions (Owen)
+## Decisions
+
+- 2026-12-19 (Owen): **Phase 9 release decisions:** licence GPL-3.0 (as GPL-3.0-or-later); first release ships .deb + .rpm + AppImage via GitHub Actions (AUR later); name stays **TuxSir Redux**; rewrite git history to scrub the controller serial (and the one Gmail-authored commit) before making the repo public; version **0.1.0-alpha**. (Owen)
 - 2026-12-19 ~01:30: App design: layout A (controller centre, cards around) + slide-in panels; zones on the controller; Xbox silhouette with GameSir layout (from Owen's reference); LEDs drawn where they really are (1 left grip band, 2 Home ring, 3 right grip band, 4 dot under Home); paddles float below the pad. App behaviour: **live writes** like GameSir (auto-backup on first connect + Restore as safety net); **autostart on login by default** (in tray); unconfirmed settings **locked with an 'Allow unconfirmed settings' unlock**.
 - 2026-12-19 ~01:00: Phase 7 framework: **Tauri + Vue**. Tray via the **ksni** crate (KDE StatusNotifierItem) instead of Tauri's built-in tray, because that can't show hover tooltips on Linux. Tested in experiments/tray-test: icon, rich HTML hover hints and right-click menu all work on KDE Plasma 6.6 Wayland (Owen confirmed).
 - 2026-12-19 ~01:00: Phase 6: **Rust** for everything users install (library, CLI, later the app); Python only for research tools in tools/. Saved configs are **TOML**. CLI gets a **man page**. rustup installed in the home folder (no sudo).

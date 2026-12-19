@@ -4,6 +4,7 @@ description = "Command-line tool for GameSir Cyclone 2 controller settings on Li
 version.workspace = true
 edition.workspace = true
 repository.workspace = true
+license.workspace = true
 
 [[bin]]
 name = "tuxsir"

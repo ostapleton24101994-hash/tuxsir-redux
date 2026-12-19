@@ -1,0 +1,59 @@
+# Builds the .deb, .rpm and AppImage when a version tag (v*) is pushed and
+# attaches them to a draft GitHub Release (review it, then press Publish).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+            patchelf libxdo-dev libssl-dev build-essential file rpm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+
+      - name: Tests
+        run: cargo test --workspace
+
+      - name: Frontend dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Build and attach to a draft release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          tagName: ${{ github.ref_name }}
+          releaseName: "TuxSir Redux ${{ github.ref_name }}"
+          releaseDraft: true
+          prerelease: true
+          releaseBody: |
+            **Alpha.** Unofficial settings app and CLI for the GameSir Cyclone 2 on Linux. Not affiliated with or endorsed by GameSir. Use at your own risk; the app backs up your controller's settings the first time it connects.
+
+            - **Ubuntu / Debian / Mint / Pop!_OS:** download the `.deb` and open it, or `sudo apt install ./TuxSir*.deb`
+            - **Fedora / openSUSE:** download the `.rpm`, then `sudo dnf install ./TuxSir*.rpm`
+            - **Anything else:** the `.AppImage` (make it executable and run it). The AppImage can't install the controller-access rule; see the README.
+
+            The .deb and .rpm include the `tuxsir` command-line tool (`man tuxsir`).

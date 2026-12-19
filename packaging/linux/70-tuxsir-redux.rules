@@ -1,0 +1,6 @@
+# TuxSir Redux: let the logged-in user talk to the GameSir Cyclone 2's
+# settings channel (hidraw) without root. Installed to /usr/lib/udev/rules.d/.
+# Wired, XInput mode
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3537", ATTRS{idProduct}=="1053", TAG+="uaccess"
+# 2.4 GHz dongle, XInput mode
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3537", ATTRS{idProduct}=="100b", TAG+="uaccess"

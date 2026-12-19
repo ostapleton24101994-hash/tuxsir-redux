@@ -4,6 +4,7 @@ description = "Settings app for the GameSir Cyclone 2 on Linux (unofficial)"
 version.workspace = true
 edition.workspace = true
 repository.workspace = true
+license.workspace = true
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 

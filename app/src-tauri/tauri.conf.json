@@ -1,13 +1,14 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "TuxSir Redux",
-  "version": "0.1.0",
+  "productName": "tuxsir-redux",
+  "version": "0.1.0-alpha",
   "identifier": "io.github.tuxsir-redux",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
-    "frontendDist": "../dist"
+    "frontendDist": "../dist",
+    "beforeBundleCommand": "cargo build --release -p tuxsir"
   },
   "app": {
     "windows": [
@@ -26,7 +27,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "deb",
+      "rpm",
+      "appimage"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -36,6 +41,34 @@
     ],
     "resources": {
       "tray/hicolor/scalable/apps/tuxsir-redux-symbolic.svg": "tray/hicolor/scalable/apps/tuxsir-redux-symbolic.svg"
+    },
+    "category": "Utility",
+    "shortDescription": "Settings for the GameSir Cyclone 2 on Linux (unofficial)",
+    "longDescription": "Read and change the settings stored on a GameSir Cyclone 2 controller: sticks, triggers, button remaps, back paddles, macros, motion, vibration and lights. Includes the tuxsir command-line tool. Unofficial; not affiliated with GameSir.",
+    "license": "GPL-3.0-or-later",
+    "homepage": "https://github.com/ostapleton24101994-hash/tuxsir-redux",
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/bin/tuxsir": "../../target/release/tuxsir",
+          "/usr/share/man/man1/tuxsir.1": "../../man/tuxsir.1",
+          "/usr/lib/udev/rules.d/70-tuxsir-redux.rules": "../../packaging/linux/70-tuxsir-redux.rules",
+          "/usr/share/icons/hicolor/scalable/apps/tuxsir-redux-symbolic.svg": "../../icons/tuxsir-redux-symbolic.svg"
+        },
+        "postInstallScript": "../../packaging/linux/postinst.sh",
+        "desktopTemplate": "../../packaging/linux/tuxsir-redux.desktop.hbs"
+      },
+      "rpm": {
+        "files": {
+          "/usr/bin/tuxsir": "../../target/release/tuxsir",
+          "/usr/share/man/man1/tuxsir.1": "../../man/tuxsir.1",
+          "/usr/lib/udev/rules.d/70-tuxsir-redux.rules": "../../packaging/linux/70-tuxsir-redux.rules",
+          "/usr/share/icons/hicolor/scalable/apps/tuxsir-redux-symbolic.svg": "../../icons/tuxsir-redux-symbolic.svg"
+        },
+        "postInstallScript": "../../packaging/linux/postinst.sh",
+        "desktopTemplate": "../../packaging/linux/tuxsir-redux.desktop.hbs"
+      }
     }
-  }
+  },
+  "mainBinaryName": "tuxsir-redux"
 }

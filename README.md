@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/tuxsir-redux-256.png" alt="TuxSir Redux logo: Tux sitting on a game controller" width="160">
+  <img src="icons/tuxsir-redux-color.png" alt="TuxSir Redux logo: Tux sitting on a game controller" width="180">
 </p>
 
 <h1 align="center">TuxSir Redux</h1>
@@ -12,36 +12,53 @@
 
 ---
 
-## What it will do
+## What it does
 
-GameSir Connect is the official tool for configuring GameSir controllers. It only runs on Windows, and the settings it changes live **on the controller itself**, so they follow the pad to any device. TuxSir Redux aims to do everything GameSir Connect does, from Linux:
+GameSir Connect is the official tool for configuring GameSir controllers. It only runs on Windows, and the settings it changes live **on the controller itself**, so they follow the pad to any device. TuxSir Redux does what GameSir Connect does, from Linux, as a desktop app and a command-line tool (`tuxsir`):
 
 - **Sticks:** deadzone and anti-deadzone, response curves (presets and fully custom), circle or raw trajectory, invert X/Y, X/Y sensitivity balance, output as stick / direction keys / mouse
 - **Triggers:** deadzones and hair-trigger mode (off / adaptive / fixed)
 - **Buttons:** remap any button, turbo, back paddles (L4/R4), a shift layer, keyboard, mouse and numpad keys, macros
 - **Motion (gyro):** two setups (Aim and Tilt), activation method and button, axis mode, output as stick or mouse, deadzones and curves
 - **Vibration** strength and **report rate** (250 / 500 / 1000 Hz)
-- **Lights:** four animation slots, keyframes, a colour for each LED, brightness, speed, audio reactive, pick up to wake, sleep timer
+- **Lights:** four animation slots, all six presets, up to 8 keyframes, a colour for each LED, brightness, speed, audio reactive, pick up to wake, sleep timer, with an animated preview
 - **Profiles:** four onboard profiles, switching, reset to default
-- **Backup and restore** of the whole controller config to a file
+- **Backup and restore** of the whole controller config to a file, automatically the first time it connects
+- **Config library:** save setups by name and load them into any profile
+- **Live view:** stick positions with deadzone rings, trigger travel, and a button tester that shows what you press and what games receive
+- **Tray icon** (KDE and other StatusNotifier desktops) with the on-controller button shortcuts on hover; starts on login, hidden in the tray
+- Works **wired** and over the **2.4 GHz dongle**, both in XInput mode
 
-Planned on top of that: a desktop app with a clickable controller picture, a system-tray icon showing the on-controller button shortcuts, and virtual controller modes, so that Linux can present the pad to games as an Xbox, PlayStation or Switch controller.
+Planned: Bluetooth, and virtual controller modes, so that Linux can present the pad to games as an Xbox, PlayStation or Switch controller.
 
 ## Status
 
-| Stage | State |
-|---|---|
-| Find the config channel | Done. It only exists in wired **XInput** mode (green light). |
-| Capture rig (Windows VM + `usbmon`) | Done |
-| Decode every setting in GameSir Connect | **Done**: see [PROTOCOL.md](PROTOCOL.md) |
-| First write from Linux, backup and restore | Next |
-| Library + command-line tool | Not started |
-| Desktop app with tray icon | Not started |
-| 2.4 GHz dongle and Bluetooth | Not started |
+**Alpha (0.1.0-alpha).** Every setting in GameSir Connect is decoded, and the app and CLI read and write them on a real controller, wired and through the dongle. Expect rough edges.
 
-There is no app to install yet. If you're here for the protocol, it's all in [PROTOCOL.md](PROTOCOL.md).
+**Tested with:** GameSir Cyclone 2, pad firmware 3.2.6, dongle firmware 1.1.6, XInput mode (USB IDs `3537:1053` wired, `3537:100B` dongle). GameSir Connect 1.14.2 was the reference. Other firmware versions get a warning before anything is written.
 
-**Tested with:** GameSir Cyclone 2, firmware 3.2.6, wired, XInput mode (USB ID `3537:1053`). GameSir Connect 1.14.2 was the reference.
+**XInput mode only** (green light; Menu + Share cycles modes). Switch and PS4 modes don't expose the settings channel.
+
+## Install
+
+Download from the [Releases page](https://github.com/ostapleton24101994-hash/tuxsir-redux/releases):
+
+- **Ubuntu, Debian, Mint, Pop!_OS:** the `.deb`: `sudo apt install ./TuxSir*.deb`
+- **Fedora, openSUSE:** the `.rpm`: `sudo dnf install ./TuxSir*.rpm`
+- **Anything else:** the `.AppImage`: `chmod +x TuxSir*.AppImage` and run it
+
+The `.deb` and `.rpm` also install the `tuxsir` command-line tool (`man tuxsir`) and a udev rule so the app works without root.
+
+**AppImage users:** the AppImage can't install that rule itself. Do it once:
+
+```sh
+sudo tee /etc/udev/rules.d/70-tuxsir-redux.rules < packaging/linux/70-tuxsir-redux.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+(The rule file is in this repo at [packaging/linux/70-tuxsir-redux.rules](packaging/linux/70-tuxsir-redux.rules).)
+
+**Building from source:** Rust (stable), Node 22 and the Tauri prerequisites (`libwebkit2gtk-4.1-dev`, `librsvg2-dev`, `libxdo-dev`, `libssl-dev`), then `cd app && npm ci && npm run tauri build`. The CLI alone: `cargo build --release -p tuxsir`.
 
 ## How it was decoded
 
@@ -87,15 +104,15 @@ So: the reverse engineering is real and reproducible (the captures are all here,
 These rules apply to everything in this project:
 
 - **No firmware.** No firmware or bootloader commands are captured, replayed or sent, ever. If GameSir Connect offers you a firmware update while you're helping with captures, decline it.
-- **Back up first.** The tool will save the controller's full config before the first change, and you'll be able to restore it.
-- **Only settings that are confirmed get written.** Settings marked `guessed` in PROTOCOL.md aren't written until they're confirmed.
+- **Back up first.** The app saves the controller's full config the first time it connects, and **Restore** puts it back, checking every byte.
+- **Only confirmed settings are unlocked.** Everything the app shows is confirmed by a capture (or by its mirror twin, see PROTOCOL.md). Anything still guessed is locked unless you turn on *Allow unconfirmed settings*.
 - **No root needed** for normal use: access goes through a udev rule.
 
 If your controller ever acts strangely, a paperclip in the **reset hole on the back** forces it to power off.
 
 ## Related projects
 
-- [padctl](https://github.com/BANANASJIM/padctl): input mapping for Linux that already supports the Cyclone 2. It's a good choice for day-to-day use while this project gets built.
+- [padctl](https://github.com/BANANASJIM/padctl): input mapping for Linux that supports the Cyclone 2. Works happily alongside TuxSir Redux.
 - [InputPlumber](https://github.com/ShadowBlip/InputPlumber): virtual controller devices on Linux. Likely to be used for the virtual-modes feature.
 
 ## Contributing
@@ -106,4 +123,4 @@ Owners of other GameSir controllers, or of the Cyclone 2 on other firmware versi
 
 - Tux was originally drawn by Larry Ewing using The GIMP. The TuxSir Redux logo is a derivative.
 - GameSir, Cyclone 2 and GameSir Connect are trademarks of their owners and are mentioned here only to describe compatibility.
-- Licence: to be decided before the first release.
+- Licence: [GPL-3.0-or-later](LICENSE). You can use, change and share it; shared copies and changes must stay open source under the same licence.

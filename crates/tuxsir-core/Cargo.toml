@@ -4,6 +4,7 @@ description = "Read and write GameSir Cyclone 2 controller settings on Linux (un
 version.workspace = true
 edition.workspace = true
 repository.workspace = true
+license.workspace = true
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
