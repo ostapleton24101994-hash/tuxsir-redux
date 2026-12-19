@@ -54,7 +54,7 @@ Things GameSir Connect can't do:
 - [ ] **Profile names:** call the onboard profiles "Racing" or "Souls" instead of 1–4 (stored in the controller itself if the protocol allows)
 - [ ] **Switch profiles from the keyboard or scripts:** KDE global shortcuts, a D-Bus interface and `tuxsir profile` commands
 - [ ] **Undo:** a short history of recent changes, since writes are live
-- [ ] **Firmware update notice (information only):** show the pad's and dongle's firmware versions, say when GameSir has released something newer, show the changelog if GameSir publishes one, say whether TuxSir Redux has been tested with the new version, and link to GameSir's own update route (GameSir Connect on Windows, or in a Windows VM)
+- [ ] **Firmware update notice (information only):** show the pad's and dongle's firmware versions, say when GameSir has released something newer, show the changelog if GameSir publishes one (GameSir Connect shows a short "update explanation" before updating; find where it fetches it by recording only the addresses the app contacts during its update check, never the firmware download), say whether TuxSir Redux has been tested with the new version, and link to GameSir's own update route (GameSir Connect on Windows, or in a Windows VM)
 
 ## v0.4: Per-game profiles and unlimited profiles
 
