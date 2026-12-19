@@ -326,6 +326,152 @@ fn battery_state(state: State<AppState>) -> Battery {
     state.battery.lock().map(|b| b.now.clone()).unwrap_or_default()
 }
 
+// ------------------------------------------------------------------ on-pad changes
+
+/// What a combo pressed on the controller changed, for the window.
+#[derive(Serialize, Clone)]
+struct PadChanged {
+    /// New active profile, when it was switched on the pad.
+    profile: Option<u8>,
+    /// Records whose settings changed ("1"-"4", "shift", "lights").
+    records: Vec<String>,
+}
+
+fn notify_profile_path() -> PathBuf {
+    data_dir().join(".notify-profile-off")
+}
+
+#[tauri::command]
+fn notify_profile_get() -> bool {
+    !notify_profile_path().exists()
+}
+
+#[tauri::command]
+fn notify_profile_set(on: bool) -> Res<()> {
+    if on {
+        let _ = fs::remove_file(notify_profile_path());
+    } else {
+        fs::create_dir_all(data_dir()).map_err(err)?;
+        fs::write(notify_profile_path(), "").map_err(err)?;
+    }
+    Ok(())
+}
+
+/// Several times a second: collect the "this changed" notes the pad sends when
+/// a combo is pressed on it (read-only). Once they stop coming (turbo-clear
+/// sends a burst of 8), forget the cached copy of those records, ask which
+/// profile is active if that changed (`0F 0B`, as GameSir Connect does), and
+/// tell the window.
+fn changes_loop(app: AppHandle) {
+    use tauri::Emitter;
+    let quiet = std::time::Duration::from_millis(350);
+    let mut pending: Vec<protocol::Changed> = Vec::new();
+    let mut last_note = std::time::Instant::now();
+    loop {
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        let state = app.state::<AppState>();
+        let Ok(mut g) = state.session.lock() else { continue };
+        let Some(s) = g.as_mut() else {
+            pending.clear();
+            continue;
+        };
+        if let Ok(c) = s.pad.changes() {
+            if !c.is_empty() {
+                pending.extend(c);
+                last_note = std::time::Instant::now();
+            }
+        }
+        if pending.is_empty() || last_note.elapsed() < quiet {
+            continue;
+        }
+        let mut records: Vec<Record> = pending.iter().filter_map(|c| c.record()).collect();
+        records.dedup();
+        for r in &records {
+            s.cache.remove(r);
+        }
+        let mut profile = None;
+        if pending.iter().any(|c| c.rec == protocol::REC_ACTIVE_PROFILE) {
+            if let Ok(n) = s.pad.active_profile() {
+                s.info.active_profile = n;
+                profile = Some(n);
+            }
+        }
+        pending.clear();
+        let mut names: Vec<String> = records.iter().map(|r| match r {
+            Record::Profile(n) => n.to_string(),
+            other => other.name(),
+        }).collect();
+        names.sort();
+        names.dedup();
+        drop(g);
+        if let Some(n) = profile {
+            if notify_profile_get() {
+                let _ = notify_rust::Notification::new()
+                    .summary(&format!("Profile {n}"))
+                    .body("Switched on the controller")
+                    .icon("tuxsir-redux")
+                    .timeout(2500)
+                    .show();
+            }
+        }
+        let _ = app.emit("pad-changed", PadChanged { profile, records: names });
+    }
+}
+
+// ------------------------------------------------------------------ wrong mode
+
+/// The pad found in PlayStation or Switch mode, where it can't be configured.
+#[derive(Serialize, Clone)]
+struct WrongMode {
+    /// "ps4" or "switch".
+    mode: String,
+    /// "cable" or "dongle".
+    via: String,
+    /// Sure it's a Cyclone 2 (not a real Sony / Nintendo pad).
+    sure: bool,
+}
+
+/// Look (no packets) for the pad in PS4 or Switch mode. In those modes it uses
+/// Sony's / Nintendo's IDs but gives itself away: its USB version is GameSir's
+/// firmware version (e.g. 3.56 on the cable, 1.21 through the dongle), and in
+/// Switch mode it calls itself "Gamepad" (a real Pro Controller doesn't).
+#[tauri::command]
+fn wrong_mode() -> Option<WrongMode> {
+    if std::env::var_os("TUXSIR_DEMO").is_some() {
+        return None;
+    }
+    if let Ok(m) = std::env::var("TUXSIR_TEST_WRONG_MODE") {
+        return Some(WrongMode { mode: m, via: "cable".into(), sure: true });
+    }
+    if device::find().is_some() {
+        return None;
+    }
+    let read = |d: &std::path::Path, f: &str| fs::read_to_string(d.join(f)).map(|s| s.trim().to_ascii_lowercase()).unwrap_or_default();
+    // Version as the pad/dongle report it: "3.5.6" -> 0x0356.
+    let gamesir_bcd = |bcd: &str| -> Option<&'static str> {
+        let v = u16::from_str_radix(bcd, 16).ok()?;
+        let (hi, lo) = (v >> 8, v & 0xff);
+        // Pad firmware 3.x.y; dongle firmware 1.x.y. Genuine DS4 v2 is 1.00,
+        // genuine Pro Controller 2.x.
+        if hi == 3 { Some("cable") } else if hi == 1 && lo != 0 { Some("dongle") } else { None }
+    };
+    for e in fs::read_dir("/sys/bus/usb/devices").ok()?.flatten() {
+        let d = e.path();
+        let (vid, pid) = (read(&d, "idVendor"), read(&d, "idProduct"));
+        let mode = match (vid.as_str(), pid.as_str()) {
+            ("054c", "09cc") => "ps4",
+            ("057e", "2009") => "switch",
+            _ => continue,
+        };
+        let bcd = read(&d, "bcdDevice");
+        let product = read(&d, "product");
+        let via = gamesir_bcd(&bcd);
+        let sure = via.is_some() || (mode == "switch" && product == "gamepad");
+        return Some(WrongMode { mode: mode.into(), via: via.unwrap_or("cable").into(), sure });
+    }
+    None
+}
+
 const LOW_BATTERY: [u8; 2] = [10, 20];
 
 /// Every 5 s: read the newest input report (passive, nothing is sent), update
@@ -788,6 +934,8 @@ pub fn run() {
             }
             let h = handle.clone();
             std::thread::spawn(move || battery_loop(h));
+            let h = handle.clone();
+            std::thread::spawn(move || changes_loop(h));
             if started_hidden {
                 if let Some(w) = app.get_webview_window("main") {
                     let _ = w.hide();
@@ -804,7 +952,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             present, connect, disconnect, load, apply, input_state, switch_profile, backup, list_backups, list_library,
-            restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, show_window
+            restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, notify_profile_get, notify_profile_set, wrong_mode, show_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running TuxSir Redux");

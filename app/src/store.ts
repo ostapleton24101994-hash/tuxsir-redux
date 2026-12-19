@@ -19,7 +19,12 @@ export const status = reactive({
   activeProfile: 2, layer: "normal" as "normal" | "shift", saving: false,
   /** Plugged in, but no permission to open it (AppImage without the udev rule). */
   needsAccess: false,
+  /** The pad is plugged in, but in PS4 or Switch mode: settings locked. */
+  wrongMode: null as WrongMode | null,
+  /** The settings on screen are the last ones read (kept while locked). */
+  lastRead: false,
 });
+export interface WrongMode { mode: "ps4" | "switch"; via: "cable" | "dongle"; sure: boolean }
 
 // User settings kept in the browser storage of the app window.
 export const prefs = reactive({ allowUnconfirmed: localStorage.getItem("allowUnconfirmed") === "1" });
@@ -99,6 +104,7 @@ export async function connect() {
     await reloadProfile();
     await loadRec("lights", lights);
     status.connected = true;
+    status.lastRead = false;
     if (info.first_backup) toast(`First connect: full backup saved to ${info.first_backup}`, "ok", 8000);
     if (!info.tested) toast(`Firmware ${info.firmware} hasn't been tested with TuxSir Redux. Changes may not behave as expected.`, "err", 10000);
   } catch (e) {
@@ -110,9 +116,14 @@ export async function connect() {
   }
 }
 
-function lost() {
+/** Controller gone. `keep`: leave its last-read settings on screen (it only
+ * switched to PS4 / Switch mode and will come back). */
+function lost(keep = false) {
   status.connected = false;
   status.info = null;
+  for (const k of Object.keys(timers)) { clearTimeout(timers[k]); delete pending[k]; }
+  status.lastRead = keep;
+  if (keep) return;
   fill(profile, structuredClone(sample.profile));
   fill(lights, structuredClone(sample.lights));
 }
@@ -122,15 +133,58 @@ export function startPolling() {
   const tick = async () => {
     const here = await invoke<boolean>("present").catch(() => false);
     if (!here) status.needsAccess = false;
-    if (here && !status.connected && !status.needsAccess) await connect();
-    else if (!here && status.connected) {
+    const wm = here ? null : await invoke<WrongMode | null>("wrong_mode").catch(() => null);
+    const was = status.wrongMode;
+    status.wrongMode = wm;
+    if (here && !status.connected && !status.needsAccess) {
+      await connect();
+      if (was && status.connected) toast("Back in XInput mode · settings unlocked", "ok");
+    } else if (!here && status.connected) {
       await invoke("disconnect");
-      lost();
-      toast("Controller disconnected", "info");
-    }
+      lost(!!wm);
+      toast(wm ? `Controller switched to ${MODE_NAME[wm.mode]} mode · settings locked` : "Controller disconnected", "info");
+    } else if (!here && !wm && status.lastRead) lost();
   };
   tick();
   setInterval(tick, 3000);
+}
+
+export const MODE_NAME = { ps4: "PS4", switch: "Switch" } as const;
+
+// Changes made with button combos on the controller (profile switch, light
+// slot, vibration, hair trigger, turbo...). The Rust side re-asks the active
+// profile when needed; here we re-read whatever is on screen.
+type PadChanged = { profile: number | null; records: string[] };
+export async function watchPad() {
+  await listen<PadChanged>("pad-changed", async (e) => {
+    if (!status.connected) return;
+    const { profile: p, records } = e.payload;
+    const msgs: string[] = [];
+    try {
+      if (p !== null && p !== status.activeProfile) {
+        status.activeProfile = p;
+        status.layer = "normal";
+        await reloadProfileFresh();
+        msgs.push(`Profile ${p}`);
+      } else if (records.includes(profileRec())) {
+        await reloadProfileFresh();
+        msgs.push("Settings");
+      }
+      if (records.includes("lights")) {
+        clearTimeout(timers.lights); delete pending.lights;
+        await loadRec("lights", lights);
+        msgs.push("Lights");
+      }
+      if (msgs.length) toast(`${msgs.join(" and ")} changed on the controller`, "info", 2500);
+    } catch (err) { toast(`Couldn't follow a change made on the controller: ${err}`, "err"); }
+  });
+}
+
+/** Re-read the shown profile, dropping any edit not sent yet (the pad wins). */
+async function reloadProfileFresh() {
+  const rec = profileRec();
+  clearTimeout(timers[rec]); delete pending[rec];
+  await reloadProfile();
 }
 
 /** Install the controller-access rule (asks for the password), then connect. */

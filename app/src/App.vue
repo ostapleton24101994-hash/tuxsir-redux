@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // TuxSir Redux main window (design v3). Live: every change is written to the pad.
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, computed, watch, onMounted, onUnmounted } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import Controller from "./components/Controller.vue";
-import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery, setupAccess } from "./store";
+import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery, watchPad, setupAccess, MODE_NAME } from "./store";
 import BatteryIcon from "./components/BatteryIcon.vue";
 import Dialogs, { type Dialog } from "./components/Dialogs.vue";
 import type { SectionId, Zone } from "./types";
@@ -56,10 +56,18 @@ onMounted(async () => {
   raf = requestAnimationFrame(frame);
   startPolling();
   watchBattery();
+  watchPad();
   unlisten = await listen("show-hints", () => (dialog.value = "hints"));
 });
 onUnmounted(() => { cancelAnimationFrame(raf); unlisten?.(); });
+// PS4 / Switch mode: nothing can be changed, so close any open panel.
+const locked = computed(() => !!status.wrongMode);
+watch(locked, (l) => { if (l) open.value = null; });
+const MODE_COLOUR = { ps4: "#3b82f6", switch: "#e0463f" } as const;
+const MODE_LIGHT = { ps4: "blue", switch: "red" } as const;
+
 const connLabel = computed(() => {
+  if (status.wrongMode) return `${MODE_NAME[status.wrongMode.mode]} mode · settings locked`;
   if (status.needsAccess) return "Controller found · access needed";
   if (!status.connected) return status.busy ? "Connecting…" : "No controller";
   const c = status.info?.connection ?? "";
@@ -83,17 +91,17 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
 </script>
 
 <template>
-  <div class="app" :class="{ panel: !!open }">
+  <div class="app" :class="{ panel: !!open, locked }">
     <div class="main">
       <header>
         <div class="brand"><img src="/logo.png" alt="" /><span>TuxSir Redux</span></div>
         <div class="profiles">
-          <button v-for="n in 4" :key="n" :class="{ on: n === status.activeProfile }" @click="switchProfile(n)">Profile {{ n }}</button>
+          <button v-for="n in 4" :key="n" :class="{ on: n === status.activeProfile }" :disabled="locked" @click="switchProfile(n)">Profile {{ n }}</button>
         </div>
-        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (hold View + Menu until the light is green)'"><span class="dot" :class="{ off: !status.connected, busy: status.saving }"></span>{{ connLabel }}<BatteryIcon v-if="status.connected" /><button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
+        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (hold View + Menu until the light is green)'"><span class="dot" :class="{ off: !status.connected && !locked, busy: status.saving }" :style="status.wrongMode ? { background: MODE_COLOUR[status.wrongMode.mode], boxShadow: `0 0 6px ${MODE_COLOUR[status.wrongMode.mode]}` } : undefined"></span>{{ connLabel }}<BatteryIcon v-if="status.connected" /><button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
       </header>
 
-      <main>
+      <main :inert="locked">
         <div class="col">
           <section v-for="id in left" :key="id" class="card" :class="{ on: open === id }"
             @mouseenter="hovered = id" @mouseleave="hovered = null" @click="open = open === id ? null : id">
@@ -101,6 +109,19 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
           </section>
         </div>
         <div class="centre">
+          <div v-if="status.wrongMode" class="lockcard">
+            <div class="lockhead"><span class="lockdot" :style="{ background: MODE_COLOUR[status.wrongMode.mode], boxShadow: `0 0 10px ${MODE_COLOUR[status.wrongMode.mode]}` }"></span>
+              <h2 v-if="status.wrongMode.sure">Your Cyclone 2 is in {{ MODE_NAME[status.wrongMode.mode] }} mode</h2>
+              <h2 v-else>A {{ status.wrongMode.mode === 'ps4' ? 'PlayStation' : 'Switch' }}-style controller is connected</h2>
+            </div>
+            <p v-if="!status.wrongMode.sure">If it's your Cyclone 2, it's in {{ MODE_NAME[status.wrongMode.mode] }} mode ({{ MODE_LIGHT[status.wrongMode.mode] }} light).</p>
+            <p>Settings can only be changed in <b>XInput mode</b> (green light).</p>
+            <div class="howto">
+              <span class="pill">View</span><span class="plus">+</span><span class="pill">Menu</span>
+              <span class="hold">hold 2 s, until the light is <b class="green">green</b></span>
+            </div>
+            <p class="small">Your settings still work in every mode. {{ status.lastRead ? "Shown below: the settings last read from the controller." : "" }}</p>
+          </div>
           <Controller :highlight="highlight" :leds="leds" @pick="(z) => (open = z)" @hover="(z) => (hovered = z)" />
         </div>
         <div class="col">
@@ -116,6 +137,7 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
         <span v-if="status.info" class="fw">Firmware {{ status.info.firmware }}<template v-if="status.info.dongle_firmware"> · dongle {{ status.info.dongle_firmware }}</template></span>
         <span class="spacer"></span>
         <span v-if="status.needsAccess" class="access">Controller found, but TuxSir Redux isn't allowed to open it yet. <button @click="setupAccess">Set up controller access</button><small>Installs a small rule (the same one the .deb and .rpm include) so your user can open the controller. Asks for your password once.</small></span>
+        <span v-else-if="locked" class="sample">{{ status.lastRead ? "Last-read settings · locked until XInput mode" : "Locked until XInput mode" }}</span>
         <span v-else-if="!status.connected" class="sample">No controller · showing sample data, changes aren't sent</span>
         <span v-else class="sample live">{{ status.saving ? "Saving…" : "Live · changes are saved to the controller" }}</span>
         <button @click="dialog = 'hints'">Shortcut hints</button><button :disabled="!status.connected" @click="dialog = 'backup'">Backup</button><button @click="dialog = 'restore'">Restore</button><button @click="dialog = 'library'">Config library</button><button @click="dialog = 'settings'">Settings</button>
@@ -160,6 +182,22 @@ header, footer { display: flex; align-items: center; gap: 12px; padding: 10px 20
 .sample.live { color: #6fcf8e; }
 .access { font-size: 13px; color: #e9b949; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .access small { color: #8b8f98; flex-basis: 100%; }
+.locked main .card { opacity: 0.4; filter: grayscale(1); cursor: default; }
+.locked main .card:hover { transform: none; border-color: #2c2f37; }
+.locked .centre :deep(svg) { opacity: 0.35; filter: grayscale(1); }
+.locked .rr { opacity: 0.4; pointer-events: none; }
+.centre { position: relative; }
+.lockcard { position: absolute; z-index: 5; max-width: 440px; background: #1c1e23f2; border: 1px solid #3a3d44; border-radius: 14px; padding: 20px 24px; box-shadow: 0 12px 40px #000a; text-align: center; }
+.lockhead { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.lockhead h2 { margin: 0; font-size: 18px; }
+.lockdot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.lockcard p { margin: 10px 0 0; line-height: 1.45; color: #c8cbd2; }
+.lockcard p.small { font-size: 12px; color: #8b8f98; }
+.howto { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.pill { background: #2b2e35; border: 1px solid #4a4e58; border-radius: 999px; padding: 4px 14px; font-weight: 600; font-size: 13px; }
+.plus { color: #8b8f98; }
+.hold { font-size: 13px; color: #c8cbd2; }
+.green { color: #3ecf6e; }
 .toasts { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 30; pointer-events: none; }
 .toast { background: #24262c; border: 1px solid #3a3d44; border-left: 4px solid #8b8f98; border-radius: 8px; padding: 9px 14px; font-size: 13px; max-width: 70vw; box-shadow: 0 6px 20px #0008; }
 .toast.ok { border-left-color: #3ecf6e; }

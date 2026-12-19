@@ -16,6 +16,7 @@ interface FileEntry { name: string; path: string; kind: string; modified: string
 const files = ref<FileEntry[]>([]);
 const autostart = ref(false);
 const trayColour = ref("theme");
+const notifyProfile = ref(true);
 const trayChoice = computed(() => (["theme", "#ffffff", "#000000"].includes(trayColour.value) ? trayColour.value : "custom"));
 const version = ref("");
 const saveName = ref("");
@@ -35,6 +36,7 @@ watch(dialog, async (d) => {
   if (d === "settings") {
     autostart.value = await invoke<boolean>("autostart_get");
     trayColour.value = await invoke<string>("tray_colour_get");
+    notifyProfile.value = await invoke<boolean>("notify_profile_get");
     version.value = await getVersion();
   }
 });
@@ -43,6 +45,12 @@ async function setAutostart(v?: boolean) {
   const on = !!v;
   try { await invoke("autostart_set", { on }); autostart.value = on; }
   catch (e) { toast(`Couldn't change autostart: ${e}`, "err"); }
+}
+
+async function setNotifyProfile(v?: boolean) {
+  const on = !!v;
+  try { await invoke("notify_profile_set", { on }); notifyProfile.value = on; }
+  catch (e) { toast(`Couldn't change that: ${e}`, "err"); }
 }
 
 async function setTrayColour(c: string) {
@@ -165,6 +173,7 @@ async function libraryLoad(f: FileEntry) {
 
       <div class="db" v-else-if="dialog === 'settings'">
         <div class="set"><span><b>Start on login</b><small>Starts hidden in the system tray.</small></span><Toggle :model-value="autostart" @update:model-value="setAutostart" /></div>
+        <div class="set"><span><b>Profile pop-up</b><small>Show a desktop notification when you switch profile on the controller (M + right stick).</small></span><Toggle :model-value="notifyProfile" @update:model-value="setNotifyProfile" /></div>
         <div class="set"><span><b>Tray icon colour</b><small>Match system theme follows your Plasma colours (white on a dark panel).</small></span>
           <span class="tc">
             <select :value="trayChoice" @change="setTrayColour(($event.target as HTMLSelectElement).value)">

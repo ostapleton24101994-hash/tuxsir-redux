@@ -67,6 +67,11 @@ pub trait Transport {
     fn latest_input(&mut self) -> Result<Option<Vec<u8>>, Error> {
         Ok(None)
     }
+    /// "This changed" notes the pad sent since the last call (combos pressed
+    /// on the pad). Sends nothing.
+    fn take_changes(&mut self) -> Result<Vec<protocol::Changed>, Error> {
+        Ok(Vec::new())
+    }
 }
 
 /// Callback for every packet sent and answer received.
@@ -78,6 +83,10 @@ pub struct Hidraw {
     pub connection: Connection,
     /// Called with every packet sent and answer received (for `--verbose`).
     pub log: Option<PacketLog>,
+    /// Newest input report seen while reading, not yet handed out.
+    input: Option<Vec<u8>>,
+    /// Change notes seen while reading, not yet handed out.
+    changes: Vec<protocol::Changed>,
 }
 
 impl Hidraw {
@@ -90,7 +99,7 @@ impl Hidraw {
                 Error::Io(e)
             }
         })?;
-        Ok(Hidraw { file, path, connection, log: None })
+        Ok(Hidraw { file, path, connection, log: None, input: None, changes: Vec::new() })
     }
 
     fn wait_readable(&self, left: Duration) -> Result<bool, Error> {
@@ -106,6 +115,37 @@ impl Hidraw {
 }
 
 impl Hidraw {
+    /// Keep what matters from a report that isn't the answer being waited for:
+    /// the newest input report and any change note.
+    fn keep(&mut self, r: &[u8]) {
+        if r.first() == Some(&protocol::INPUT_REPORT) {
+            self.input = Some(r.to_vec());
+        } else if let Some(c) = protocol::Changed::parse(r) {
+            if let Some(log) = &mut self.log {
+                log("pad->PC (changed on pad)", r);
+            }
+            if self.changes.len() < 64 {
+                self.changes.push(c);
+            }
+        }
+    }
+
+    /// Read everything already waiting, keeping input and change notes.
+    fn pump(&mut self) -> Result<(u32, u32), Error> {
+        let mut buf = [0u8; 128];
+        let (mut total, mut other) = (0, 0);
+        while self.wait_readable(Duration::ZERO)? {
+            let n = self.file.read(&mut buf)?;
+            total += 1;
+            if n == 0 || buf[0] != protocol::INPUT_REPORT {
+                other += 1;
+            }
+            let r = buf[..n].to_vec();
+            self.keep(&r);
+        }
+        Ok((total, other))
+    }
+
     /// Wait up to ANSWER_WAIT for a `10 <want>` answer.
     fn answer(&mut self, want: u8) -> Result<Option<Vec<u8>>, Error> {
         let start = Instant::now();
@@ -115,46 +155,39 @@ impl Hidraw {
                 break;
             }
             let n = self.file.read(&mut buf)?;
-            // Skip the 0x12 state stream and anything else that isn't our answer.
             if n >= 2 && buf[0] == protocol::REPORT_ANSWER && buf[1] == want {
                 if let Some(log) = &mut self.log {
                     log("pad->PC", &buf[..n]);
                 }
                 return Ok(Some(buf[..n].to_vec()));
             }
+            // Not our answer: keep input and change notes, skip the rest.
+            let r = buf[..n].to_vec();
+            self.keep(&r);
         }
         Ok(None)
     }
 
-    /// Throw away anything already waiting (e.g. a late answer to an earlier resend).
+    /// Clear anything already waiting (e.g. a late answer to an earlier
+    /// resend), keeping input and change notes.
     fn drain(&mut self) -> Result<(), Error> {
-        let mut buf = [0u8; 128];
-        while self.wait_readable(Duration::ZERO)? {
-            let _ = self.file.read(&mut buf)?;
-        }
-        Ok(())
+        self.pump().map(|_| ())
     }
 }
 
 impl Transport for Hidraw {
     fn latest_input(&mut self) -> Result<Option<Vec<u8>>, Error> {
         // The pad streams 0x12 reports at the report rate; keep only the newest.
-        let mut buf = [0u8; 128];
-        let mut last = None;
-        let (mut total, mut other) = (0u32, 0u32); // for TUXSIR_DEBUG_INPUT
-        while self.wait_readable(Duration::ZERO)? {
-            let n = self.file.read(&mut buf)?;
-            total += 1;
-            if n > 0 && buf[0] == protocol::INPUT_REPORT {
-                last = Some(buf[..n].to_vec());
-            } else {
-                other += 1;
-            }
-        }
+        let (total, other) = self.pump()?;
+        let last = self.input.take();
         if std::env::var_os("TUXSIR_DEBUG_INPUT").is_some() {
             eprintln!("INPUTDBG read {total} reports, {other} not 0x12, got_input={}", last.is_some());
         }
         Ok(last)
+    }
+    fn take_changes(&mut self) -> Result<Vec<protocol::Changed>, Error> {
+        self.pump()?;
+        Ok(std::mem::take(&mut self.changes))
     }
     fn xfer(&mut self, packet: &[u8; REPORT_LEN], answer: Option<u8>) -> Result<Vec<u8>, Error> {
         self.drain()?;
@@ -185,6 +218,11 @@ impl<T: Transport> Pad<T> {
     /// Live stick and trigger positions from the input stream (read-only).
     pub fn input(&mut self) -> Result<Option<protocol::Input>, Error> {
         Ok(self.t.latest_input()?.and_then(|r| protocol::Input::parse(&r)))
+    }
+
+    /// Change notes from combos pressed on the pad since the last call (read-only).
+    pub fn changes(&mut self) -> Result<Vec<protocol::Changed>, Error> {
+        self.t.take_changes()
     }
 
     /// Pad firmware, and the dongle's when connected through it.

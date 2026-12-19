@@ -21,6 +21,38 @@ pub const ANS_READ: u8 = 0x05;
 pub const ANS_ACK: u8 = 0x06;
 pub const ANS_FIRMWARE: u8 = 0x0A;
 pub const ANS_ACTIVE_PROFILE: u8 = 0x0C;
+/// Sent by the pad, unasked, when a button combo on the pad changed something:
+/// `10 0F rec hi lo 00 len` (captures 126-134).
+pub const ANS_CHANGED: u8 = 0x0F;
+/// The "record" a profile switch on the pad points at (`10 0F 30 ...`).
+pub const REC_ACTIVE_PROFILE: u8 = 0x30;
+
+/// "This part of my memory changed", from a combo pressed on the pad.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Changed {
+    /// 1-4 profiles, 5 shift layer, 0x20 lights, 0x30 active profile.
+    pub rec: u8,
+    pub offset: u16,
+    pub len: u16,
+}
+
+impl Changed {
+    pub fn parse(a: &[u8]) -> Option<Changed> {
+        if a.len() < 7 || a[0] != REPORT_ANSWER || a[1] != ANS_CHANGED {
+            return None;
+        }
+        Some(Changed { rec: a[2], offset: u16::from(a[3]) << 8 | u16::from(a[4]), len: u16::from(a[5]) << 8 | u16::from(a[6]) })
+    }
+    /// The record it is about, unless it's the active-profile slot.
+    pub fn record(self) -> Option<Record> {
+        match self.rec {
+            1..=4 => Some(Record::Profile(self.rec)),
+            5 => Some(Record::Shift),
+            0x20 => Some(Record::Lights),
+            _ => None,
+        }
+    }
+}
 
 /// The firmware versions this tool has been tested against.
 pub const TESTED_FIRMWARE: &[&str] = &["3.2.6", "3.5.6"];
@@ -212,6 +244,18 @@ mod tests {
         assert_eq!(parse_firmware(&wired), ("3.2.6".into(), None));
         let dongle = [0x10, 0x0a, b'0', 0, b'3', 0, b'2', 0, b'6', 0, b'0', 0, b'1', 0, b'1', 0, b'6', 0, 0, 0];
         assert_eq!(parse_firmware(&dongle), ("3.2.6".into(), Some("1.1.6".into())));
+    }
+
+    #[test]
+    fn parses_change_notes() {
+        // Captures 126 (profile switch), 128 (hair trigger), 131 (light slot).
+        let p = [0x10, 0x0F, 0x30, 0, 0, 0, 1];
+        assert_eq!(Changed::parse(&p), Some(Changed { rec: 0x30, offset: 0, len: 1 }));
+        assert_eq!(Changed::parse(&p).unwrap().record(), None);
+        let h = Changed::parse(&[0x10, 0x0F, 0x01, 0x01, 0xFA, 0x00, 0x03]).unwrap();
+        assert_eq!((h.offset, h.len, h.record()), (506, 3, Some(Record::Profile(1))));
+        assert_eq!(Changed::parse(&[0x10, 0x0F, 0x20, 0, 0, 0, 1]).unwrap().record(), Some(Record::Lights));
+        assert_eq!(Changed::parse(&[0x10, 0x06, 0x00, 0, 0, 0, 0]), None);
     }
 
     #[test]
