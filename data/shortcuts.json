@@ -1,20 +1,20 @@
 {
-  "_about": "On-controller button combos for the GameSir Cyclone 2. status: confirmed (tried on the pad), app (shown by GameSir Connect), manual (from the manual, not yet tried). Source of the manual entries: docs/reference/GameSir-Cyclone-2-manual.pdf (Nov 2024). 'combo' and 'does' are the plain text (also used by the tray tooltip). 'keys' draws the button glyphs and lights them on the diagram: A B X Y LB RB LT RT LS RS (stick click) Lstick Rstick (stick move) Dpad View Menu Home Share M L4 R4 Reset any; 'LT|RT' = either; ':ud' / ':lr' = direction. 'hold' = hold time (true = just hold), 'taps' = presses, 'then' = keys pressed afterwards, 'dots' = light colours, 'note' = small extra text. Edit freely.",
+  "_about": "On-controller button combos for the GameSir Cyclone 2. status: confirmed (tried on the pad), app (shown by GameSir Connect), manual (from the manual, not yet tried). Source of the manual entries: docs/reference/GameSir-Cyclone-2-manual.pdf (Nov 2024). 'combo' and 'does' are the plain text (also used by the tray tooltip). 'keys' draws the button glyphs and lights them on the diagram: A B X Y LB RB LT RT LS RS (stick click) Lstick Rstick (stick move) Dpad View Menu Home Share M L4 R4 Reset any; 'LT|RT' = either; ':ud' / ':lr' = direction. 'hold' = hold time (true = just hold), 'taps' = presses, 'then' = keys pressed afterwards, 'dots' = light colours, 'short' = the tray hover wording, 'note' = small extra text. Edit freely.",
   "groups": [
     { "name": "Modes", "icon": "modes", "items": [
-      { "combo": "Hold View + Menu 2 s", "does": "Cycle wired mode: XInput (green) → Switch (red) → PS4 (blue). View/Menu = the old Select/Start", "status": "confirmed", "tray": true,
+      { "combo": "Hold View + Menu 2 s", "does": "Cycle wired mode: XInput (green) → Switch (red) → PS4 (blue). View/Menu = the old Select/Start", "status": "confirmed", "tray": true, "short": "change mode (green = XInput)",
         "keys": ["View", "Menu"], "hold": "2 s", "dots": ["#22c55e", "#e0463f", "#3b82f6"] },
-      { "combo": "Hold M", "does": "Show the current mode colour", "status": "confirmed", "tray": true,
+      { "combo": "Hold M", "does": "Show the current mode colour", "status": "confirmed", "tray": true, "short": "show current mode",
         "keys": ["M"], "hold": true },
       { "combo": "Hold Home 10 s", "does": "Power off and go back to automatic mode detection", "status": "manual", "tray": false,
         "keys": ["Home"], "hold": "10 s" }
     ]},
     { "name": "Profiles", "icon": "profiles", "items": [
-      { "combo": "M + right stick ↑ / ↓", "does": "Switch profile 1–4 (one step up or down, wraps around)", "status": "confirmed", "tray": true,
+      { "combo": "M + right stick ↑ / ↓", "does": "Switch profile 1–4 (one step up or down, wraps around)", "status": "confirmed", "tray": true, "short": "next / previous profile",
         "keys": ["M", "Rstick:ud"] }
     ]},
     { "name": "Lights", "icon": "lights", "items": [
-      { "combo": "M + left stick ← / →", "does": "Switch animation slot I–IV", "status": "confirmed", "tray": true,
+      { "combo": "M + left stick ← / →", "does": "Switch animation slot I–IV", "status": "confirmed", "tray": true, "short": "next / previous light slot",
         "keys": ["M", "Lstick:lr"] }
     ]},
     { "name": "Sticks, triggers and buttons", "icon": "sticks", "items": [

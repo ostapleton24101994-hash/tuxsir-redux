@@ -731,19 +731,16 @@ fn esc(s: &str) -> String {
 }
 
 fn tray_hints() -> String {
+    // Only the combos marked "tray", in their short wording: Plasma cuts long tooltips.
     let v: serde_json::Value = serde_json::from_str(SHORTCUTS).unwrap_or_default();
-    let mut out = String::new();
+    let mut lines = Vec::new();
     for g in v["groups"].as_array().into_iter().flatten() {
-        let items: Vec<_> = g["items"].as_array().into_iter().flatten().filter(|i| i["tray"].as_bool() == Some(true)).collect();
-        if items.is_empty() {
-            continue;
-        }
-        out += &format!("<b>{}</b><br/>", esc(g["name"].as_str().unwrap_or("")));
-        for i in items {
-            out += &format!("{}: {}<br/>", esc(i["combo"].as_str().unwrap_or("")), esc(i["does"].as_str().unwrap_or("")));
+        for i in g["items"].as_array().into_iter().flatten().filter(|i| i["tray"].as_bool() == Some(true)) {
+            let does = i["short"].as_str().or(i["does"].as_str()).unwrap_or("");
+            lines.push(format!("<b>{}</b>: {}", esc(i["combo"].as_str().unwrap_or("")), esc(does)));
         }
     }
-    out.trim_end_matches("<br/>").to_string()
+    lines.join("<br/>")
 }
 
 struct Tray {
