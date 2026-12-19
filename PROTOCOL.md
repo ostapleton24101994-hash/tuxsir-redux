@@ -30,7 +30,7 @@ Decoded:
 | Consumer (0x0C) | 0xDD | in | 1 B | Volume up/down bits |
 | Vendor 0xFF32 | 0x41 | in + out | 63 B | Unknown second vendor channel |
 | Vendor 0xFFF0 | 0x10 | in | 63 B | Config answers (`guessed`) |
-| Vendor 0xFFF0 | 0x12 | in | 63 B | Gamepad state stream (`guessed`) |
+| Vendor 0xFFF0 | 0x12 | in | 63 B | Gamepad state stream (see "Input stream") |
 | Vendor 0xFFF0 | 0x0F | out | 63 B | Config commands (`guessed`) |
 
 The 0xFFF0 layout matches what the other projects describe for wired, so wireless config through the dongle looks possible. `guessed`
@@ -62,7 +62,7 @@ c0 05 01 09 02 a1 01 85 09 09 01 a1 00 05 09 19 01 29 05 15 00 25 01 95 05 75 01
 | Consumer | 0x02 | in | 2 × 16 bit | Media keys |
 | Mouse | 0x09 | in | 5 buttons, X/Y 16 bit, wheel | Buttons/stick remapped to mouse |
 | Vendor 0xFFF0 | 0x10 | in | 63 B | Config answers (`guessed`) |
-| Vendor 0xFFF0 | 0x12 | in | 63 B | Gamepad state stream (`guessed`) |
+| Vendor 0xFFF0 | 0x12 | in | 63 B | Gamepad state stream (see "Input stream") |
 | Vendor 0xFFF0 | 0x0F | out | 63 B | Config commands (`guessed`) |
 
 **Key finding:** the 0xFFF0 vendor collection (reports 0x0F / 0x10 / 0x12) is byte-for-byte identical on wired and on the idle dongle. The dongle's extra 0xFF32 / report 0x41 channel is not present on wired, so it is probably dongle-specific (pairing or dongle settings?). `guessed`
@@ -379,6 +379,23 @@ The "Map multiple buttons (up to 3)" switch itself sends nothing; it only unlock
 Button Advanced Settings (screenshot 11) also has tabs: Mouse, Keyboard, Numeric Keypad, Controller, Macro.
 
 In the app, picking a target closes the picker straight away, and clicking the target that's already selected removes the mapping.
+
+## Input stream (report 0x12)
+
+Sent constantly at the report rate (250/500/1000 Hz) on the config node, wired and over the dongle. Reading it is passive: nothing is sent. Decoded 2026-12-19 by reading the dongle from Linux while Owen moved one control at a time. **confirmed by observation**
+
+| Byte | Meaning |
+|---|---|
+| 1, 2 | Left stick X, Y **as sent** (after deadzone/curve). 0–255, 0x80 centre, **Y 0 = up** |
+| 3, 4 | Right stick X, Y as sent |
+| 5 | Low nibble: D-pad hat (0 up, 2 right, 4 down, 6 left, odd = diagonals, 0xF centred). High nibble: 0x10 X, 0x20 A, 0x40 B, 0x80 Y |
+| 6 | 0x01 LB, 0x02 RB, 0x04 LT pressed, 0x08 RT pressed, 0x10 View, 0x20 Menu, 0x40 L3, 0x80 R3 |
+| 7 | 0x01 Home, 0x02 Share, 0x08 L4, 0x10 R4, 0x20 M (M also set byte 39 = 0x82 while held) |
+| 8, 9 | LT, RT as sent, 0–255 |
+| 10–24 | Motion sensors (constantly jittering at rest: gyro and accelerometer, so **motion data is available in XInput mode**). Layout not decoded. |
+| 54–57 | Left X, Y, right X, Y **raw** (before deadzone; jitters slightly at rest while 1–4 stay at 0x80) |
+| 58–60 | Buttons **as physically pressed**, same bits as 5–7. Differ from 5–7 when remapped: L4 mapped to LB gave 60 = 0x08 but 6 = 0x01 |
+| 61, 62 | LT, RT raw |
 
 ## Unknown: `0F 0D 01 01`
 

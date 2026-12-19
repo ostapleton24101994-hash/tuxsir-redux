@@ -244,7 +244,7 @@ pub const INPUT_REPORT: u8 = 0x12;
 /// Live input from a 0x12 report (PROTOCOL.md, "Input stream"). Sticks are
 /// 0-255 with 128 = centre and Y 0 = up; triggers 0-255. `raw_*` is the
 /// position before the pad applies deadzones and curves.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Input {
     pub left: [u8; 2],
     pub right: [u8; 2],
@@ -254,6 +254,32 @@ pub struct Input {
     pub raw_right: [u8; 2],
     pub raw_lt: u8,
     pub raw_rt: u8,
+    /// Buttons physically held (key names as in keys.rs, e.g. "a", "lb", "l4").
+    pub pressed: Vec<&'static str>,
+    /// Buttons the pad is sending to the PC after remapping.
+    pub sent: Vec<&'static str>,
+}
+
+/// Bytes 5-7 (sent) and 58-60 (physical): hat + face, shoulders/sticks, extras.
+fn buttons(b: &[u8]) -> Vec<&'static str> {
+    let mut v = Vec::new();
+    // D-pad hat in the low nibble: 0 up, clockwise in eighths; 0x0F = centred.
+    const HAT: [&[&str]; 8] = [&["up"], &["up", "right"], &["right"], &["down", "right"], &["down"], &["down", "left"], &["left"], &["up", "left"]];
+    if let Some(h) = HAT.get((b[0] & 0x0F) as usize) {
+        v.extend_from_slice(h);
+    }
+    let bits: [(usize, u8, &str); 17] = [
+        (0, 0x10, "x"), (0, 0x20, "a"), (0, 0x40, "b"), (0, 0x80, "y"),
+        (1, 0x01, "lb"), (1, 0x02, "rb"), (1, 0x04, "lt"), (1, 0x08, "rt"),
+        (1, 0x10, "view"), (1, 0x20, "menu"), (1, 0x40, "l3"), (1, 0x80, "r3"),
+        (2, 0x01, "home"), (2, 0x02, "share"), (2, 0x08, "l4"), (2, 0x10, "r4"), (2, 0x20, "m"),
+    ];
+    for (i, m, n) in bits {
+        if b[i] & m != 0 {
+            v.push(n);
+        }
+    }
+    v
 }
 
 impl Input {
@@ -270,6 +296,8 @@ impl Input {
             raw_right: [r[56], r[57]],
             raw_lt: r[61],
             raw_rt: r[62],
+            pressed: buttons(&r[58..61]),
+            sent: buttons(&r[5..8]),
         })
     }
 }
@@ -289,5 +317,12 @@ mod input_tests {
         assert_eq!(i.raw_left, [0xa3, 0x04]);
         assert_eq!(i.raw_lt, 0x1a);
         assert!(Input::parse(&r[..40]).is_none());
+        // L4 held while remapped to LB (2026-12-19): physical L4, sent LB.
+        r[5] = 0x0f; r[6] = 0x01; r[7] = 0; r[58] = 0x0f; r[59] = 0; r[60] = 0x08;
+        let i = Input::parse(&r).unwrap();
+        assert_eq!(i.pressed, vec!["l4"]);
+        assert_eq!(i.sent, vec!["lb"]);
+        r[58] = 0x22; // A + D-pad right
+        assert_eq!(Input::parse(&r).unwrap().pressed, vec!["right", "a", "l4"]);
     }
 }
