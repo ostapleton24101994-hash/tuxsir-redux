@@ -33,8 +33,9 @@ Nothing here has a date attached. Milestones are rough groupings, and the order 
 
 Bits of the protocol seen in captures but not yet understood. Some may be features GameSir Connect doesn't show. They are worked out by listening (captures), never by guessing writes.
 
-- [ ] **Battery level:** very likely byte 36 of the input stream (100 on the cable, falling steadily over the dongle). Confirm against GameSir Connect, then it unlocks the battery tray feature in v0.3
-- [ ] **Charging state:** possibly byte 37
+- [x] **Battery level:** byte 36 of the input stream (confirmed against GameSir Connect over the dongle; on the cable the pad reports "charging" instead)
+- [x] **Byte 37:** the active lighting slot, not charging
+- [ ] **Charging while on the dongle** (wall charger): is it shown anywhere?
 - [ ] **Live LED output:** bytes 38–41 seem to follow the lights as they animate (could drive a live preview in the app)
 - [ ] **Profile name:** the empty 32 bytes at the start of each profile (needed for named profiles in v0.3 and v0.4)
 - [ ] **Hidden lighting data:** a fifth animation slot, a hidden third colour in each keyframe, and a few unexplained bytes
