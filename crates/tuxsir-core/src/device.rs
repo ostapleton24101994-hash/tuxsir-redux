@@ -63,6 +63,10 @@ pub fn find() -> Option<(PathBuf, Connection)> {
 pub trait Transport {
     /// Send one 64-byte packet. If `answer` is set, wait for the `10 <answer>` reply.
     fn xfer(&mut self, packet: &[u8; REPORT_LEN], answer: Option<u8>) -> Result<Vec<u8>, Error>;
+    /// The newest 0x12 input report already received, if any. Sends nothing.
+    fn latest_input(&mut self) -> Result<Option<Vec<u8>>, Error> {
+        Ok(None)
+    }
 }
 
 /// Callback for every packet sent and answer received.
@@ -133,6 +137,18 @@ impl Hidraw {
 }
 
 impl Transport for Hidraw {
+    fn latest_input(&mut self) -> Result<Option<Vec<u8>>, Error> {
+        // The pad streams 0x12 reports at the report rate; keep only the newest.
+        let mut buf = [0u8; 128];
+        let mut last = None;
+        while self.wait_readable(Duration::ZERO)? {
+            let n = self.file.read(&mut buf)?;
+            if n > 0 && buf[0] == protocol::INPUT_REPORT {
+                last = Some(buf[..n].to_vec());
+            }
+        }
+        Ok(last)
+    }
     fn xfer(&mut self, packet: &[u8; REPORT_LEN], answer: Option<u8>) -> Result<Vec<u8>, Error> {
         self.drain()?;
         for attempt in 0..ATTEMPTS {
@@ -157,6 +173,11 @@ pub struct Pad<T: Transport> {
 impl<T: Transport> Pad<T> {
     pub fn new(t: T) -> Self {
         Pad { t }
+    }
+
+    /// Live stick and trigger positions from the input stream (read-only).
+    pub fn input(&mut self) -> Result<Option<protocol::Input>, Error> {
+        Ok(self.t.latest_input()?.and_then(|r| protocol::Input::parse(&r)))
     }
 
     /// Pad firmware, and the dongle's when connected through it.

@@ -1,17 +1,29 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { profile } from "../store";
+import { ref, computed } from "vue";
+import { profile, live } from "../store";
 import Field from "../components/Field.vue";
 import Seg from "../components/Seg.vue";
 import DualRange from "../components/DualRange.vue";
 import CurveEditor from "../components/CurveEditor.vue";
 const side = ref<"lt" | "rt">("lt");
+const raw = computed(() => live.value ? (side.value === "lt" ? live.value.raw_lt : live.value.raw_rt) : null);
+const out = computed(() => live.value ? (side.value === "lt" ? live.value.lt : live.value.rt) : null);
+const pc = (v: number | null) => v === null ? 0 : Math.round((v / 255) * 100);
 const modes = [{ v: "off", label: "Off" }, { v: "adaptive", label: "Adaptive" }, { v: "fixed", label: "Fixed" }];
 </script>
 <template>
   <Seg v-model="side" :options="[{ v: 'lt', label: 'LT' }, { v: 'rt', label: 'RT' }]" />
   <div :key="side" class="stack">
-    <Field label="Live position" value="0%"><div class="meter"><i style="width: 0%"></i></div></Field>
+    <Field label="Live position" :value="raw === null ? 'no controller' : `pressed ${pc(raw)}% · sends ${pc(out)}%`">
+      <div class="meter">
+        <span class="dz" :style="{ left: 0, width: profile[side].deadzone.initial + '%' }"></span>
+        <span class="dz" :style="{ left: profile[side].deadzone.max + '%', right: 0 }"></span>
+        <span v-if="profile[side].hair_trigger.mode !== 'off'" class="ht" :style="{ left: profile[side].hair_trigger.initial + '%', width: (profile[side].hair_trigger.max - profile[side].hair_trigger.initial) + '%' }"></span>
+        <i class="raw" :style="{ width: pc(raw) + '%' }"></i>
+        <b class="out" :style="{ left: pc(out) + '%' }"></b>
+      </div>
+      <div class="legend"><span><i class="raw"></i>Pressed</span><span><i class="out"></i>Sent to games</span><span><i class="dz"></i>Deadzone</span><span v-if="profile[side].hair_trigger.mode !== 'off'"><i class="ht"></i>Hair trigger range</span></div>
+    </Field>
     <Field label="Deadzone" :path="side + '.deadzone.initial'" :value="`${profile[side].deadzone.initial} – ${profile[side].deadzone.max}%`"><DualRange v-model="profile[side].deadzone" /></Field>
     <Field label="Anti-deadzone" :path="side + '.anti_deadzone.initial'" :value="`${profile[side].anti_deadzone.initial} – ${profile[side].anti_deadzone.max}%`"><DualRange v-model="profile[side].anti_deadzone" /></Field>
     <Field label="Hair trigger" :path="side + '.hair_trigger.mode'"><Seg v-model="profile[side].hair_trigger.mode" :options="modes" small /></Field>
@@ -19,11 +31,18 @@ const modes = [{ v: "off", label: "Off" }, { v: "adaptive", label: "Adaptive" },
       :value="`${profile[side].hair_trigger.initial} – ${profile[side].hair_trigger.max}%`">
       <DualRange v-model="profile[side].hair_trigger" />
     </Field>
-    <CurveEditor v-model="profile[side].curve" :path="side + '.curve'" />
+    <CurveEditor v-model="profile[side].curve" :path="side + '.curve'" :live="raw === null ? null : [raw, out ?? 0]" />
   </div>
 </template>
 <style scoped>
 .stack { display: contents; }
-.meter { height: 8px; background: #101114; border-radius: 4px; overflow: hidden; }
-.meter i { display: block; height: 100%; background: var(--accent); }
+.meter { position: relative; height: 18px; background: #101114; border: 1px solid #2a2d33; border-radius: 6px; overflow: hidden; }
+.meter span, .meter i, .meter b { position: absolute; top: 0; bottom: 0; }
+.meter .dz { background: #e0463f26; }
+.meter .ht { top: 12px; background: #e9b94988; }
+.meter i.raw { left: 0; background: #9aa0aa55; border-right: 2px solid #9aa0aa; }
+.meter b.out { width: 3px; margin-left: -1px; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: #8b8f98; }
+.legend i { display: inline-block; width: 10px; height: 8px; border-radius: 2px; margin-right: 4px; }
+.legend i.raw { background: #9aa0aa; } .legend i.out { background: var(--accent); } .legend i.dz { background: #e0463f55; } .legend i.ht { background: #e9b949; }
 </style>

@@ -6,7 +6,7 @@ export const HELP: Record<string, string> = {
   "Anti-deadzone": "Some games add their own deadzone. This makes the controller start its output a bit above zero to cancel it out, so small movements still register in-game.",
   "Response curve": "How stick or trigger movement maps to output. Linear is 1:1. Concave/convex makes small movements finer (or coarser). S-curve is fine in the middle and fast at the ends. Custom lets you drag the points.",
   "Strength": "How strongly the curve bends. 50 is a straight line; further from 50 bends more.",
-  "Trajectory": "The stick's outer limit: round keeps movement in a circle, square lets the corners reach full on both axes.",
+  "Trajectory": "The stick's outer limit. Circle keeps output inside a circle (no extra speed on diagonals); Raw passes the stick's own range through, so corners can reach full on both axes.",
   "Output": "What this stick (or motion) controls: a stick, the direction buttons/keys, or the mouse.",
   "Mouse speed (DPI)": "Cursor speed when the output is the mouse. Higher is faster.",
   "Direction keys": "The buttons or keys sent for up, down, left, right and stick-click when the output is direction buttons.",
@@ -15,7 +15,7 @@ export const HELP: Record<string, string> = {
   "Invert Y": "Swaps up and down.",
   "Hair trigger": "Makes the trigger fire with a tiny press, and release as soon as you let go a little. Great for shooters. Adaptive follows your finger; fixed uses set points.",
   "Hair trigger range": "The part of the trigger's travel where hair trigger works.",
-  "Live position": "Where the trigger is right now, after the controller's own settings.",
+  "Live position": "Live from the controller: grey is how far you're physically pushing, red is what the controller sends to games after deadzones and curves. The green dot on the curve graph shows the same thing.",
   // buttons
   "Acts as": "What the button does when pressed. It can press up to three things at once: controller buttons, keyboard keys, or mouse actions.",
   "Turbo": "Repeats the button automatically while you hold it.",

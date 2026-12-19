@@ -237,3 +237,57 @@ mod tests {
         assert_eq!(&p[1][..6], &[0x0f, 0x03, 0x20, 0x00, 0x3b, 0x15]);
     }
 }
+
+/// Report ID of the input stream the pad sends at the report rate.
+pub const INPUT_REPORT: u8 = 0x12;
+
+/// Live input from a 0x12 report (PROTOCOL.md, "Input stream"). Sticks are
+/// 0-255 with 128 = centre and Y 0 = up; triggers 0-255. `raw_*` is the
+/// position before the pad applies deadzones and curves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub struct Input {
+    pub left: [u8; 2],
+    pub right: [u8; 2],
+    pub lt: u8,
+    pub rt: u8,
+    pub raw_left: [u8; 2],
+    pub raw_right: [u8; 2],
+    pub raw_lt: u8,
+    pub raw_rt: u8,
+}
+
+impl Input {
+    pub fn parse(r: &[u8]) -> Option<Input> {
+        if r.len() < 63 || r[0] != INPUT_REPORT {
+            return None;
+        }
+        Some(Input {
+            left: [r[1], r[2]],
+            right: [r[3], r[4]],
+            lt: r[8],
+            rt: r[9],
+            raw_left: [r[54], r[55]],
+            raw_right: [r[56], r[57]],
+            raw_lt: r[61],
+            raw_rt: r[62],
+        })
+    }
+}
+
+#[cfg(test)]
+mod input_tests {
+    use super::*;
+    #[test]
+    fn parses_left_stick_up() {
+        // Read from the dongle on 2026-12-19 with the left stick held up.
+        let mut r = vec![0u8; 64];
+        r[..5].copy_from_slice(&[0x12, 0xa4, 0x05, 0x80, 0x80]);
+        r[54..58].copy_from_slice(&[0xa3, 0x04, 0x81, 0x7f]);
+        r[61] = 0x1a;
+        let i = Input::parse(&r).unwrap();
+        assert_eq!(i.left, [0xa4, 0x05]);
+        assert_eq!(i.raw_left, [0xa3, 0x04]);
+        assert_eq!(i.raw_lt, 0x1a);
+        assert!(Input::parse(&r[..40]).is_none());
+    }
+}

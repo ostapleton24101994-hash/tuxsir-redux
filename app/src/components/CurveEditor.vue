@@ -5,7 +5,7 @@ import { ref } from "vue";
 import type { Curve } from "../types";
 import Field from "./Field.vue";
 import Seg from "./Seg.vue";
-const props = defineProps<{ path: string; labels?: [string, string, string, string] }>();
+const props = defineProps<{ path: string; labels?: [string, string, string, string]; live?: [number, number] | null }>();
 const curve = defineModel<Curve>({ required: true });
 const svg = ref<SVGSVGElement>();
 let dragging = -1;
@@ -69,6 +69,7 @@ void props;
     <circle v-for="(p, i) in curve.points" :key="i" :cx="X(p[0])" :cy="Y(p[1])" :r="i > 0 && i < 4 ? 3.2 : 2"
       :class="{ drag: curve.preset === 'custom' && i > 0 && i < 4 }"
       @pointerdown="curve.preset === 'custom' && i > 0 && i < 4 && (dragging = i)" />
+    <circle v-if="live" :cx="X(live[0])" :cy="Y(live[1])" r="2.6" class="live" />
   </svg>
   <p class="note" v-if="curve.preset === 'custom'">Drag the middle points. Any curve is possible: the controller just joins the dots.</p>
   <p class="note" v-else-if="curve.preset !== 'linear'">Strength 50 is a straight line; above bends one way, below the other.</p>
@@ -78,6 +79,7 @@ void props;
 .grid { stroke: #22252b; stroke-width: 0.5; }
 polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 circle { fill: #fff; }
+circle.live { fill: #3ecf6e; stroke: #fff; stroke-width: 0.6; pointer-events: none; }
 circle.drag { cursor: grab; fill: var(--accent); stroke: #fff; stroke-width: 0.8; }
 .note { margin: 0; font-size: 12px; color: #8b8f98; }
 </style>

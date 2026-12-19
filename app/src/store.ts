@@ -25,6 +25,21 @@ watch(() => prefs.allowUnconfirmed, (v) => localStorage.setItem("allowUnconfirme
 // Light preview: which keyframe the Lights panel is showing, and whether to animate.
 export const lightsView = reactive({ kf: 0, play: true });
 
+// Live input (sticks/triggers), polled only while a panel that shows it is open.
+export interface Input { left: [number, number]; right: [number, number]; lt: number; rt: number; raw_left: [number, number]; raw_right: [number, number]; raw_lt: number; raw_rt: number }
+export const live = ref<Input | null>(null);
+let liveTimer: ReturnType<typeof setInterval> | undefined;
+watch(open, (o) => {
+  clearInterval(liveTimer);
+  live.value = null;
+  if (o === "sticks" || o === "triggers") {
+    liveTimer = setInterval(async () => {
+      if (!status.connected) { live.value = null; return; }
+      live.value = (await invoke<Input | null>("input_state").catch(() => null)) ?? live.value;
+    }, 33);
+  }
+});
+
 // Toasts (bottom of the window).
 export const toasts = ref<{ id: number; text: string; kind: "ok" | "err" | "info" }[]>([]);
 let tid = 0;

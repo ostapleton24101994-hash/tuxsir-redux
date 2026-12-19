@@ -7,7 +7,7 @@ import Toggle from "./Toggle.vue";
 import DualRange from "./DualRange.vue";
 import CurveEditor from "./CurveEditor.vue";
 import KeyPicker from "./KeyPicker.vue";
-const props = defineProps<{ path: string }>();
+const props = defineProps<{ path: string; live?: [number, number] | null }>();
 const s = defineModel<Shaping>({ required: true });
 const P = (k: string) => `${props.path}.${k}`;
 const outputs = [
@@ -18,7 +18,7 @@ const outputs = [
 <template>
   <Field label="Deadzone" :path="P('deadzone.initial')" :value="`${s.deadzone.initial} – ${s.deadzone.max}%`"><DualRange v-model="s.deadzone" /></Field>
   <Field label="Anti-deadzone" :path="P('anti_deadzone.initial')" :value="`${s.anti_deadzone.initial} – ${s.anti_deadzone.max}%`"><DualRange v-model="s.anti_deadzone" /></Field>
-  <CurveEditor v-model="s.curve" :path="P('curve')" />
+  <CurveEditor v-model="s.curve" :path="P('curve')" :live="live" />
   <Field label="Output" :path="P('output')"><Seg v-model="s.output" :options="outputs" small /></Field>
   <Field v-if="s.output === 'mouse'" label="Mouse speed (DPI)" :path="P('mouse_dpi')" :value="s.mouse_dpi"><input type="range" min="1" max="100" v-model.number="s.mouse_dpi" /></Field>
   <template v-if="s.output === 'direction_keys'">

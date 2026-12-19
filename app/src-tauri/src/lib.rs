@@ -40,6 +40,15 @@ struct Info {
 
 type Res<T> = Result<T, String>;
 
+/// TUXSIR_READONLY=1: connect and read, but refuse every write.
+fn read_only() -> Res<()> {
+    if std::env::var_os("TUXSIR_READONLY").is_some() {
+        Err("read-only mode: changes aren't sent to the controller".into())
+    } else {
+        Ok(())
+    }
+}
+
 fn err<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
 }
@@ -168,6 +177,7 @@ struct Applied {
 /// back to check. Refuses unconfirmed settings unless allowed.
 #[tauri::command]
 fn apply(state: State<AppState>, rec: String, settings_json: serde_json::Value, allow_guessed: bool) -> Res<Applied> {
+    read_only()?;
     let r = record(&rec)?;
     let new_v = from_json(settings_json)?;
     with_session(&state, |s| {
@@ -208,8 +218,16 @@ fn apply(state: State<AppState>, rec: String, settings_json: serde_json::Value, 
     })
 }
 
+/// Live stick/trigger positions (read-only: just reads the pad's input stream).
+#[tauri::command]
+fn input_state(state: State<AppState>) -> Option<protocol::Input> {
+    let mut g = state.session.lock().ok()?;
+    g.as_mut()?.pad.input().ok().flatten()
+}
+
 #[tauri::command]
 fn switch_profile(state: State<AppState>, n: u8) -> Res<u8> {
+    read_only()?;
     if !(1..=4).contains(&n) {
         return Err("profiles are 1-4".into());
     }
@@ -270,6 +288,7 @@ fn list_library() -> Vec<FileEntry> {
 /// Restore a full backup: writes only what differs, record by record, and checks.
 #[tauri::command]
 fn restore(state: State<AppState>, path: String) -> Res<usize> {
+    read_only()?;
     let b = Backup::from_toml(&fs::read_to_string(&path).map_err(err)?).map_err(err)?;
     with_session(&state, |s| {
         let mut written = 0;
@@ -476,7 +495,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            present, connect, disconnect, load, apply, switch_profile, backup, list_backups, list_library,
+            present, connect, disconnect, load, apply, input_state, switch_profile, backup, list_backups, list_library,
             restore, library_save, library_load, open_folder, autostart_get, autostart_set, show_window
         ])
         .run(tauri::generate_context!())
