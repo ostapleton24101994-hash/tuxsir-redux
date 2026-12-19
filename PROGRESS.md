@@ -10,6 +10,7 @@
 - 2026-12-18: Dongle descriptor dumped (see PROTOCOL.md).
 
 ## Decisions (Owen)
+- 2026-12-19 ~01:30: App design: layout A (controller centre, cards around) + slide-in panels; zones on the controller; Xbox silhouette with GameSir layout (from Owen's reference); LEDs drawn where they really are (1 left grip band, 2 Home ring, 3 right grip band, 4 dot under Home); paddles float below the pad. App behaviour: **live writes** like GameSir (auto-backup on first connect + Restore as safety net); **autostart on login by default** (in tray); unconfirmed settings **locked with an 'Allow unconfirmed settings' unlock**.
 - 2026-12-19 ~01:00: Phase 7 framework: **Tauri + Vue**. Tray via the **ksni** crate (KDE StatusNotifierItem) instead of Tauri's built-in tray, because that can't show hover tooltips on Linux. Tested in experiments/tray-test: icon, rich HTML hover hints and right-click menu all work on KDE Plasma 6.6 Wayland (Owen confirmed).
 - 2026-12-19 ~01:00: Phase 6: **Rust** for everything users install (library, CLI, later the app); Python only for research tools in tools/. Saved configs are **TOML**. CLI gets a **man page**. rustup installed in the home folder (no sudo).
 - 2026-12-18 ~00:30: Phase 5: tiny test first (lights brightness), then restore. Write from the Linux host, verify in the VM afterwards. Restore profile 2 and lights; leave profile 3 with the app's defaults.

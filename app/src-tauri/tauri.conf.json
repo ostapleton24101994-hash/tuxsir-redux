@@ -33,6 +33,9 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "tray/hicolor/scalable/apps/tuxsir-redux-symbolic.svg": "tray/hicolor/scalable/apps/tuxsir-redux-symbolic.svg"
+    }
   }
 }

@@ -1,14 +1,480 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
+//! TuxSir Redux desktop app: Tauri commands on top of tuxsir-core, plus the
+//! KDE tray icon (ksni), close-to-tray and autostart.
+
+use std::collections::HashMap;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use serde::Serialize;
+use tauri::{AppHandle, Manager, State, WindowEvent};
+use tuxsir_core::backup::Backup;
+use tuxsir_core::device::{self, Hidraw, Pad};
+use tuxsir_core::protocol::{self, Record, TESTED_FIRMWARE};
+use tuxsir_core::{settings, FileInfo, SettingsFile};
+
+// ------------------------------------------------------------------ state
+
+struct Session {
+    pad: Pad<Hidraw>,
+    info: Info,
+    cache: HashMap<Record, Vec<u8>>,
 }
+
+#[derive(Default)]
+struct AppState {
+    session: Mutex<Option<Session>>,
+}
+
+#[derive(Serialize, Clone)]
+struct Info {
+    connected: bool,
+    connection: String,
+    firmware: String,
+    dongle_firmware: Option<String>,
+    tested: bool,
+    active_profile: u8,
+    device: String,
+    first_backup: Option<String>,
+}
+
+type Res<T> = Result<T, String>;
+
+fn err<E: std::fmt::Display>(e: E) -> String {
+    e.to_string()
+}
+
+fn data_dir() -> PathBuf {
+    dirs::document_dir().or_else(dirs::home_dir).unwrap_or_else(|| PathBuf::from(".")).join("TuxSir")
+}
+fn backup_dir() -> PathBuf {
+    data_dir().join("backups")
+}
+fn library_dir() -> PathBuf {
+    data_dir().join("library")
+}
+fn stamp() -> String {
+    chrono::Local::now().format("%Y%m%d-%H%M%S").to_string()
+}
+
+fn record(s: &str) -> Res<Record> {
+    Record::parse(s).ok_or_else(|| format!("unknown record {s}"))
+}
+
+fn with_session<T>(state: &State<AppState>, f: impl FnOnce(&mut Session) -> Res<T>) -> Res<T> {
+    let mut g = state.session.lock().unwrap();
+    let s = g.as_mut().ok_or("controller not connected")?;
+    let r = f(s);
+    if let Err(e) = &r {
+        // A lost device means the session is gone; make the UI reconnect.
+        if e.contains("No such device") || e.contains("os error 19") || e.contains("didn't answer") {
+            *g = None;
+        }
+    }
+    r
+}
+
+fn take_full_backup(s: &mut Session, file: &PathBuf) -> Res<()> {
+    let mut recs = Vec::new();
+    for r in Record::all() {
+        let b = s.pad.read(r).map_err(err)?;
+        s.cache.insert(r, b.clone());
+        recs.push((r, b));
+    }
+    let b = Backup::new(chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(), s.info.firmware.clone(), &recs);
+    fs::create_dir_all(file.parent().unwrap()).map_err(err)?;
+    fs::write(file, b.to_toml()).map_err(err)
+}
+
+fn to_json(v: &toml::Value) -> Res<serde_json::Value> {
+    serde_json::to_value(v).map_err(err)
+}
+fn from_json(v: serde_json::Value) -> Res<toml::Value> {
+    serde_json::from_value(v).map_err(err)
+}
+
+// ------------------------------------------------------------------ commands
+
+/// Is the controller plugged in (no packets sent: just looks for the device)?
+#[tauri::command]
+fn present() -> bool {
+    device::find().is_some()
+}
+
+/// Open the controller, read firmware + active profile. Makes a full backup
+/// the first time ever (safety net for live writes).
+#[tauri::command]
+fn connect(state: State<AppState>) -> Res<Info> {
+    let mut g = state.session.lock().unwrap();
+    if let Some(s) = g.as_ref() {
+        return Ok(s.info.clone());
+    }
+    let hid = Hidraw::open().map_err(err)?;
+    let connection = hid.connection.to_string();
+    let device = hid.path.display().to_string();
+    let mut pad = Pad::new(hid);
+    let (firmware, dongle_firmware) = pad.firmware().map_err(err)?;
+    let active_profile = pad.active_profile().map_err(err)?;
+    let tested = TESTED_FIRMWARE.contains(&firmware.as_str());
+    let info = Info { connected: true, connection, firmware, dongle_firmware, tested, active_profile, device, first_backup: None };
+    let mut s = Session { pad, info, cache: HashMap::new() };
+    let has_backup = fs::read_dir(backup_dir()).map(|d| d.flatten().any(|e| e.path().extension().is_some_and(|x| x == "toml"))).unwrap_or(false);
+    if !has_backup {
+        let f = backup_dir().join(format!("first-backup-{}.toml", stamp()));
+        take_full_backup(&mut s, &f)?;
+        s.info.first_backup = Some(f.display().to_string());
+    }
+    let info = s.info.clone();
+    *g = Some(s);
+    Ok(info)
+}
+
+#[tauri::command]
+fn disconnect(state: State<AppState>) {
+    *state.session.lock().unwrap() = None;
+}
+
+/// Read a record ("2", "shift", "lights"...) and return its settings.
+#[tauri::command]
+fn load(state: State<AppState>, rec: String) -> Res<serde_json::Value> {
+    let r = record(&rec)?;
+    with_session(&state, |s| {
+        let b = s.pad.read(r).map_err(err)?;
+        let v = tuxsir_core::decode(r, &b).map_err(err)?;
+        s.cache.insert(r, b);
+        to_json(&v)
+    })
+}
+
+#[derive(Serialize)]
+struct Change {
+    path: String,
+    old: Option<serde_json::Value>,
+    new: Option<serde_json::Value>,
+    confirmed: bool,
+}
+
+#[derive(Serialize)]
+struct Applied {
+    changes: Vec<Change>,
+    packets: usize,
+}
+
+/// Write the settings for one record: only the bytes that differ, then read
+/// back to check. Refuses unconfirmed settings unless allowed.
+#[tauri::command]
+fn apply(state: State<AppState>, rec: String, settings_json: serde_json::Value, allow_guessed: bool) -> Res<Applied> {
+    let r = record(&rec)?;
+    let new_v = from_json(settings_json)?;
+    with_session(&state, |s| {
+        let old = match s.cache.get(&r) {
+            Some(b) => b.clone(),
+            None => s.pad.read(r).map_err(err)?,
+        };
+        let new = tuxsir_core::encode(r, &old, &new_v).map_err(err)?;
+        let ch = settings::changes(&tuxsir_core::decode(r, &old).map_err(err)?, &tuxsir_core::decode(r, &new).map_err(err)?);
+        if !allow_guessed {
+            if let Some(c) = ch.iter().find(|c| !c.confirmed) {
+                return Err(format!("'{}' isn't confirmed yet. Turn on 'Allow unconfirmed settings' to change it.", c.path));
+            }
+        }
+        let writes = protocol::diff(r, &old, &new);
+        let packets = writes.iter().map(|w| w.packets().len()).sum();
+        for w in &writes {
+            s.pad.write(w).map_err(err)?;
+        }
+        if !writes.is_empty() {
+            let check = s.pad.read(r).map_err(err)?;
+            if check != new {
+                s.cache.insert(r, check);
+                return Err("The controller didn't keep that change (read-back differs). Reloaded its real settings.".into());
+            }
+        }
+        s.cache.insert(r, new);
+        let changes = ch
+            .into_iter()
+            .map(|c| Change {
+                path: c.path,
+                old: c.old.as_ref().and_then(|v| to_json(v).ok()),
+                new: c.new.as_ref().and_then(|v| to_json(v).ok()),
+                confirmed: c.confirmed,
+            })
+            .collect();
+        Ok(Applied { changes, packets })
+    })
+}
+
+#[tauri::command]
+fn switch_profile(state: State<AppState>, n: u8) -> Res<u8> {
+    if !(1..=4).contains(&n) {
+        return Err("profiles are 1-4".into());
+    }
+    with_session(&state, |s| {
+        s.pad.set_active(Record::Profile(n)).map_err(err)?;
+        let a = s.pad.active_profile().map_err(err)?;
+        s.info.active_profile = a;
+        Ok(a)
+    })
+}
+
+#[tauri::command]
+fn backup(state: State<AppState>) -> Res<String> {
+    let f = backup_dir().join(format!("backup-{}.toml", stamp()));
+    with_session(&state, |s| take_full_backup(s, &f))?;
+    Ok(f.display().to_string())
+}
+
+#[derive(Serialize)]
+struct FileEntry {
+    name: String,
+    path: String,
+    kind: String,
+    modified: String,
+}
+
+fn list(dir: PathBuf, kind_of: impl Fn(&str) -> String) -> Vec<FileEntry> {
+    let mut v: Vec<FileEntry> = fs::read_dir(dir)
+        .map(|d| {
+            d.flatten()
+                .filter(|e| e.path().extension().is_some_and(|x| x == "toml"))
+                .map(|e| {
+                    let text = fs::read_to_string(e.path()).unwrap_or_default();
+                    let modified = e
+                        .metadata()
+                        .and_then(|m| m.modified())
+                        .map(|t| chrono::DateTime::<chrono::Local>::from(t).format("%Y-%m-%d %H:%M").to_string())
+                        .unwrap_or_default();
+                    FileEntry { name: e.file_name().to_string_lossy().trim_end_matches(".toml").to_string(), path: e.path().display().to_string(), kind: kind_of(&text), modified }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    v.sort_by(|a, b| b.modified.cmp(&a.modified));
+    v
+}
+
+#[tauri::command]
+fn list_backups() -> Vec<FileEntry> {
+    list(backup_dir(), |_| "backup".into())
+}
+
+#[tauri::command]
+fn list_library() -> Vec<FileEntry> {
+    list(library_dir(), |t| SettingsFile::from_toml(t).map(|f| f.tuxsir.kind).unwrap_or_else(|_| "?".into()))
+}
+
+/// Restore a full backup: writes only what differs, record by record, and checks.
+#[tauri::command]
+fn restore(state: State<AppState>, path: String) -> Res<usize> {
+    let b = Backup::from_toml(&fs::read_to_string(&path).map_err(err)?).map_err(err)?;
+    with_session(&state, |s| {
+        let mut written = 0;
+        for (r, want) in b.records().map_err(err)? {
+            let have = s.pad.read(r).map_err(err)?;
+            for w in protocol::diff(r, &have, &want) {
+                s.pad.write(&w).map_err(err)?;
+                written += 1;
+            }
+            if s.pad.read(r).map_err(err)? != want {
+                return Err(format!("{}: read-back doesn't match the backup", r.name()));
+            }
+            s.cache.insert(r, want);
+        }
+        Ok(written)
+    })
+}
+
+/// Save the current settings of a record to the config library.
+#[tauri::command]
+fn library_save(state: State<AppState>, rec: String, name: String) -> Res<String> {
+    let r = record(&rec)?;
+    let clean: String = name.chars().map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' }).collect();
+    if clean.trim().is_empty() {
+        return Err("give it a name".into());
+    }
+    let f = library_dir().join(format!("{}.toml", clean.trim()));
+    with_session(&state, |s| {
+        let b = s.pad.read(r).map_err(err)?;
+        let file = SettingsFile {
+            tuxsir: FileInfo { format: tuxsir_core::FILE_FORMAT, kind: SettingsFile::kind_of(r).into(), firmware: s.info.firmware.clone() },
+            settings: tuxsir_core::decode(r, &b).map_err(err)?,
+        };
+        fs::create_dir_all(library_dir()).map_err(err)?;
+        fs::write(&f, file.to_toml()).map_err(err)
+    })?;
+    Ok(f.display().to_string())
+}
+
+/// Load a library file onto the controller (into `rec`), live.
+#[tauri::command]
+fn library_load(state: State<AppState>, path: String, rec: String, allow_guessed: bool) -> Res<Applied> {
+    let f = SettingsFile::from_toml(&fs::read_to_string(&path).map_err(err)?).map_err(err)?;
+    let r = record(&rec)?;
+    if SettingsFile::kind_of(r) != f.tuxsir.kind {
+        return Err(format!("that's a {} file", f.tuxsir.kind));
+    }
+    apply(state, rec, to_json(&f.settings)?, allow_guessed)
+}
+
+#[tauri::command]
+fn open_folder(which: String) -> Res<()> {
+    let d = match which.as_str() {
+        "backups" => backup_dir(),
+        _ => library_dir(),
+    };
+    fs::create_dir_all(&d).map_err(err)?;
+    tauri_plugin_opener::open_path(d, None::<&str>).map_err(err)
+}
+
+#[tauri::command]
+fn autostart_get(app: AppHandle) -> bool {
+    use tauri_plugin_autostart::ManagerExt;
+    app.autolaunch().is_enabled().unwrap_or(false)
+}
+
+#[tauri::command]
+fn autostart_set(app: AppHandle, on: bool) -> Res<()> {
+    use tauri_plugin_autostart::ManagerExt;
+    let a = app.autolaunch();
+    if on { a.enable() } else { a.disable() }.map_err(err)
+}
+
+#[tauri::command]
+fn show_window(app: AppHandle) {
+    reveal(&app);
+}
+
+fn reveal(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
+// ------------------------------------------------------------------ tray
+
+const SHORTCUTS: &str = include_str!("../../../data/shortcuts.json");
+
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+fn tray_hints() -> String {
+    let v: serde_json::Value = serde_json::from_str(SHORTCUTS).unwrap_or_default();
+    let mut out = String::new();
+    for g in v["groups"].as_array().into_iter().flatten() {
+        let items: Vec<_> = g["items"].as_array().into_iter().flatten().filter(|i| i["tray"].as_bool() == Some(true)).collect();
+        if items.is_empty() {
+            continue;
+        }
+        out += &format!("<b>{}</b><br/>", esc(g["name"].as_str().unwrap_or("")));
+        for i in items {
+            out += &format!("{}: {}<br/>", esc(i["combo"].as_str().unwrap_or("")), esc(i["does"].as_str().unwrap_or("")));
+        }
+    }
+    out.trim_end_matches("<br/>").to_string()
+}
+
+struct Tray {
+    app: AppHandle,
+    icons: String,
+}
+
+impl ksni::Tray for Tray {
+    fn id(&self) -> String {
+        "tuxsir-redux".into()
+    }
+    fn title(&self) -> String {
+        "TuxSir Redux".into()
+    }
+    fn icon_theme_path(&self) -> String {
+        self.icons.clone()
+    }
+    fn icon_name(&self) -> String {
+        "tuxsir-redux-symbolic".into()
+    }
+    fn tool_tip(&self) -> ksni::ToolTip {
+        let state = if device::find().is_some() { "Cyclone 2 connected" } else { "No controller (connect it in XInput mode)" };
+        ksni::ToolTip { icon_name: "tuxsir-redux-symbolic".into(), icon_pixmap: vec![], title: format!("TuxSir Redux: {state}"), description: tray_hints() }
+    }
+    fn activate(&mut self, _x: i32, _y: i32) {
+        reveal(&self.app);
+    }
+    fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
+        use ksni::menu::*;
+        vec![
+            StandardItem { label: "Open TuxSir Redux".into(), activate: Box::new(|t: &mut Self| reveal(&t.app)), ..Default::default() }.into(),
+            StandardItem {
+                label: "Show shortcut hints".into(),
+                activate: Box::new(|t: &mut Self| {
+                    reveal(&t.app);
+                    use tauri::Emitter;
+                    let _ = t.app.emit("show-hints", ());
+                }),
+                ..Default::default()
+            }
+            .into(),
+            MenuItem::Separator,
+            StandardItem { label: "Quit".into(), activate: Box::new(|t: &mut Self| t.app.exit(0)), ..Default::default() }.into(),
+        ]
+    }
+}
+
+fn tray_icon_dir(app: &AppHandle) -> String {
+    // Bundled as a resource; in development fall back to the repo copy.
+    let res = app.path().resource_dir().map(|d| d.join("tray")).ok();
+    match res.filter(|d| d.join("hicolor/scalable/apps/tuxsir-redux-symbolic.svg").exists()) {
+        Some(d) => d.display().to_string(),
+        None => concat!(env!("CARGO_MANIFEST_DIR"), "/tray").to_string(),
+    }
+}
+
+// ------------------------------------------------------------------ run
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let started_hidden = std::env::args().any(|a| a == "--minimized");
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
+        .manage(AppState::default())
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            // Autostart on by default (Owen's choice): turn it on the very first time.
+            let marker = data_dir().join(".autostart-initialised");
+            if !marker.exists() {
+                use tauri_plugin_autostart::ManagerExt;
+                let _ = handle.autolaunch().enable();
+                let _ = fs::create_dir_all(data_dir());
+                let _ = fs::write(&marker, "");
+            }
+            use ksni::blocking::TrayMethods;
+            let tray = Tray { app: handle.clone(), icons: tray_icon_dir(&handle) };
+            match tray.spawn() {
+                Ok(h) => {
+                    app.manage(Mutex::new(h));
+                }
+                Err(e) => eprintln!("tray unavailable: {e}"),
+            }
+            if started_hidden {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.hide();
+                }
+            }
+            Ok(())
+        })
+        .on_window_event(|w, e| {
+            // Closing the window keeps the app in the tray (Quit is in the tray menu).
+            if let WindowEvent::CloseRequested { api, .. } = e {
+                api.prevent_close();
+                let _ = w.hide();
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            present, connect, disconnect, load, apply, switch_profile, backup, list_backups, list_library,
+            restore, library_save, library_load, open_folder, autostart_get, autostart_set, show_window
+        ])
         .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .expect("error while running TuxSir Redux");
 }

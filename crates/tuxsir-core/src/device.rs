@@ -66,7 +66,7 @@ pub trait Transport {
 }
 
 /// Callback for every packet sent and answer received.
-pub type PacketLog = Box<dyn FnMut(&str, &[u8])>;
+pub type PacketLog = Box<dyn FnMut(&str, &[u8]) + Send>;
 
 pub struct Hidraw {
     file: File,

@@ -57,11 +57,11 @@ const faces = [
     <!-- LIGHTS zone, part 1: grip bands (LED 1 left, LED 3 right), inside the shell -->
     <g class="lights" :class="{ on: on('lights') }" v-on="zoneEvents('lights')" clip-path="url(#shellClip)">
       <g filter="url(#glow)" opacity="0.9">
-        <path class="band" d="M70 600 L210 640 L330 664" :stroke="led(0)" />
-        <path class="band" d="M954 600 L814 640 L694 664" :stroke="led(2)" />
+        <path class="band" d="M138 430 C118 515 122 585 162 622 C200 652 258 660 312 654" :stroke="led(0)" />
+        <path class="band" d="M886 430 C906 515 902 585 862 622 C824 652 766 660 712 654" :stroke="led(2)" />
       </g>
-      <path class="band core" d="M70 600 L210 640 L330 664" :stroke="led(0)" />
-      <path class="band core" d="M954 600 L814 640 L694 664" :stroke="led(2)" />
+      <path class="band core" d="M138 430 C118 515 122 585 162 622 C200 652 258 660 312 654" :stroke="led(0)" />
+      <path class="band core" d="M886 430 C906 515 902 585 862 622 C824 652 766 660 712 654" :stroke="led(2)" />
     </g>
 
     <!-- face line-art (decorative) -->
@@ -150,8 +150,8 @@ const faces = [
 .zone.on .badge { fill: var(--accent, #e0463f); stroke: var(--accent, #e0463f); }
 .zone.on text { fill: #fff; }
 .lights { cursor: pointer; }
-.lights .band { fill: none; stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
-.lights .band.core { stroke-width: 12; opacity: 0.95; }
+.lights .band { fill: none; stroke-width: 30; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+.lights .band.core { stroke-width: 10; opacity: 0.95; }
 .lights .ring { fill: none; stroke-width: 7; }
 .lights .glowy { stroke-width: 12; opacity: 0.8; }
 .lights .bar { stroke: none; }

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
-import { lights } from "../store";
+import { computed } from "vue";
+import { lights, lightsView } from "../store";
 import Field from "../components/Field.vue";
 import Seg from "../components/Seg.vue";
 import Toggle from "../components/Toggle.vue";
-const kf = ref(0);
 const slot = computed(() => lights.slots[lights.active_slot - 1]);
+const kf = computed({ get: () => Math.min(lightsView.kf, slot.value.keyframes.length - 1), set: (v: number) => (lightsView.kf = v) });
 const ledNames = [["led1", "1 · Left grip"], ["led2", "2 · Home ring"], ["led3", "3 · Right grip"], ["led4", "4 · Under Home"]] as const;
 const presets = [
   { v: "flow", label: "Flow" }, { v: "rainbow", label: "Rainbow", disabled: true }, { v: "pulse", label: "Pulse", disabled: true },
@@ -18,6 +18,9 @@ const kfPath = computed(() => `lights.slots.${lights.active_slot}.keyframes.${kf
 <template>
   <Field label="Animation slot (M + left stick ←/→ on the pad)" path="lights.active_slot">
     <Seg v-model="lights.active_slot" @update:model-value="kf = 0" :options="[1, 2, 3, 4].map((n) => ({ v: n, label: ['I', 'II', 'III', 'IV'][n - 1] }))" />
+  </Field>
+  <Field label="Preview on the controller" inline>
+    <span class="play"><small>{{ lightsView.play ? "Animating" : `Showing keyframe ${kf + 1}` }}</small><Toggle v-model="lightsView.play" /></span>
   </Field>
   <Field label="Presets">
     <Seg :model-value="''" :options="presets" small />
@@ -56,5 +59,7 @@ const kfPath = computed(() => `lights.slots.${lights.active_slot}.keyframes.${kf
 .leds input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
 .leds input[type=color]::-webkit-color-swatch { border: none; border-radius: 50%; }
 .leds small { font-size: 11px; color: #aeb2ba; }
+.play { display: flex; align-items: center; gap: 8px; }
+.play small { color: #8b8f98; }
 .note { font-size: 12px; color: #8b8f98; }
 </style>

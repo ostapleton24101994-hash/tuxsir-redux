@@ -1,0 +1,22 @@
+{
+  "_about": "On-controller button combos for the GameSir Cyclone 2. status: confirmed (tried on the pad), app (shown by GameSir Connect), manual (from the manual, not yet tried). Edit freely.",
+  "groups": [
+    { "name": "Modes", "items": [
+      { "combo": "Menu + Share", "does": "Cycle wired mode: XInput (green) → Switch (red) → PS4 (blue)", "status": "confirmed", "tray": true },
+      { "combo": "Hold M", "does": "Show the current mode colour", "status": "confirmed", "tray": true }
+    ]},
+    { "name": "Profiles", "items": [
+      { "combo": "M + right stick ↑ / ↓", "does": "Switch profile 1–4", "status": "app", "tray": true }
+    ]},
+    { "name": "Lights", "items": [
+      { "combo": "M + left stick ← / →", "does": "Switch animation slot I–IV", "status": "app", "tray": true }
+    ]},
+    { "name": "Pairing", "items": [
+      { "combo": "Home + A", "does": "Pair over Bluetooth in Android mode", "status": "manual", "tray": false },
+      { "combo": "Home + X / Home + Y", "does": "Pair over Bluetooth in other modes", "status": "manual", "tray": false }
+    ]},
+    { "name": "Troubleshooting", "items": [
+      { "combo": "Reset hole (back)", "does": "Press with a paperclip to force the pad off", "status": "confirmed", "tray": false }
+    ]}
+  ]
+}

@@ -1,8 +1,11 @@
 <script setup lang="ts">
-// TuxSir Redux main window (design v3). Sample data until wired to the pad.
-import { ref, computed } from "vue";
+// TuxSir Redux main window (design v3). Live: every change is written to the pad.
+import { ref, computed, onMounted, onUnmounted } from "vue";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import Controller from "./components/Controller.vue";
-import { profile, lights, status, open } from "./store";
+import { profile, lights, status, open, lightsView, toasts, toast, startPolling, switchProfile, flush } from "./store";
+import Dialogs, { type Dialog } from "./components/Dialogs.vue";
 import type { SectionId, Zone } from "./types";
 import SticksPanel from "./panels/SticksPanel.vue";
 import TriggersPanel from "./panels/TriggersPanel.vue";
@@ -23,9 +26,46 @@ const highlight = computed<Zone | null>(() => {
 const label = (k: string) => ({ left_stick: "stick", right_stick: "stick", direction_keys: "keys", mouse: "mouse" } as Record<string, string>)[k] ?? k;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace("_", "-");
 const slot = computed(() => lights.slots[lights.active_slot - 1]);
+// Animated LED preview: blends through the slot's keyframes. The speed
+// mapping is approximate (the pad's real timing isn't measured yet).
+const now = ref(0);
+let raf = 0;
+const frame = (t: number) => { now.value = t; raf = requestAnimationFrame(frame); };
+const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) || 0);
+const hex = (c: number[]) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+const LEDS = ["led1", "led2", "led3", "led4"] as const;
 const leds = computed<[string, string, string, string]>(() => {
-  const k = slot.value.keyframes[0];
-  return slot.value.brightness === 0 ? ["#3a3d44", "#3a3d44", "#3a3d44", "#3a3d44"] : [k.led1, k.led2, k.led3, k.led4];
+  const s = slot.value, kfs = s.keyframes;
+  if (!s.brightness || !kfs.length) return ["#3a3d44", "#3a3d44", "#3a3d44", "#3a3d44"];
+  let a = 0, b = 0, t = 0;
+  if (open.value === "lights" && !lightsView.play) a = b = Math.min(lightsView.kf, kfs.length - 1);
+  else if (kfs.length > 1) {
+    const step = (21 - s.speed) * 110; // ms per keyframe
+    const pos = (now.value / step) % kfs.length;
+    a = Math.floor(pos); b = (a + 1) % kfs.length; t = pos - a;
+  }
+  const k = 0.3 + 0.7 * (s.brightness / 100); // keep dim settings visible on screen
+  return LEDS.map((n) => {
+    const x = rgb(kfs[a][n]), y = rgb(kfs[b][n]);
+    return hex(x.map((v, i) => (v + (y[i] - v) * t) * k));
+  }) as [string, string, string, string];
+});
+const dialog = ref<Dialog>(null);
+let unlisten: (() => void) | undefined;
+onMounted(async () => {
+  raf = requestAnimationFrame(frame);
+  startPolling();
+  unlisten = await listen("show-hints", () => (dialog.value = "hints"));
+});
+onUnmounted(() => { cancelAnimationFrame(raf); unlisten?.(); });
+async function backup() {
+  try { await flush(); toast(`Backup saved to ${await invoke<string>("backup")}`, "ok", 7000); }
+  catch (e) { toast(`Backup failed: ${e}`, "err"); }
+}
+const connLabel = computed(() => {
+  if (!status.connected) return status.busy ? "Connecting…" : "No controller";
+  const c = status.info?.connection ?? "";
+  return c.startsWith("2.4") ? "2.4 GHz dongle" : "Wired USB";
 });
 const mapped = computed(() => Object.entries(profile.buttons).filter(([n, b]) => !["l4", "r4"].includes(n) && (b.map.length || b.turbo)).length);
 const paddle = (n: "l4" | "r4") => profile.macros[n].enabled ? "macro" : profile.buttons[n].map.length ? profile.buttons[n].map.join("+").toUpperCase() : "normal";
@@ -50,9 +90,9 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
       <header>
         <div class="brand"><img src="/logo.png" alt="" /><span>TuxSir Redux</span></div>
         <div class="profiles">
-          <button v-for="n in 4" :key="n" :class="{ on: n === status.activeProfile }" @click="status.activeProfile = n">Profile {{ n }}</button>
+          <button v-for="n in 4" :key="n" :class="{ on: n === status.activeProfile }" @click="switchProfile(n)">Profile {{ n }}</button>
         </div>
-        <div class="status"><span class="dot"></span>{{ status.connection }} · {{ status.battery }}%</div>
+        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (Menu + Share until the light is green)'"><span class="dot" :class="{ off: !status.connected, busy: status.saving }"></span>{{ connLabel }}<button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
       </header>
 
       <main>
@@ -75,10 +115,11 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
 
       <footer>
         <span class="rr">Report rate <Seg v-model="profile.report_rate" :options="rates" small /></span>
-        <span class="fw">Firmware {{ status.firmware }}</span>
+        <span v-if="status.info" class="fw">Firmware {{ status.info.firmware }}<template v-if="status.info.dongle_firmware"> · dongle {{ status.info.dongle_firmware }}</template></span>
         <span class="spacer"></span>
-        <span class="sample">Sample data · changes not sent</span>
-        <button>Shortcut hints</button><button>Backup</button><button>Restore</button><button>Config library</button>
+        <span v-if="!status.connected" class="sample">No controller · showing sample data, changes aren't sent</span>
+        <span v-else class="sample live">{{ status.saving ? "Saving…" : "Live · changes are saved to the controller" }}</span>
+        <button @click="dialog = 'hints'">Shortcut hints</button><button :disabled="!status.connected" @click="backup">Backup</button><button @click="dialog = 'restore'">Restore</button><button @click="dialog = 'library'">Config library</button>
       </footer>
     </div>
 
@@ -89,6 +130,8 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
       </div>
       <div class="pbody"><component :is="sections[open].panel" :key="open" /></div>
     </aside>
+    <Dialogs v-model="dialog" />
+    <div class="toasts"><div v-for="t in toasts" :key="t.id" class="toast" :class="t.kind">{{ t.text }}</div></div>
   </div>
 </template>
 
@@ -111,7 +154,15 @@ header, footer { display: flex; align-items: center; gap: 12px; padding: 10px 20
 .brand img { height: 34px; }
 .profiles { display: flex; gap: 6px; margin: 0 auto; }
 .status { font-size: 13px; opacity: 0.85; display: flex; align-items: center; gap: 6px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: #3ecf6e; box-shadow: 0 0 6px #3ecf6e; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #3ecf6e; box-shadow: 0 0 6px #3ecf6e; transition: background 0.2s; }
+.dot.off { background: #6b6f78; box-shadow: none; }
+.dot.busy { background: #e9b949; box-shadow: 0 0 6px #e9b949; }
+.gear { background: none; border: 0; font-size: 17px; padding: 0 4px; color: #aeb2ba; }
+.sample.live { color: #6fcf8e; }
+.toasts { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 30; pointer-events: none; }
+.toast { background: #24262c; border: 1px solid #3a3d44; border-left: 4px solid #8b8f98; border-radius: 8px; padding: 9px 14px; font-size: 13px; max-width: 70vw; box-shadow: 0 6px 20px #0008; }
+.toast.ok { border-left-color: #3ecf6e; }
+.toast.err { border-left-color: var(--accent); }
 main { display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1fr) minmax(170px, 230px); gap: 18px; padding: 4px 20px; min-height: 0; }
 .col { display: flex; flex-direction: column; gap: 12px; justify-content: center; overflow-y: auto; min-height: 0; padding: 4px 2px; }
 .centre { min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }

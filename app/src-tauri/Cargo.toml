@@ -25,5 +25,8 @@ serde_json = "1"
 tuxsir-core = { path = "../../crates/tuxsir-core" }
 ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }
 toml = "0.8"
+dirs = "6"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+tauri-plugin-autostart = "2"
 
 

@@ -1,13 +1,156 @@
-// App state. For now it's filled from sample data (Owen's profile 2 via
-// tuxsir-core); later the Rust side will load it from the controller.
-import { reactive, ref } from "vue";
+// App state. Filled from the controller through the Rust side (tuxsir-core);
+// falls back to sample data when no controller is connected.
+import { reactive, ref, watch } from "vue";
+import { invoke } from "@tauri-apps/api/core";
 import sample from "./sample.json";
 import type { Profile, Lights, SectionId } from "./types";
 
 export const profile = reactive<Profile>(structuredClone(sample.profile) as unknown as Profile);
 export const lights = reactive<Lights>(structuredClone(sample.lights) as unknown as Lights);
-export const status = reactive({ connection: "Wired · XInput", firmware: "3.2.6", battery: 80, activeProfile: 2, live: false });
 export const open = ref<SectionId | null>(null);
+
+export interface Info {
+  connected: boolean; connection: string; firmware: string; dongle_firmware: string | null;
+  tested: boolean; active_profile: number; device: string; first_backup: string | null;
+}
+export const status = reactive({
+  connected: false, busy: false, info: null as Info | null,
+  activeProfile: 2, layer: "normal" as "normal" | "shift", saving: false,
+});
+
+// User settings kept in the browser storage of the app window.
+export const prefs = reactive({ allowUnconfirmed: localStorage.getItem("allowUnconfirmed") === "1" });
+watch(() => prefs.allowUnconfirmed, (v) => localStorage.setItem("allowUnconfirmed", v ? "1" : "0"));
+
+// Light preview: which keyframe the Lights panel is showing, and whether to animate.
+export const lightsView = reactive({ kf: 0, play: true });
+
+// Toasts (bottom of the window).
+export const toasts = ref<{ id: number; text: string; kind: "ok" | "err" | "info" }[]>([]);
+let tid = 0;
+export function toast(text: string, kind: "ok" | "err" | "info" = "info", ms = 4000) {
+  const id = ++tid;
+  toasts.value.push({ id, text, kind });
+  setTimeout(() => (toasts.value = toasts.value.filter((t) => t.id !== id)), ms);
+}
+
+// ------------------------------------------------------------ controller
+
+const profileRec = () => (status.layer === "shift" ? "shift" : String(status.activeProfile));
+const sent: Record<string, string> = {}; // last JSON known to be on the pad, per record
+
+function fill<T extends object>(target: T, data: unknown) {
+  for (const k of Object.keys(target)) delete (target as Record<string, unknown>)[k];
+  Object.assign(target, data);
+}
+
+async function loadRec(rec: string, target: object) {
+  const v = await invoke<object>("load", { rec });
+  sent[rec] = JSON.stringify(v);
+  fill(target, v);
+}
+
+export async function reloadProfile() {
+  await loadRec(profileRec(), profile);
+}
+
+export async function connect() {
+  if (status.busy) return;
+  status.busy = true;
+  try {
+    const info = await invoke<Info>("connect");
+    status.info = info;
+    status.activeProfile = info.active_profile;
+    status.layer = "normal";
+    await reloadProfile();
+    await loadRec("lights", lights);
+    status.connected = true;
+    if (info.first_backup) toast(`First connect: full backup saved to ${info.first_backup}`, "ok", 8000);
+    if (!info.tested) toast(`Firmware ${info.firmware} hasn't been tested with TuxSir Redux. Changes may not behave as expected.`, "err", 10000);
+  } catch (e) {
+    status.connected = false;
+    toast(`Couldn't connect: ${e}`, "err");
+  } finally {
+    status.busy = false;
+  }
+}
+
+function lost() {
+  status.connected = false;
+  status.info = null;
+  fill(profile, structuredClone(sample.profile));
+  fill(lights, structuredClone(sample.lights));
+}
+
+// Look for the controller every 3 s (no packets sent, just checks the device list).
+export function startPolling() {
+  const tick = async () => {
+    const here = await invoke<boolean>("present").catch(() => false);
+    if (here && !status.connected) await connect();
+    else if (!here && status.connected) {
+      await invoke("disconnect");
+      lost();
+      toast("Controller disconnected", "info");
+    }
+  };
+  tick();
+  setInterval(tick, 3000);
+}
+
+export async function switchProfile(n: number) {
+  if (!status.connected) { status.activeProfile = n; return; }
+  await flush();
+  try {
+    status.activeProfile = await invoke<number>("switch_profile", { n });
+    status.layer = "normal";
+    await reloadProfile();
+  } catch (e) { toast(`Couldn't switch profile: ${e}`, "err"); }
+}
+
+export async function setLayer(l: "normal" | "shift") {
+  if (status.layer === l) return;
+  await flush();
+  status.layer = l;
+  if (status.connected) await reloadProfile().catch((e) => toast(String(e), "err"));
+}
+
+// Live writes: any change is sent ~300 ms after the last edit.
+const timers: Record<string, ReturnType<typeof setTimeout>> = {};
+const pending: Record<string, () => Promise<void>> = {};
+
+function schedule(rec: string, target: object) {
+  const json = JSON.stringify(target);
+  if (!status.connected || status.busy || sent[rec] === undefined || sent[rec] === json) return;
+  clearTimeout(timers[rec]);
+  pending[rec] = () => send(rec, target);
+  timers[rec] = setTimeout(() => pending[rec]?.(), 300);
+}
+
+async function send(rec: string, target: object) {
+  delete pending[rec];
+  const json = JSON.stringify(target);
+  if (sent[rec] === json) return;
+  status.saving = true;
+  try {
+    await invoke("apply", { rec, settingsJson: JSON.parse(json), allowGuessed: prefs.allowUnconfirmed });
+    sent[rec] = json;
+  } catch (e) {
+    toast(String(e), "err", 7000);
+    await loadRec(rec, target).catch(() => lost());
+  } finally {
+    status.saving = false;
+  }
+}
+
+/** Send anything still waiting (before switching profile/layer). */
+export async function flush() {
+  for (const rec of Object.keys(pending)) { clearTimeout(timers[rec]); await pending[rec]?.(); }
+}
+
+watch(profile, () => schedule(profileRec(), profile), { deep: true });
+watch(lights, () => schedule("lights", lights), { deep: true });
+
+// ------------------------------------------------------------ confirmed list
 
 // Same list as tuxsir-core settings.rs: settings confirmed by capture or write.
 const CONFIRMED = [

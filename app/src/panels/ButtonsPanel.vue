@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { profile } from "../store";
+import { ref, computed } from "vue";
+import { profile, status, setLayer } from "../store";
 import { BUTTON_LABELS } from "../types";
 import Seg from "../components/Seg.vue";
 import ButtonEditor from "../components/ButtonEditor.vue";
 const picked = ref("a");
-const layer = ref("normal");
+const layer = computed({ get: () => status.layer, set: (v: "normal" | "shift") => setLayer(v) });
 const order = ["lb", "rb", "view", "menu", "y", "x", "b", "a", "up", "down", "left", "right", "l3", "r3", "share", "home"];
 </script>
 <template>
   <Seg v-model="layer" :options="[{ v: 'normal', label: 'Normal layer' }, { v: 'shift', label: 'Shift layer' }]" small />
-  <p v-if="layer === 'shift'" class="note">The shift layer is used while a button mapped to <b>Shift</b> is held. (Mockup: shows the normal layer's data.)</p>
+  <p v-if="layer === 'shift'" class="note">The shift layer is used while a button mapped to <b>Shift</b> is held.<span v-if="!status.connected"> (No controller: showing sample data.)</span></p>
   <div class="grid">
     <button v-for="n in order" :key="n" :class="{ on: picked === n, mapped: profile.buttons[n].map.length || profile.buttons[n].turbo }" @click="picked = n">
       {{ BUTTON_LABELS[n] }}
