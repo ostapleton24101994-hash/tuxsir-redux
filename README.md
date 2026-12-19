@@ -76,11 +76,11 @@ Firmware updates were never captured or replayed, and never will be: this projec
 
 This project is AI-assisted, and I want to be upfront about that.
 
-I'm not a developer. I'm a former IT technician who wanted his controller to work properly on Linux. I worked through every option in GameSir Connect by hand, one change per capture: every slider, toggle, button mapping, macro, keyframe and LED colour. That's what produced every capture in this repo.
+I'm not a developer. I just wanted my controller to work properly on Linux. I worked through every option in GameSir Connect by hand, one change per capture: every slider, toggle, button mapping, macro, keyframe and LED colour. That's what produced every capture in this repo, and I wanted to make that work available.
 
 [Claude](https://claude.ai) (Anthropic's AI, running as Claude Code) worked alongside me. It planned the method, set up the capture rig, started and stopped each recording, compared the bytes, and wrote the documentation and code. Every decision about the project went through me, and nothing was sent to the controller without my approval.
 
-So: the reverse engineering is real and reproducible (the captures are all here, check them yourself), and the writing and code are mostly AI-generated.
+So: the reverse engineering is real and reproducible (the captures are all here, in case it's of use to anyone else), and the writing and code are mostly AI-generated.
 
 ## Safety
 

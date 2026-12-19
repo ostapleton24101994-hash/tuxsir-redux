@@ -19,6 +19,7 @@ const kfPath = computed(() => `lights.slots.${lights.active_slot}.keyframes.${kf
   <Field label="Animation slot (M + left stick ←/→ on the pad)" path="lights.active_slot">
     <Seg v-model="lights.active_slot" @update:model-value="kf = 0" :options="[1, 2, 3, 4].map((n) => ({ v: n, label: ['I', 'II', 'III', 'IV'][n - 1] }))" />
   </Field>
+  <p v-if="!slot.brightness" class="off">Brightness is 0 on this slot, so the lights are off. Turn <b>Brightness</b> up to see the colours.</p>
   <Field label="Preview on the controller" inline>
     <span class="play"><small>{{ lightsView.play ? "Animating" : `Showing keyframe ${kf + 1}` }}</small><Toggle v-model="lightsView.play" /></span>
   </Field>
@@ -61,5 +62,6 @@ const kfPath = computed(() => `lights.slots.${lights.active_slot}.keyframes.${kf
 .leds small { font-size: 11px; color: #aeb2ba; }
 .play { display: flex; align-items: center; gap: 8px; }
 .play small { color: #8b8f98; }
+.off { margin: 0; padding: 8px 10px; border-radius: 8px; background: #3a2f1a; color: #e9b949; font-size: 12.5px; }
 .note { font-size: 12px; color: #8b8f98; }
 </style>
