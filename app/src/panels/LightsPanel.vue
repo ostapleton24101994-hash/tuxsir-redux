@@ -14,14 +14,23 @@ const FLOW = [
   k("#ff0000", "#14ff01", "#ff0000", "#0000ff"), k("#ff0000", "#000fff", "#808000", "#ff0080"),
 ];
 const OFF = [k("#000000", "#000000", "#000000", "#000000")];
-const PRESETS: Record<string, { kfs: typeof FLOW; speed: number }> = { flow: { kfs: FLOW, speed: 17 }, off: { kfs: OFF, speed: 10 } };
+const all = (c: string) => k(c, c, c, c);
+const RAINBOW = ["#ff0000", "#ffa500", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"].map(all);
+const PULSE = [k("#8000ff", "#ff00c8", "#8000ff", "#ff0000"), k("#0080ff", "#0080ff", "#0080ff", "#000000")];
+const STANDOFF = [k("#0040ff", "#ffffff", "#ff0500", "#ff0500")];
+const ALARM = ["#ff0000", "#000000", "#ff0000", "#000000", "#000000", "#000000"].map(all);
+// Captures 099 (Flow), 113 (Rainbow), 114 (Pulse), 115 (Standoff), 116 (Alarm), 101 (Off).
+const PRESETS: Record<string, { kfs: typeof FLOW; speed: number }> = {
+  flow: { kfs: FLOW, speed: 17 }, rainbow: { kfs: RAINBOW, speed: 10 }, pulse: { kfs: PULSE, speed: 5 },
+  standoff: { kfs: STANDOFF, speed: 10 }, alarm: { kfs: ALARM, speed: 18 }, off: { kfs: OFF, speed: 10 },
+};
 const preset = computed({
   get: () => Object.keys(PRESETS).find((p) => PRESETS[p].speed === slot.value.speed && JSON.stringify(PRESETS[p].kfs) === JSON.stringify(slot.value.keyframes)) ?? "",
   set: (p: string) => { const x = PRESETS[p]; if (!x) return; slot.value.keyframes = structuredClone(x.kfs); slot.value.speed = x.speed; kf.value = 0; },
 });
 const presets = [
-  { v: "flow", label: "Flow" }, { v: "rainbow", label: "Rainbow", disabled: true }, { v: "pulse", label: "Pulse", disabled: true },
-  { v: "standoff", label: "Standoff", disabled: true }, { v: "alarm", label: "Alarm", disabled: true }, { v: "off", label: "Off" },
+  { v: "flow", label: "Flow" }, { v: "rainbow", label: "Rainbow" }, { v: "pulse", label: "Pulse" },
+  { v: "standoff", label: "Standoff" }, { v: "alarm", label: "Alarm" }, { v: "off", label: "Off" },
 ];
 function addKf() { if (slot.value.keyframes.length < 5) { slot.value.keyframes.push({ ...slot.value.keyframes[kf.value] }); kf.value = slot.value.keyframes.length - 1; } }
 function delKf() { if (slot.value.keyframes.length > 1) { slot.value.keyframes.splice(kf.value, 1); kf.value = Math.max(0, kf.value - 1); } }
@@ -37,12 +46,11 @@ const kfPath = computed(() => `lights.slots.${lights.active_slot}.keyframes.${kf
   </Field>
   <Field label="Presets" :path="`lights.slots.${lights.active_slot}.keyframes.1.led1`">
     <Seg v-model="preset" :options="presets" small />
-    <span class="note">Rainbow, Pulse, Standoff and Alarm need one capture each before they can be offered.</span>
   </Field>
-  <Field :label="`Keyframes (${slot.keyframes.length} / 5)`" :path="`lights.slots.${lights.active_slot}.keyframes.1.led1`">
+  <Field :label="`Keyframes (${slot.keyframes.length} / 8)`" :path="`lights.slots.${lights.active_slot}.keyframes.1.led1`">
     <div class="kfs">
       <button v-for="(_, i) in slot.keyframes" :key="i" :class="{ on: kf === i }" @click="kf = i">{{ i + 1 }}</button>
-      <button class="ghost" :disabled="slot.keyframes.length >= 5" @click="addKf">+</button>
+      <button class="ghost" :disabled="slot.keyframes.length >= 8" @click="addKf">+</button>
       <button class="ghost" :disabled="slot.keyframes.length <= 1" @click="delKf">−</button>
     </div>
   </Field>

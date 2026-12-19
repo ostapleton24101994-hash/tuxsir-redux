@@ -191,15 +191,28 @@ Read at connect with `0F 04 20 …` like the profiles; written with `0F 03 20 hi
 
 | +Offset | Meaning | Status |
 |---|---|---|
-| **+0** | **Number of keyframes** (1–5). Flow = 5, Off = 1. Removing a keyframe only lowers this; its colours stay in memory. | **confirmed by capture** (099, 101, 105) |
+| **+0** | **Number of keyframes** (1–8; a slot is 4 + 8 × 15 = 124 bytes). Rainbow = 8, Alarm = 6, Flow = 5, Pulse = 2, Standoff = 1, Off = 1. GameSir Connect's own editor stops at 5. Removing a keyframe only lowers this; its colours stay in memory. | **confirmed by capture** (099, 101, 105) |
 | +1 | 05 in every slot seen (max keyframes? LED count?) | unknown |
 | **+2** | **Speed**, stored as **20 − shown value** (shown 1 → 0x13, 10 → 0x0A, 5 → 0x0F) | **confirmed by capture** (097, 098) |
 | **+3** | **Brightness** 0–100 | **confirmed by write** (slot II 100 → 50 → 5 from Linux; seen on the pad and in GameSir Connect) |
-| **+4 …** | **Keyframes**, 15 bytes each (up to 5 = 75 bytes): five RGB colours in the order **LED 1, LED 3, (hidden/unused), LED 2, LED 4** | **confirmed by capture**: keyframe 1 colour by colour (101–104); keyframes 2–5 at +19, +34, +49, +64 from the Flow preset (099), which writes all 5 as one 75-byte block after the header |
+| **+4 …** | **Keyframes**, 15 bytes each (up to 5 = 75 bytes): five RGB colours in the order **LED 1, LED 3, (hidden/unused), LED 2, LED 4** | **confirmed by capture**: keyframe 1 colour by colour (101–104); keyframes 2–8 every 15 bytes (+19, +34 … +109) from the presets (099 Flow writes 5, 113 Rainbow writes all 8) |
 
 LEDs as the app numbers them: 1 left, 2 top/home, 3 right, 4 bottom. The third colour in each keyframe isn't shown in the app.
 
-**Presets are just keyframe sets.** There is no effect-type byte: a preset button writes a ready-made keyframe count + speed + colours, keeping the current brightness. Off = 1 keyframe, all black (`01 05 0A 64` + zeros). Flow = 5 keyframes, speed byte 03 (shown 17), colours (LED 1/2/3/4, hidden): `00FF00 FF0000 FFFF00 FF0000, 0000FF` · `0000FF FF8000 00FF80 FFFF00, FF0000` · `800080 FFFF00 0000FF 00FF00, FF80FF` · `FF0000 14FF01 FF0000 0000FF, 808000` · `FF0000 000FFF 808000 FF0080, 008000` (capture 099). Rainbow, Pulse, Standoff and Alarm not captured yet.
+**Presets are just keyframe sets.** There is no effect-type byte: a preset button writes a ready-made keyframe count + speed + colours, keeping the current brightness. Off = 1 keyframe, all black (`01 05 0A 64` + zeros). Flow = 5 keyframes, speed byte 03 (shown 17), colours (LED 1/2/3/4, hidden): `00FF00 FF0000 FFFF00 FF0000, 0000FF` · `0000FF FF8000 00FF80 FFFF00, FF0000` · `800080 FFFF00 0000FF 00FF00, FF80FF` · `FF0000 14FF01 FF0000 0000FF, 808000` · `FF0000 000FFF 808000 FF0080, 008000` (capture 099).
+
+All six presets (shown speed; colours as LED 1 / 2 / 3 / 4; captures 099, 101, 113–116):
+
+| Preset | Keyframes | Speed | Colours |
+|---|---|---|---|
+| Rainbow | 8 | 10 | all four LEDs together: FF0000, FFA500, FFFF00, 00FF00, 00FFFF, 0000FF, FF00FF, FF0000 |
+| Pulse | 2 | 5 | `8000FF FF00C8 8000FF FF0000` · `0080FF 0080FF 0080FF 000000` |
+| Standoff | 1 | 10 | `0040FF FFFFFF FF0500 FF0500` |
+| Alarm | 6 | 18 | all four LEDs together: FF0000, 000000, FF0000, 000000, 000000, 000000 |
+| Flow | 5 | 17 | above |
+| Off | 1 | 10 | 000000 |
+
+The app sends only the bytes that change, so a preset write may stop a few bytes short of its last keyframe when those bytes already match.
 
 Clicking a preset makes the app write the whole slot body (header + colours) in one go (`0F 03 20 00 01 3A …` then `0F 03 20 00 3B 15 …` for Flow). The new preset keeps the current brightness.
 
@@ -361,6 +374,10 @@ The "Map multiple buttons (up to 3)" switch itself sends nothing; it only unlock
 Button Advanced Settings (screenshot 11) also has tabs: Mouse, Keyboard, Numeric Keypad, Controller, Macro.
 
 In the app, picking a target closes the picker straight away, and clicking the target that's already selected removes the mapping.
+
+## Unknown: `0F 0D 01 01`
+
+Sent by GameSir Connect three times in capture 114, around the moment L4 was pressed on the controller (the app jumped to that button's page) and the Lights tab was clicked. No reply other than the usual. Probably UI-related (page or button-detect), not a setting. **Not decoded; never send it.**
 
 ## Mode switching (observed)
 

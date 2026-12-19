@@ -11,7 +11,8 @@ const SLOT_STRIDE: usize = 124;
 const AUDIO_REACTIVE: usize = 621;
 const PICK_UP_TO_WAKE: usize = 626;
 const SLEEP_MINUTES: usize = 627;
-pub const MAX_KEYFRAMES: usize = 5;
+/// A slot is 124 bytes: 4 header + 8 keyframes of 15 (Rainbow preset uses 8, capture 113).
+pub const MAX_KEYFRAMES: usize = 8;
 const KEYFRAME_LEN: usize = 15;
 /// Position of each LED's colour inside a keyframe (LED 1, 2, 3, 4).
 /// The keyframe holds five colours in the order LED1, LED3, hidden, LED2, LED4.
@@ -37,7 +38,7 @@ pub struct Slot {
     pub speed: u8,
     /// 0-100.
     pub brightness: u8,
-    /// 1-5 keyframes; the pad cycles through them. One keyframe = a solid look.
+    /// 1-8 keyframes; the pad cycles through them. One keyframe = a solid look.
     pub keyframes: Vec<Keyframe>,
 }
 
@@ -130,7 +131,7 @@ impl Lights {
             b[s + 3] = new.brightness;
             if new.keyframes != prev.keyframes {
                 if new.keyframes.is_empty() || new.keyframes.len() > MAX_KEYFRAMES {
-                    return Err(Error::Invalid { field: format!("{f}.keyframes"), value: new.keyframes.len().to_string(), expected: "1-5 keyframes".into() });
+                    return Err(Error::Invalid { field: format!("{f}.keyframes"), value: new.keyframes.len().to_string(), expected: "1-8 keyframes".into() });
                 }
                 b[s] = new.keyframes.len() as u8;
                 for (k, kf) in new.keyframes.iter().enumerate() {
@@ -185,5 +186,21 @@ mod tests {
         assert_eq!(b[127], 0x0f);
         let changed = (0..L.len()).filter(|i| b[*i] != L[*i]).count();
         assert_eq!(changed, 3); // brightness, speed, one colour byte (132-133 were already ff)
+    }
+
+    #[test]
+    fn eight_keyframes_like_rainbow() {
+        // Capture 113: Rainbow writes 8 one-colour keyframes into slot I.
+        let mut l = Lights::decode(L).unwrap();
+        let cols = ["ff0000", "ffa500", "ffff00", "00ff00", "00ffff", "0000ff", "ff00ff", "ff0000"];
+        l.slots[0].keyframes = cols.iter().map(|c| { let c = format!("#{c}"); Keyframe { led1: c.clone(), led2: c.clone(), led3: c.clone(), led4: c } }).collect();
+        let b = l.encode(L).unwrap();
+        assert_eq!(b[1], 8);
+        // keyframe 8, LED 1 (left) at slot + 4 + 7 * 15 = offset 110; LED 4 (bottom) at 122
+        assert_eq!(&b[110..113], &[0xff, 0, 0]);
+        assert_eq!(&b[122..125], &[0xff, 0, 0]);
+        assert_eq!(&b[5 + 15 * 6..5 + 15 * 6 + 3], &[0xff, 0, 0xff]); // keyframe 7 magenta
+        assert_eq!(Lights::decode(&b).unwrap().slots[0].keyframes.len(), 8);
+        assert_eq!(b[125], L[125], "slot II untouched");
     }
 }

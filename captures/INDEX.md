@@ -120,3 +120,7 @@ The raw files stay private. **Published copies** are in `public/` as `NNN_name.p
 | 110_profile_3_to_2.pcapng | 2026-12-18 | usbmon3 | 3.5 | Profile 3 → 2: `0F 07 02` only. | Yes |
 | 111_reset_to_default.pcapng | 2026-12-18 | usbmon3 | 3.5 | Reset to default (asks "reset this profile"). 25.9 s: Tilt block tidy write at 648 (app view-write). 27.4 s: app writes defaults to profile 2 offsets 34–675 and lights record 125–627. No dedicated reset command. | Yes |
 | 112_dongle_xinput_app_connect.pcapng | 2026-12-19 | usbmon1 | 1.8 (dongle 3537:100B) | Pad on the 2.4 GHz dongle in XInput mode (green; Menu + Share once from PS4/blue). Dongle redirected to the VM; GameSir Connect recognised the pad. Same commands as wired (0F 09, 0F 0B, 72 × 0F 04 reads, 0F 0D); all records read identical to the wired read. No extra framing. | Yes |
+| 113_lights_preset_rainbow.pcapng | 2026-12-19 | usbmon1 | 1.17 (dongle) | Slot I: Rainbow preset at 7.4 s (8 keyframes, speed 10). Separately at 13.4 s: brightness 0 → 51 (offset 4 = 0x33). | Yes (two changes, separable by time and offset) |
+| 114_lights_preset_pulse.pcapng | 2026-12-19 | usbmon1 | 1.17 (dongle) | Pulse preset at 19.4 s (2 keyframes, speed 5). Earlier: L4 pressed on the pad and the Lights tab clicked, which sent unknown `0F 0D 01 01` ×3 (5.4 s, 13.0 s). | Preset only |
+| 115_lights_preset_standoff.pcapng | 2026-12-19 | usbmon1 | 1.17 (dongle) | Standoff preset (1 keyframe, speed 10). | Yes |
+| 116_lights_preset_alarm.pcapng | 2026-12-19 | usbmon1 | 1.17 (dongle) | Alarm preset (6 keyframes, speed 18). | Yes |
