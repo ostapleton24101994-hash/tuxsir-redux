@@ -412,6 +412,9 @@ fn autostart_get(app: AppHandle) -> bool {
 #[tauri::command]
 fn autostart_set(app: AppHandle, on: bool) -> Res<()> {
     use tauri_plugin_autostart::ManagerExt;
+    if on && cfg!(debug_assertions) {
+        return Err("Start on login is turned off in development builds (they need the dev server running). Use the installed app.".into());
+    }
     let a = app.autolaunch();
     if on { a.enable() } else { a.disable() }.map_err(err)
 }
@@ -519,12 +522,22 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
             // Autostart on by default (Owen's choice): turn it on the very first time.
-            let marker = data_dir().join(".autostart-initialised");
-            if !marker.exists() {
+            // Development builds never touch it: they load the page from the dev
+            // server (localhost:1420), so starting one at login shows a blank window.
+            #[cfg(not(debug_assertions))]
+            {
                 use tauri_plugin_autostart::ManagerExt;
-                let _ = handle.autolaunch().enable();
-                let _ = fs::create_dir_all(data_dir());
-                let _ = fs::write(&marker, "");
+                let auto = handle.autolaunch();
+                let marker = data_dir().join(".autostart-initialised");
+                if !marker.exists() {
+                    let _ = auto.enable();
+                    let _ = fs::create_dir_all(data_dir());
+                    let _ = fs::write(&marker, "");
+                } else if auto.is_enabled().unwrap_or(false) {
+                    // Rewrite the entry so it points at this copy of the app
+                    // (an AppImage that was moved, or an older dev-build entry).
+                    let _ = auto.enable();
+                }
             }
             use ksni::blocking::TrayMethods;
             let tray = Tray { app: handle.clone(), icons: tray_icon_dir(&handle) };
