@@ -23,7 +23,7 @@ pub const ANS_FIRMWARE: u8 = 0x0A;
 pub const ANS_ACTIVE_PROFILE: u8 = 0x0C;
 
 /// The firmware versions this tool has been tested against.
-pub const TESTED_FIRMWARE: &[&str] = &["3.2.6"];
+pub const TESTED_FIRMWARE: &[&str] = &["3.2.6", "3.5.6"];
 
 /// A config record on the pad.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -27,7 +27,7 @@ Nothing here has a date attached. Milestones are rough groupings, and the order 
 - [x] Issue template asking for firmware version and connection mode
 - [ ] Offer PROTOCOL.md to padctl and InputPlumber
 - [ ] Flathub (maybe)
-- [ ] **Latest firmware:** back up, update the maintainer's pad through GameSir Connect, re-check the protocol with a fresh capture, and add the new version to the tested list
+- [x] **Latest firmware (3.5.6):** back up, update the maintainer's pad through GameSir Connect, re-check the protocol with a fresh capture, and add the new version to the tested list
 
 ## Unknowns to identify
 

@@ -422,7 +422,7 @@ Owen updated the pad from 3.2.6 to **3.5.6** with GameSir Connect (wired). Durin
 - The input stream layout is unchanged (sticks, buttons, battery, charging).
 - Dongle firmware stays 1.1.6 (GameSir Connect offered no dongle update).
 
-Reads: **confirmed by capture** on 3.5.6. Writes on 3.5.6: not yet tested.
+Reads: **confirmed by capture** on 3.5.6. Writes: **confirmed by write** on 3.5.6 (2026-12-19): lights slot I brightness 0 → 50 → 0 from Linux (`0F 03 20 00 04 01 32`, then `… 00`), both acked `10 06 00`, lights came on and went off on the pad; a full read afterwards matched the pre-update backup byte for byte.
 
 ## Open questions
 - Byte 35 when charging finishes: still 1 at 100% on the charger, and GameSir Connect still shows the charging symbol (2026-12-19). The old wired captures had 0 at 100%, so it probably drops after topping off. Showing the symbol whenever byte 35 = 1 matches GameSir Connect.
