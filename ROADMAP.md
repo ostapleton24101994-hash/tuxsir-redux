@@ -34,10 +34,10 @@ Bits of the protocol seen in captures but not yet understood. Some may be featur
 - [x] **Byte 37:** the active lighting slot, not charging
 - [x] **Charging:** byte 35 (1 while plugged in, wired or on the dongle with a wall charger)
 - [ ] **Live LED output:** bytes 38–41 seem to follow the lights as they animate (could drive a live preview in the app)
-- [ ] **Profile name:** the empty 32 bytes at the start of each profile (needed for named profiles in v0.3 and v0.4)
+- [x] **Profile name:** GameSir Connect can't name profiles, so the empty 32 bytes are probably unused; TuxSir will keep names on the PC
 - [ ] **Hidden lighting data:** a fifth animation slot, a hidden third colour in each keyframe, and a few unexplained bytes
 - [ ] **Never-changed switches:** several "on?" bytes in the stick, trigger and motion settings that the app never touches
-- [ ] **Home and L4 button codes** (13 and 17, probably), a third remap target, LT/RT remaps
+- [ ] **Home and L4 button codes** (13 and 17, probably; GameSir Connect doesn't offer them as targets), a third remap target. LT/RT remaps ✓ (captures 135–136)
 - [ ] **`0F 0D 01 01`:** a command the app sends on page changes. Probably just UI
 - [ ] **The dongle's second channel** (report 0x41): pairing or dongle settings?
 - [ ] **Motion data** in the input stream (also listed under v0.5)

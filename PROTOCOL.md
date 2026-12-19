@@ -115,7 +115,7 @@ Baseline (capture 000, profile 2): bytes 0–31 all 00; 32–35 `4B 4B 00 00`; 3
 
 | Offset | Baseline | Meaning | Status |
 |---|---|---|---|
-| 0–31 | 00… | Profile name? (empty) | guessed |
+| 0–31 | 00… | Profile name? (empty). GameSir Connect has no way to name profiles (checked 2026-12-19), so probably unused; TuxSir keeps names locally. | guessed |
 | **32** | **4B (75)** | **Left grip vibration %**: the app slider shows levels 0–4, stored as 0/25/50/75/100 (00/19/32/4B/64). Captures 048–049. | **confirmed by capture** |
 | **33** | **4B (75)** | **Right grip vibration %**, same encoding (level 3 → 2 wrote 0x32). Capture 117. | **confirmed by capture** |
 | 34–35 | 00 00 | ? (sent along with vibration by the on-pad vibration combo) | guessed |
@@ -252,7 +252,8 @@ LT block at offset **494**, RT block at **522** (28 bytes each). RT's position i
 | **498** | **5F (95)** | **Deadzone max, %.** 95 → 80 (capture 118). | **confirmed by capture** |
 | **499** | **00** | **Anti-deadzone initial, %.** 0 → 10 (capture 121). | **confirmed by capture** |
 | **500** | **64** | **Anti-deadzone max, %.** 100 → 80 (capture 122). | **confirmed by capture** |
-| 501–505 | 00… | ? (mapping / toggle?) | guessed |
+| **501–502** | **00 00** | **Remap on / target 1** (same as button slots; key codes as in "Key codes"). LT → A wrote `01 09`; mapping back to LT wrote `00 00` (remap off). Captures 135–136. RT: 529–530 by mirror. | **confirmed by capture** |
+| 503–505 | 00… | ? (target 2, target 3, continuous, as in button slots?) | guessed |
 | **506** | **00** | **Hair trigger mode:** 0x00 off, 0x81 adaptive, 0x82 fixed (bit 7 = on, bit 0 = adaptive, bit 1 = fixed). Captures 040, 041, 044. | **confirmed by capture** |
 | **507** | **0A (10)** | **Hair trigger initial, %.** 10 → 20 → 10. Captures 042–043. | **confirmed by capture** |
 | **508** | **5A (90)** | **Hair trigger max, %.** 90 → 70 (capture 119). | **confirmed by capture** |

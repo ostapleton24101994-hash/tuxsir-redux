@@ -142,3 +142,5 @@ The raw files stay private. **Published copies** are in `public/` as `NNN_name.p
 | 132_onpad_zero_deadzone_ls_on_off.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | Hold M + LS twice: left stick 550–556 → Raw + deadzone 0, then Circle + 10. | Yes |
 | 133_onpad_abxy_swap_on_off.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | Hold M + A twice: offset 44 → 1 → 0 (A/B X/Y swap). | Yes |
 | 134_onpad_turbo_a_then_clear.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | M + A once (turbo A: 120–121 = 01 0A), double-click M (8 notes: A B X Y LB RB LT RT turbo → 00 00). | Yes |
+| 135_lt_remap_to_a.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | Buttons page: LT mapped to A. One write: profile 1 offset 501 = `01 09`. | Yes |
+| 136_lt_remap_back_to_lt.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | LT mapped back to LT: offset 501 = `00 00`. | Yes |
