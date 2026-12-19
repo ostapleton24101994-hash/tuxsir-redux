@@ -290,13 +290,25 @@ The app shows the last action's gap as 0 but stores 100; presumably ignored.
 - **Never-used profiles can be half-blank** (no curve points, outputs 0). The first time the app switches to one, it writes its defaults into it. Our tool should do the same.
 - **Reset to default** has no command of its own. The app writes its default values over the current profile (offsets 34 to the end) and the lighting record (offsets 125–627). Profile bytes 0–33 are not touched. The exact default bytes are saved locally in `backups/app_defaults_writes.txt` (not published until we're sure they contain nothing device-specific). `confirmed by capture`
 
-### On-pad profile switch: the pad announces it (captures 126–127, 2026-12-19)
+### On-pad changes: the pad announces them (captures 126–130, 2026-12-19)
 
-- **M + right stick up/down** moves the active profile one step (up: 1 → 4 → 3 → 2 → 1, down the other way; wraps round).
-- After each step the pad sends, unasked, on the answer channel: **`10 0F 30 00 00 00 01`** (rest zero). Identical for every step and direction: it does not carry the profile number. `confirmed by capture`
-- GameSir Connect then asks `0F 0B 00` and gets `10 0C n` (n = new profile, 1–4). That is all it takes to follow the change. `confirmed by capture`
-- Seen afterwards (not needed by us): the first switch to never-used profile 4 made the app write its defaults into it (100 bytes differed; see "Profile switching and reset" above). On switches to profiles 1 and 2 it rewrote a few curve points that differed from its own maths by one step (e.g. 40 → 41), harmless rounding.
-- Whether other on-pad changes (hair trigger, zero deadzone, vibration, turbo, A/B swap) send `10 0F` with other values: next captures.
+When a setting is changed with a button combo on the pad, the pad sends, unasked, on the answer channel:
+
+**`10 0F rec hi lo 00 len`**: "record `rec`, offset `hi:lo`, `len` bytes changed" (`len` is probably 16-bit, `00 len`). `confirmed by capture`
+
+GameSir Connect then re-reads just that range with a **small read**: **`0F 10 rec hi lo len` → `10 11 rec hi lo len data…`**. `confirmed by capture` (same data as `0F 04` would give). It also shows a "sync successful" message.
+
+| On-pad action | Announcement | What it points at | Captures |
+|---|---|---|---|
+| M + right stick up/down (profile ±1, wraps: up 1 → 4 → 3 → 2 → 1) | `10 0F 30 00 00 00 01` | record **0x30 = active profile** (virtual). The app asks `0F 0B 00` → `10 0C n` instead of `0F 10`. | 126, 127 |
+| Hold M + LT 2 s (hair trigger toggle) | `10 0F 01 01 FA 00 03` | profile 1, offset 506–508 = LT hair trigger mode / initial / max. On: `81 0A 5A` (adaptive). Off: `01 0A 5A` (pad clears only bit 7; the app then tidied it to `00` with a normal write). | 128 |
+| M + D-pad down/up (vibration level) | `10 0F 01 00 20 00 04` | profile 1, offsets 32–35 = grip vibration L/R (+ 2 bytes, 00). Steps 0/25/50/75/100 (00/19/32/4B/64), both grips together. A long press can step twice. | 129, 130 |
+
+The record number is the profile in use (here 1). Every combo also flashes Home and gives a short buzz.
+
+Seen after profile switches (not needed by us): the first switch to never-used profile 4 made the app write its defaults into it (see "Profile switching and reset" above). On switches to profiles 1 and 2 it rewrote a few curve points that differed from its own maths by one step (e.g. 40 → 41), harmless rounding.
+
+**For TuxSir:** watch the answer channel for `10 0F`. Record 0x30 → re-ask `0F 0B` and switch the shown profile. Anything else → re-read that range (or the whole record) and refresh the screen. Not yet seen: zero deadzone, A/B swap, turbo, paddle recording; expected to work the same way.
 
 ## Key codes
 
