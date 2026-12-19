@@ -123,7 +123,7 @@ Baseline (capture 000, profile 2): bytes 0–31 all 00; 32–35 `4B 4B 00 00`; 3
 | **32** | **4B (75)** | **Left grip vibration %**: the app slider shows levels 0–4, stored as 0/25/50/75/100 (00/19/32/4B/64). Captures 048–049. | **confirmed by capture** |
 | **33** | **4B (75)** | **Right grip vibration %**, same encoding (level 3 → 2 wrote 0x32). Capture 117. | **confirmed by capture** |
 | 34–35 | 00 00 | ? (sent along with vibration by the on-pad vibration combo) | guessed |
-| **44** | **00** | **A/B and X/Y swap** (on-pad: hold M + A 2 s): 0 off, 1 on. Not in GameSir Connect's UI. Capture 133. | **confirmed by capture** |
+| **44** | **00** | **A/B and X/Y swap** (on-pad: hold M + A 2 s): 0 off, 1 on. Not in GameSir Connect's UI. Capture 133. **Takes effect in Switch mode only** (2026-12-19, evtest via dongle: swap on → A sends BTN_EAST, X sends BTN_NORTH; off → BTN_SOUTH, BTN_WEST). No visible effect in XInput mode. Write `0f 03 01 00 2c 01 01` accepted and read back; the on-pad combo then flipped the same byte off. | **confirmed by write** |
 | **46** | **02** | **Report rate:** 0 = 250 Hz, 1 = 500 Hz, 2 = 1000 Hz. Captures 045–047; the state stream rate changed instantly to match. | **confirmed by capture** (and by observed effect) |
 
 Other command seen: `0F 0D 01 01` when the home screen opens (no answer). Possibly a lighting preview. `guessed`

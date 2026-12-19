@@ -208,6 +208,10 @@ pub struct Profile {
     /// 250 / 500 / 1000 (Hz)
     pub report_rate: String,
     pub vibration: Vibration,
+    /// A/B and X/Y swapped (the on-pad "hold M + A 2 s" switch). Not in
+    /// GameSir Connect. Defaults to off when missing from older files.
+    #[serde(default)]
+    pub swap_abxy: bool,
     pub left_stick: Stick,
     pub right_stick: Stick,
     pub lt: Trigger,
@@ -221,6 +225,7 @@ pub struct Profile {
 
 const VIB_L: usize = 32;
 const VIB_R: usize = 33;
+const SWAP_ABXY: usize = 44;
 const REPORT: usize = 46;
 const LEFT_STICK: usize = 550;
 const RIGHT_STICK: usize = 582;
@@ -326,6 +331,7 @@ impl Profile {
         Ok(Profile {
             report_rate: enum_name(b[REPORT], REPORT_RATE),
             vibration: Vibration { left: b[VIB_L], right: b[VIB_R] },
+            swap_abxy: b[SWAP_ABXY] != 0,
             left_stick: Stick { trajectory: enum_name(b[LEFT_STICK + 1], TRAJECTORY), shaping: shaping(b, LEFT_STICK + 2) },
             right_stick: Stick { trajectory: enum_name(b[RIGHT_STICK + 1], TRAJECTORY), shaping: shaping(b, RIGHT_STICK + 2) },
             lt: trigger(b, LT),
@@ -343,6 +349,9 @@ impl Profile {
         b[REPORT] = enum_code("report_rate", &self.report_rate, REPORT_RATE)?;
         b[VIB_L] = pct("vibration.left", self.vibration.left)?;
         b[VIB_R] = pct("vibration.right", self.vibration.right)?;
+        if self.swap_abxy != old.swap_abxy {
+            b[SWAP_ABXY] = self.swap_abxy as u8; // only touch it when it changes
+        }
         for (name, base_off, new, prev) in [
             ("left_stick", LEFT_STICK, &self.left_stick, &old.left_stick),
             ("right_stick", RIGHT_STICK, &self.right_stick, &old.right_stick),
@@ -462,6 +471,7 @@ mod tests {
         let p = Profile::decode(P2).unwrap();
         assert_eq!(p.report_rate, "1000");
         assert_eq!(p.vibration.left, 75);
+        assert!(!p.swap_abxy);
         assert_eq!(p.left_stick.trajectory, "circle");
         assert_eq!(p.left_stick.shaping.deadzone, Range { initial: 10, max: 100 });
         assert_eq!(p.left_stick.shaping.curve.preset, "linear");

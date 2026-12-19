@@ -5,6 +5,8 @@ import ButtonTester from "../components/ButtonTester.vue";
 import { BUTTON_LABELS } from "../types";
 import Seg from "../components/Seg.vue";
 import ButtonEditor from "../components/ButtonEditor.vue";
+import Field from "../components/Field.vue";
+import Toggle from "../components/Toggle.vue";
 const picked = ref("a");
 const layer = computed({ get: () => status.layer, set: (v: "normal" | "shift") => setLayer(v) });
 const order = ["lb", "rb", "view", "menu", "y", "x", "b", "a", "up", "down", "left", "right", "l3", "r3", "share", "home"];
@@ -17,6 +19,9 @@ const order = ["lb", "rb", "view", "menu", "y", "x", "b", "a", "up", "down", "le
       {{ BUTTON_LABELS[n] }}
     </button>
   </div>
+  <Field v-if="layer === 'normal'" label="Swap A/B and X/Y (Switch mode)" path="swap_abxy" inline help="Takes effect in Switch mode: swaps A with B and X with Y, so the buttons match the Nintendo labels instead of their positions. No effect in XInput mode. The same switch as holding M + A for 2 s on the controller. Not offered by GameSir Connect.">
+    <Toggle v-model="profile.swap_abxy" />
+  </Field>
   <p class="note">Any button can act as a controller button, keyboard key, numpad/media key or mouse action (up to 3 at once). Macros live on the back paddles: see <b>Back paddles</b>.</p>
   <ButtonTester />
   <div class="sub"><ButtonEditor :key="picked" v-model="profile.buttons[picked]" :name="picked" /></div>

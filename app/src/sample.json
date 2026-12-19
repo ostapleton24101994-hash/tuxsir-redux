@@ -508,6 +508,7 @@
   "vibration": {
    "left": 75,
    "right": 75
-  }
+  },
+  "swap_abxy": false
  }
 }

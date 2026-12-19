@@ -341,6 +341,36 @@ fn notify_profile_path() -> PathBuf {
     data_dir().join(".notify-profile-off")
 }
 
+/// Names for the four onboard profiles, kept on the PC (the pad has no field
+/// for them): ~/Documents/TuxSir/profile-names.json, e.g. ["Racing", "", "", ""].
+fn profile_names_path() -> PathBuf {
+    data_dir().join("profile-names.json")
+}
+
+#[tauri::command]
+fn profile_names_get() -> Vec<String> {
+    let mut v: Vec<String> = fs::read_to_string(profile_names_path()).ok()
+        .and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    v.resize(4, String::new());
+    v
+}
+
+#[tauri::command]
+fn profile_names_set(names: Vec<String>) -> Res<()> {
+    let mut v: Vec<String> = names.into_iter().map(|n| n.trim().chars().take(24).collect()).collect();
+    v.resize(4, String::new());
+    fs::create_dir_all(data_dir()).map_err(err)?;
+    fs::write(profile_names_path(), serde_json::to_string_pretty(&v).map_err(err)?).map_err(err)
+}
+
+/// "Profile 2: Racing", or "Profile 2" when it has no name.
+fn profile_label(n: u8) -> String {
+    match profile_names_get().get(n as usize - 1).filter(|s| !s.is_empty()) {
+        Some(name) => format!("Profile {n}: {name}"),
+        None => format!("Profile {n}"),
+    }
+}
+
 #[tauri::command]
 fn notify_profile_get() -> bool {
     !notify_profile_path().exists()
@@ -407,7 +437,7 @@ fn changes_loop(app: AppHandle) {
         if let Some(n) = profile {
             if notify_profile_get() {
                 let _ = notify_rust::Notification::new()
-                    .summary(&format!("Profile {n}"))
+                    .summary(&profile_label(n))
                     .body("Switched on the controller")
                     .icon("tuxsir-redux")
                     .timeout(2500)
@@ -866,6 +896,14 @@ impl ksni::Tray for Tray {
             (true, Some(l)) => format!("Cyclone 2 · battery {l}%{}", if b.charging { " (charging)" } else { "" }),
             (true, None) => "Cyclone 2 connected".to_string(),
         };
+        // Active profile, if the window's session knows it (never wait for the lock here).
+        let prof = self.app.state::<AppState>().session.try_lock().ok()
+            .and_then(|g| g.as_ref().map(|s| s.info.active_profile))
+            .filter(|n| (1..=4).contains(n));
+        let state = match prof {
+            Some(n) => format!("{state} · {}", profile_label(n)),
+            None => state,
+        };
         ksni::ToolTip { icon_name: String::new(), icon_pixmap: tray_pixmaps(&self.drawn), title: format!("TuxSir Redux: {state}"), description: tray_hints() }
     }
     fn activate(&mut self, _x: i32, _y: i32) {
@@ -949,7 +987,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             present, connect, disconnect, load, apply, input_state, switch_profile, backup, list_backups, list_library,
-            restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, notify_profile_get, notify_profile_set, wrong_mode, show_window
+            restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, notify_profile_get, notify_profile_set, profile_names_get, profile_names_set, wrong_mode, show_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running TuxSir Redux");

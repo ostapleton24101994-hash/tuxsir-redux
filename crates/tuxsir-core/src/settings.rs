@@ -15,6 +15,7 @@ const CONFIRMED: &[&str] = &[
     "report_rate",
     "vibration.left",
     "vibration.right",
+    "swap_abxy",
     "left_stick.**",
     // "confirmed by mirror": block position proven by a capture, field proven on its twin
     "right_stick.**",

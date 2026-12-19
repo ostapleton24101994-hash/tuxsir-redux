@@ -50,10 +50,11 @@ Bits of the protocol seen in captures but not yet understood. Some may be featur
 Things GameSir Connect can't do:
 
 - [x] **Battery:** icon in the app that fills/empties and changes colour (green / amber below 50% / red below 20%) with the percentage and a charging bolt; percentage in the tray hover text; a desktop notification at 20% and 10%
-- [x] **Profile-switch pop-up:** switching on the pad (M + right stick) shows a desktop notification (can be turned off in Settings; showing the profile name still to do)
-- [ ] **Profile names:** call the onboard profiles "Racing" or "Souls" instead of 1–4 (stored in the controller itself if the protocol allows)
-- [ ] **Switch profiles from the keyboard or scripts:** KDE global shortcuts, a D-Bus interface and `tuxsir profile` commands
-- [ ] **Undo:** a short history of recent changes, since writes are live
+- [x] **Profile-switch pop-up:** switching on the pad (M + right stick) shows a desktop notification (can be turned off in Settings; shows the profile name)
+- [x] **Profile names:** call the onboard profiles "Racing" or "Souls" instead of 1–4 (double-click a profile button; kept on the PC, shown in the tray and the pop-up)
+- [ ] ⏸ *Parked 2026-12-19 (Owen): the pad has its own combos and the app has buttons, so not needed for now.* **Switch profiles from the keyboard or scripts:** KDE global shortcuts, a D-Bus interface and `tuxsir profile` commands
+- [x] **Undo:** a short history of recent changes, since writes are live (Ctrl+Z / Ctrl+Shift+Z, buttons in the footer)
+- [x] **A/B and X/Y swap switch** (Switch mode; the pad's hold M + A, not offered by GameSir Connect)
 - [ ] ⏸ *Parked 2026-12-19: GameSir publishes no firmware list or changelog on its website; GameSir Connect asks one encrypted server (pc-connect-update.gamesir-cdn.com) at startup, before it reads the pad's version, and its only log file has nothing on updates. Next try, if ever: a proxy in the VM.* **Firmware update notice (information only):** show the pad's and dongle's firmware versions, say when GameSir has released something newer, show the changelog if GameSir publishes one (GameSir Connect shows a short "update explanation" before updating; find where it fetches it by recording only the addresses the app contacts during its update check, never the firmware download), say whether TuxSir Redux has been tested with the new version, and link to GameSir's own update route (GameSir Connect on Windows, or in a Windows VM)
 
 ## v0.4: Per-game profiles and unlimited profiles

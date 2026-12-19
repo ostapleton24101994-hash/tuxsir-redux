@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // TuxSir Redux main window (design v3). Live: every change is written to the pad.
-import { ref, computed, watch, onMounted, onUnmounted } from "vue";
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import Controller from "./components/Controller.vue";
-import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery, watchPad, setupAccess, MODE_NAME } from "./store";
+import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery, watchPad, loadProfileNames, renameProfile, history, undo, redo, setupAccess, MODE_NAME } from "./store";
 import BatteryIcon from "./components/BatteryIcon.vue";
 import Dialogs, { type Dialog } from "./components/Dialogs.vue";
 import type { SectionId, Zone } from "./types";
@@ -51,15 +51,31 @@ const leds = computed<[string, string, string, string]>(() => {
   }) as [string, string, string, string];
 });
 const dialog = ref<Dialog>(null);
+// Renaming a profile: double-click its button, Enter saves, Escape cancels.
+const naming = ref(0);
+const nameDraft = ref("");
+function startRename(n: number) { naming.value = n; nameDraft.value = status.profileNames[n - 1]; nextTick(() => (document.querySelector(".profiles input") as HTMLInputElement | null)?.select()); }
+function endRename(save: boolean) { if (naming.value && save) renameProfile(naming.value, nameDraft.value); naming.value = 0; }
 let unlisten: (() => void) | undefined;
 onMounted(async () => {
   raf = requestAnimationFrame(frame);
   startPolling();
   watchBattery();
   watchPad();
+  loadProfileNames();
   unlisten = await listen("show-hints", () => (dialog.value = "hints"));
+  window.addEventListener("keydown", onKey);
 });
-onUnmounted(() => { cancelAnimationFrame(raf); unlisten?.(); });
+onUnmounted(() => { cancelAnimationFrame(raf); unlisten?.(); window.removeEventListener("keydown", onKey); });
+// Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y, except while typing in a text box.
+function onKey(e: KeyboardEvent) {
+  if (!e.ctrlKey || e.altKey) return;
+  const t = e.target as HTMLElement;
+  if (t.isContentEditable || t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !["range", "checkbox", "radio", "color"].includes((t as HTMLInputElement).type))) return;
+  const k = e.key.toLowerCase();
+  if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
+}
 // PS4 / Switch mode: nothing can be changed, so close any open panel.
 const locked = computed(() => !!status.wrongMode);
 watch(locked, (l) => { if (l) open.value = null; });
@@ -96,7 +112,12 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
       <header>
         <div class="brand"><img src="/logo.png" alt="" /><span>TuxSir Redux</span></div>
         <div class="profiles">
-          <button v-for="n in 4" :key="n" :class="{ on: n === status.activeProfile }" :disabled="locked" @click="switchProfile(n)">Profile {{ n }}</button>
+          <template v-for="n in 4" :key="n">
+            <input v-if="naming === n" v-model="nameDraft" class="pname" maxlength="24" :placeholder="`Profile ${n}`"
+              @keydown.enter="endRename(true)" @keydown.esc="endRename(false)" @blur="endRename(true)" />
+            <button v-else :class="{ on: n === status.activeProfile }" :disabled="locked" title="Double-click to rename"
+              @click="switchProfile(n)" @dblclick="startRename(n)"><span v-if="status.profileNames[n - 1]" class="pn">{{ n }}</span>{{ status.profileNames[n - 1] || `Profile ${n}` }}</button>
+          </template>
         </div>
         <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (hold View + Menu until the light is green)'"><span class="dot" :class="{ off: !status.connected && !locked, busy: status.saving }" :style="status.wrongMode ? { background: MODE_COLOUR[status.wrongMode.mode], boxShadow: `0 0 6px ${MODE_COLOUR[status.wrongMode.mode]}` } : undefined"></span>{{ connLabel }}<BatteryIcon v-if="status.connected" /><button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
       </header>
@@ -140,7 +161,7 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
         <span v-else-if="locked" class="sample">{{ status.lastRead ? "Last-read settings · locked until XInput mode" : "Locked until XInput mode" }}</span>
         <span v-else-if="!status.connected" class="sample">No controller · showing sample data, changes aren't sent</span>
         <span v-else class="sample live">{{ status.saving ? "Saving…" : "Live · changes are saved to the controller" }}</span>
-        <button @click="dialog = 'hints'">Shortcut hints</button><button :disabled="!status.connected" @click="dialog = 'backup'">Backup</button><button @click="dialog = 'restore'">Restore</button><button @click="dialog = 'library'">Config library</button><button @click="dialog = 'settings'">Settings</button>
+        <button :disabled="!history.undo.length || locked" title="Undo the last change (Ctrl+Z)" @click="undo()">↶ Undo</button><button :disabled="!history.redo.length || locked" title="Redo (Ctrl+Shift+Z)" @click="redo()">↷ Redo</button><button @click="dialog = 'hints'">Shortcut hints</button><button :disabled="!status.connected" @click="dialog = 'backup'">Backup</button><button @click="dialog = 'restore'">Restore</button><button @click="dialog = 'library'">Config library</button><button @click="dialog = 'settings'">Settings</button>
       </footer>
     </div>
 
@@ -174,6 +195,9 @@ header, footer { display: flex; align-items: center; gap: 12px; padding: 10px 20
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
 .brand img { height: 34px; }
 .profiles { display: flex; gap: 6px; margin: 0 auto; }
+.profiles button { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pn { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-right: 6px; border-radius: 50%; background: #0006; font-size: 11px; font-weight: 700; }
+.pname { width: 130px; background: #24262c; color: #e6e7ea; border: 1px solid var(--accent, #e0463f); border-radius: 8px; padding: 0 10px; font: inherit; }
 .status { font-size: 13px; opacity: 0.85; display: flex; align-items: center; gap: 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ecf6e; box-shadow: 0 0 6px #3ecf6e; transition: background 0.2s; }
 .dot.off { background: #6b6f78; box-shadow: none; }

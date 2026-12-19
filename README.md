@@ -27,11 +27,12 @@ GameSir Connect is the official tool for configuring GameSir controllers. It onl
 
 - **Sticks:** deadzone and anti-deadzone, response curves (presets and fully custom), circle or raw trajectory, invert X/Y, X/Y sensitivity balance, output as stick / direction keys / mouse
 - **Triggers:** deadzones and hair-trigger mode (off / adaptive / fixed)
-- **Buttons:** remap any button, turbo, back paddles (L4/R4), a shift layer, keyboard, mouse and numpad keys, macros
+- **Undo / redo** for every change (Ctrl+Z)
+- **Buttons:** remap any button, an A/B and X/Y swap for Switch mode, turbo, back paddles (L4/R4), a shift layer, keyboard, mouse and numpad keys, macros
 - **Motion (gyro):** two setups (Aim and Tilt), activation method and button, axis mode, output as stick or mouse, deadzones and curves
 - **Vibration** strength and **report rate** (250 / 500 / 1000 Hz)
 - **Lights:** four animation slots, all six presets, up to 8 keyframes, a colour for each LED, brightness, speed, audio reactive, pick up to wake, sleep timer, with an animated preview
-- **Profiles:** four onboard profiles, switching, reset to default
+- **Profiles:** four onboard profiles, switching, reset to default, and names of your own ("Racing", "Souls")
 - **Backup and restore** of the whole controller config to a file, automatically the first time it connects
 - **Config library:** save setups by name and load them into any profile
 - **Live view:** stick positions with deadzone rings, trigger travel, and a button tester that shows what you press and what games receive

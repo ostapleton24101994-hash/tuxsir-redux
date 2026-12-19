@@ -17,6 +17,7 @@
 - Offer PROTOCOL.md upstream to padctl and InputPlumber when Owen is ready (posts under his name).
 
 ## Done
+- 2026-12-19 night: **Profile names** (local, profile-names.json; buttons, tray, pop-up), **undo/redo** (30 steps, cleared on profile switch or pad change), **A/B X/Y swap switch** built and tested by Owen. Swap: first write approved by Owen (`0f 03 01 00 2c 01 01`), backup before-abxy-swap-test.toml; works in **Switch mode only** (evtest), no effect in XInput. Left off. Captures 124–140 published (sanitiser takes several device numbers). Keyboard profile shortcuts **parked** (Owen: pad combos and app buttons are enough).
 - 2026-12-19 night: **v0.3.0-alpha** tagged: live-following, wrong-mode lock screen, profile pop-up, tray icon colour, visual shortcut hints.
 - 2026-12-19 night: **Live-following, wrong-mode lock screen, profile pop-up** built and tested by Owen on the dongle (profile cycling, vibration via M + D-pad, PS4-mode lock and unlock). **Visual shortcut hints** built (glyphs, hold/×2 badges, light-colour dots, group icons, MiniPad diagram lighting the buttons on hover); combos tested in captures 126–134 marked confirmed; "from the manual" badges removed at Owen's request (manual combos are trusted; status kept in the data file only). Owen: "really really good".
 - 2026-12-19 evening: Owen updated the **dongle to firmware 1.2.1** via GameSir Connect (seamless; he redirected the updater device in time). Capture 139: all records identical, version reads "0121". README tested list updated.

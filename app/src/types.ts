@@ -16,6 +16,7 @@ export interface Motion extends Shaping { activate: string; activate_button: str
 export interface Profile {
   report_rate: string;
   vibration: { left: number; right: number };
+  swap_abxy: boolean;
   left_stick: Stick; right_stick: Stick;
   lt: Trigger; rt: Trigger;
   buttons: Record<string, Button>;

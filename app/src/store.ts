@@ -23,7 +23,25 @@ export const status = reactive({
   wrongMode: null as WrongMode | null,
   /** The settings on screen are the last ones read (kept while locked). */
   lastRead: false,
+  /** Names for profiles 1–4, kept on the PC ("" = no name). */
+  profileNames: ["", "", "", ""] as string[],
 });
+
+/** "Profile 2: Racing", or "Profile 2". */
+export const profileLabel = (n: number) => (status.profileNames[n - 1] ? `Profile ${n}: ${status.profileNames[n - 1]}` : `Profile ${n}`);
+
+export async function loadProfileNames() {
+  try { status.profileNames = await invoke<string[]>("profile_names_get"); } catch { /* demo / browser */ }
+}
+
+export async function renameProfile(n: number, name: string) {
+  const names = [...status.profileNames];
+  names[n - 1] = name.trim().slice(0, 24);
+  try {
+    await invoke("profile_names_set", { names });
+    status.profileNames = names;
+  } catch (err) { toast(`Couldn't save the name: ${err}`, "err"); }
+}
 export interface WrongMode { mode: "ps4" | "switch"; via: "cable" | "dongle"; sure: boolean }
 
 // User settings kept in the browser storage of the app window.
@@ -84,6 +102,7 @@ function fill<T extends object>(target: T, data: unknown) {
 
 async function loadRec(rec: string, target: object) {
   const v = await invoke<object>("load", { rec });
+  clearHistory(); // what's on screen now came from the pad
   sent[rec] = JSON.stringify(v);
   fill(target, v);
 }
@@ -120,6 +139,7 @@ export async function connect() {
  * switched to PS4 / Switch mode and will come back). */
 function lost(keep = false) {
   status.connected = false;
+  clearHistory();
   status.info = null;
   for (const k of Object.keys(timers)) { clearTimeout(timers[k]); delete pending[k]; }
   status.lastRead = keep;
@@ -165,7 +185,7 @@ export async function watchPad() {
         status.activeProfile = p;
         status.layer = "normal";
         await reloadProfileFresh();
-        msgs.push(`Profile ${p}`);
+        msgs.push(profileLabel(p));
       } else if (records.includes(profileRec())) {
         await reloadProfileFresh();
         msgs.push("Settings");
@@ -173,6 +193,7 @@ export async function watchPad() {
       if (records.includes("lights")) {
         clearTimeout(timers.lights); delete pending.lights;
         await loadRec("lights", lights);
+        clearHistory();
         msgs.push("Lights");
       }
       if (msgs.length) toast(`${msgs.join(" and ")} changed on the controller`, "info", 2500);
@@ -183,6 +204,7 @@ export async function watchPad() {
 /** Re-read the shown profile, dropping any edit not sent yet (the pad wins). */
 async function reloadProfileFresh() {
   const rec = profileRec();
+  clearHistory();
   clearTimeout(timers[rec]); delete pending[rec];
   await reloadProfile();
 }
@@ -212,6 +234,7 @@ export async function switchProfile(n: number) {
 export async function setLayer(l: "normal" | "shift") {
   if (status.layer === l) return;
   await flush();
+  clearHistory();
   status.layer = l;
   if (status.connected) await reloadProfile().catch((e) => toast(String(e), "err"));
 }
@@ -232,10 +255,12 @@ async function send(rec: string, target: object) {
   delete pending[rec];
   const json = JSON.stringify(target);
   if (sent[rec] === json) return;
+  const before = sent[rec];
   status.saving = true;
   try {
     await invoke("apply", { rec, settingsJson: JSON.parse(json), allowGuessed: prefs.allowUnconfirmed });
     sent[rec] = json;
+    remember(rec, before, json);
   } catch (e) {
     toast(String(e), "err", 7000);
     await loadRec(rec, target).catch(() => lost());
@@ -243,6 +268,60 @@ async function send(rec: string, target: object) {
     status.saving = false;
   }
 }
+
+// ------------------------------------------------------------ undo / redo
+// Every change sent to the pad, newest last. Undo writes the old values back
+// through the normal live-write path. Cleared when the shown profile changes
+// or the pad changes something itself (the pad wins).
+interface Step { rec: string; before: string; after: string; at: number }
+export const history = reactive({ undo: [] as Step[], redo: [] as Step[] });
+let replaying = false;
+
+function remember(rec: string, before: string | undefined, after: string) {
+  if (before === undefined) return;
+  if (replaying) { replaying = false; return; }
+  const last = history.undo[history.undo.length - 1];
+  // A slider drag or quick typing in one record is one step.
+  if (last && last.rec === rec && Date.now() - last.at < 1500) { last.after = after; last.at = Date.now(); }
+  else history.undo.push({ rec, before, after, at: Date.now() });
+  if (history.undo.length > 30) history.undo.shift();
+  history.redo = [];
+}
+
+export function clearHistory() { history.undo = []; history.redo = []; }
+
+/** First setting that differs, in words: "left stick › deadzone › initial". */
+function whatChanged(a: string, b: string): string {
+  const walk = (x: unknown, y: unknown, path: string[]): string[] | null => {
+    if (JSON.stringify(x) === JSON.stringify(y)) return null;
+    if (x && y && typeof x === "object" && typeof y === "object") {
+      for (const k of Object.keys(x as object)) {
+        const r = walk((x as Record<string, unknown>)[k], (y as Record<string, unknown>)[k], [...path, k]);
+        if (r) return r;
+      }
+    }
+    return path;
+  };
+  const p = walk(JSON.parse(a), JSON.parse(b), []) ?? [];
+  return p.filter((k) => !/^\d+$/.test(k)).slice(-3).map((k) => k.replace(/_/g, " ")).join(" › ") || "settings";
+}
+
+async function replay(from: Step[], to: Step[], key: "before" | "after", verb: string) {
+  if (!status.connected || status.busy) return;
+  const step = from.pop();
+  if (!step) return;
+  const target = step.rec === "lights" ? lights : step.rec === profileRec() ? profile : null;
+  if (!target) return; // belongs to a profile not shown (shouldn't happen: cleared on switch)
+  to.push(step);
+  clearTimeout(timers[step.rec]); delete pending[step.rec];
+  replaying = true;
+  fill(target, JSON.parse(step[key]));
+  await send(step.rec, target);
+  replaying = false;
+  toast(`${verb}: ${whatChanged(step.before, step.after)}`, "info", 2500);
+}
+export const undo = () => replay(history.undo, history.redo, "before", "Undone");
+export const redo = () => replay(history.redo, history.undo, "after", "Redone");
 
 /** Send anything still waiting (before switching profile/layer). */
 export async function flush() {
@@ -256,7 +335,7 @@ watch(lights, () => schedule("lights", lights), { deep: true });
 
 // Same list as tuxsir-core settings.rs: settings confirmed by capture or write.
 const CONFIRMED = [
-  "report_rate", "vibration.left", "vibration.right", "left_stick.**", "right_stick.**",
+  "report_rate", "vibration.left", "vibration.right", "swap_abxy", "left_stick.**", "right_stick.**",
   "lt.**", "rt.**",
   "buttons.*.turbo", "buttons.*.turbo_hz", "buttons.*.map", "buttons.*.continuous",
   "macros.l4.**", "macros.r4.**", "motion.**",

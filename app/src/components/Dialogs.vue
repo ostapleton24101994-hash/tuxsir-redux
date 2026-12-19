@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import shortcuts from "../../../data/shortcuts.json";
-import { status, prefs, toast, connect, reloadProfile, flush } from "../store";
+import { status, prefs, toast, connect, reloadProfile, flush, profileLabel } from "../store";
 import Toggle from "./Toggle.vue";
 import Seg from "./Seg.vue";
 import KeyGlyph from "./KeyGlyph.vue";
@@ -123,7 +123,7 @@ async function librarySave() {
 
 async function libraryLoad(f: FileEntry) {
   const into = f.kind === "lights" ? "lights" : profileRec.value;
-  const where = f.kind === "lights" ? "the lights" : status.layer === "shift" ? "the shift layer" : `profile ${status.activeProfile}`;
+  const where = f.kind === "lights" ? "the lights" : status.layer === "shift" ? "the shift layer" : profileLabel(status.activeProfile);
   if (!confirm(`Load "${f.name}" into ${where}? This replaces its current settings on the controller.`)) return;
   working.value = true;
   try {
