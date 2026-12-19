@@ -15,19 +15,24 @@ const CONFIRMED: &[&str] = &[
     "report_rate",
     "vibration.left",
     "left_stick.**",
-    "right_stick.deadzone.initial",
+    // "confirmed by mirror": block position proven by a capture, field proven on its twin
+    "right_stick.**",
     "lt.deadzone.initial",
     "lt.hair_trigger.mode",
     "lt.hair_trigger.initial",
+    "rt.deadzone.initial",
+    "rt.hair_trigger.mode",
+    "rt.hair_trigger.initial",
     "buttons.*.turbo",
     "buttons.*.turbo_hz",
     "buttons.*.map",
     "buttons.*.continuous",
     "macros.l4.**",
+    "macros.r4.**",
     "motion.*.activate",
-    "motion.aim.activate_button",
-    "motion.aim.x_axis",
-    "motion.aim.output",
+    "motion.*.activate_button",
+    "motion.*.x_axis",
+    "motion.*.output",
     // lights
     "active_slot",
     "audio_reactive",
@@ -168,7 +173,8 @@ mod tests {
         assert!(is_confirmed("buttons.a.map"));
         assert!(!is_confirmed("right_stick.deadzone.max"));
         assert!(is_confirmed("motion.tilt.activate"));
-        assert!(!is_confirmed("motion.tilt.output"));
+        assert!(is_confirmed("motion.tilt.output"));
+        assert!(!is_confirmed("motion.tilt.invert_x"));
         assert!(is_confirmed("slots.2.keyframes.1.led3"));
         assert!(is_confirmed("slots.2.keyframes.5.led3"));
         assert!(!is_confirmed("slots.2.unknown"));

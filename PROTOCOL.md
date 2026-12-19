@@ -1,6 +1,6 @@
 # Cyclone 2 protocol
 
-Status key: `guessed` / `confirmed by capture` / `confirmed by write`.
+Status key: `guessed` / `confirmed by mirror` (a twin block whose position was proven by a capture, e.g. the right stick, and whose field was confirmed on the other twin) / `confirmed by capture` / `confirmed by write`.
 Source notes: this file contains only what we observed ourselves. Other projects are referenced as hints, never as proof.
 
 ## Devices seen
@@ -152,7 +152,7 @@ Base offset 550 (0x0226). From the baseline read (capture 000, profile 2) and th
 
 Advanced Settings screen (screenshot 09): Output (target icon) · X/Y sensitivity scale · Invert X · Invert Y · Deadzone (initial/max). **That Deadzone is the same setting as the main one (offset 553/554), shown again: captures 026–027.**
 
-**Right stick:** the same 32-byte layout at base offset **582** (= 550 + 32). Checked with the deadzone initial at 585 (captures 036–037). The other right stick fields are `confirmed by capture` for the left stick and assumed the same for the right (`guessed`, high confidence).
+**Right stick:** the same 32-byte layout at base offset **582** (= 550 + 32). Checked with the deadzone initial at 585 (captures 036–037). The other right stick fields are `confirmed by capture` for the left stick, so they are **`confirmed by mirror`** for the right.
 
 Curve points seen:
 
@@ -218,7 +218,7 @@ Clicking a preset makes the app write the whole slot body (header + colours) in 
 
 ## Profile record: motion (gyro)
 
-Two 33-byte blocks: **Aim at 614**, **Tilt at 647**. Each one = 3 motion bytes + the same 30-byte layout as a stick block *without* the stick's first two bytes (i.e. stick offsets 552–581 → motion offsets +3…+32).
+Two 33-byte blocks: **Aim at 614**, **Tilt at 647**. Tilt's position is proven (activate byte, and the curve tidy in capture 094), so Tilt fields confirmed on Aim are **`confirmed by mirror`** (activate button, X axis, output). Each one = 3 motion bytes + the same 30-byte layout as a stick block *without* the stick's first two bytes (i.e. stick offsets 552–581 → motion offsets +3…+32).
 
 | Aim offset | Tilt | Baseline | Meaning | Status |
 |---|---|---|---|---|
@@ -237,7 +237,7 @@ The app tidies curve points just from viewing a tab (Tilt, capture 094; also RT 
 
 ## Profile record: triggers
 
-LT block at offset **494**, RT block at **522** (28 bytes each). Baseline (capture 000, profile 2), LT: `00 00 01 05 5F 00 64 00 00 00 00 00 00 0A 5A 01 00 64 00 00 39 40 80 80 C6 BF FF FF`
+LT block at offset **494**, RT block at **522** (28 bytes each). RT's position is proven by capture 038 (the app tidied RT's curve points at 542–547, the mirror of LT's 514–519), so RT fields confirmed on LT are **`confirmed by mirror`** (deadzone initial, hair trigger mode and initial). Baseline (capture 000, profile 2), LT: `00 00 01 05 5F 00 64 00 00 00 00 00 00 0A 5A 01 00 64 00 00 39 40 80 80 C6 BF FF FF`
 
 | LT offset | Baseline | Meaning | Status |
 |---|---|---|---|
@@ -257,7 +257,7 @@ The app writes the deadzone together with recomputed curve points, exactly as fo
 
 ## Macros (L4 and R4 only)
 
-L4's macro area follows its 7-byte slot: offsets **183–334** (152 bytes). R4's follows at 342. Macros are written **only when Confirm is pressed** in the app's Macro tab (screenshots 16–18). Saving a macro **turns the button's normal remap off** (178–179 = 00 00, capture 077).
+L4's macro area follows its 7-byte slot: offsets **183–334** (152 bytes). R4's follows at 342 (R4's slot at 335 is confirmed by capture 062, so the R4 macro is **`confirmed by mirror`**). Macros are written **only when Confirm is pressed** in the app's Macro tab (screenshots 16–18). Saving a macro **turns the button's normal remap off** (178–179 = 00 00, capture 077).
 
 | L4 offset | Meaning | Status |
 |---|---|---|
