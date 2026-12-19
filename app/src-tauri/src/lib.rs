@@ -275,6 +275,52 @@ fn input_state(state: State<AppState>) -> Option<protocol::Input> {
     }
 }
 
+const UDEV_RULE: &str = include_str!("../../../packaging/linux/70-tuxsir-redux.rules");
+const UDEV_RULE_PATH: &str = "/etc/udev/rules.d/70-tuxsir-redux.rules";
+
+/// The controller is plugged in but the app may not open it (no udev rule:
+/// typically the AppImage, which can't install one).
+#[tauri::command]
+fn needs_access() -> bool {
+    let Some((path, _)) = device::find() else { return false };
+    // TUXSIR_TEST_SETUP=1: pretend access is missing (to test the setup button).
+    if std::env::var_os("TUXSIR_TEST_SETUP").is_some() && !std::env::temp_dir().join("tuxsir-setup-done").exists() {
+        return true;
+    }
+    matches!(fs::OpenOptions::new().read(true).write(true).open(path), Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied)
+}
+
+/// Install the same udev rule the .deb/.rpm ship, via pkexec (the desktop's
+/// password prompt), and apply it straight away.
+#[tauri::command]
+async fn setup_access() -> Res<()> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let tmp = std::env::temp_dir().join(format!("tuxsir-redux-{}.rules", std::process::id()));
+        fs::write(&tmp, UDEV_RULE).map_err(err)?;
+        let out = std::process::Command::new("pkexec")
+            .args(["/bin/sh", "-c", "install -m 0644 \"$1\" \"$2\" && udevadm control --reload-rules && udevadm trigger --subsystem-match=hidraw", "sh"])
+            .arg(&tmp)
+            .arg(UDEV_RULE_PATH)
+            .output();
+        let _ = fs::remove_file(&tmp);
+        let out = out.map_err(|e| format!("couldn't run pkexec: {e}"))?;
+        match out.status.code() {
+            Some(0) => {
+                if std::env::var_os("TUXSIR_TEST_SETUP").is_some() {
+                    let _ = fs::write(std::env::temp_dir().join("tuxsir-setup-done"), "");
+                }
+                // udev applies the new permissions a moment after the trigger.
+                std::thread::sleep(std::time::Duration::from_millis(1500));
+                Ok(())
+            }
+            Some(126) | Some(127) => Err("cancelled (no password given)".into()),
+            _ => Err(format!("setup failed: {}", String::from_utf8_lossy(&out.stderr).trim())),
+        }
+    })
+    .await
+    .map_err(err)?
+}
+
 #[tauri::command]
 fn battery_state(state: State<AppState>) -> Battery {
     state.battery.lock().map(|b| b.now.clone()).unwrap_or_default()
@@ -667,7 +713,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             present, connect, disconnect, load, apply, input_state, switch_profile, backup, list_backups, list_library,
-            restore, battery_state, library_save, library_load, open_folder, autostart_get, autostart_set, show_window
+            restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, show_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running TuxSir Redux");

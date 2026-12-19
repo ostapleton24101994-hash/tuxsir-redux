@@ -23,10 +23,7 @@ Nothing here has a date attached. Milestones are rough groupings, and the order 
 
 - [ ] Screenshots in the README
 - [ ] In-app **"Set up controller access"** button for AppImage users (installs the udev rule via `pkexec`)
-- [ ] AUR package
 - [x] Issue template asking for firmware version and connection mode
-- [ ] Offer PROTOCOL.md to padctl and InputPlumber
-- [ ] Flathub (maybe)
 - [x] **Latest firmware (3.5.6):** back up, update the maintainer's pad through GameSir Connect, re-check the protocol with a fresh capture, and add the new version to the tested list
 
 ## Unknowns to identify
@@ -85,6 +82,7 @@ Builds on v0.4. The pad's own mode switch (Menu + Share) works, but the settings
 ## Later
 
 - [ ] **Bluetooth** support
+- [ ] **AUR package** (`tuxsir-redux-bin`, from the .deb) and **Flathub** (maybe)
 - [ ] **Lights that react:** follow the KDE accent colour, or change colour with battery level. This depends first on checking whether lights can be changed without a permanent save, to avoid wearing out the controller's flash memory
 - [ ] **Other GameSir controllers:** contributions welcome from owners (see Contributing in the README). The maintainer only has a Cyclone 2
 

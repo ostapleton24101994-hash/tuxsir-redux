@@ -3,7 +3,7 @@
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import Controller from "./components/Controller.vue";
-import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery } from "./store";
+import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery, setupAccess } from "./store";
 import BatteryIcon from "./components/BatteryIcon.vue";
 import Dialogs, { type Dialog } from "./components/Dialogs.vue";
 import type { SectionId, Zone } from "./types";
@@ -60,6 +60,7 @@ onMounted(async () => {
 });
 onUnmounted(() => { cancelAnimationFrame(raf); unlisten?.(); });
 const connLabel = computed(() => {
+  if (status.needsAccess) return "Controller found · access needed";
   if (!status.connected) return status.busy ? "Connecting…" : "No controller";
   const c = status.info?.connection ?? "";
   return c.startsWith("2.4") ? "2.4 GHz dongle" : "Wired USB";
@@ -114,7 +115,8 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
         <span class="rr">Report rate <Seg v-model="profile.report_rate" :options="rates" small /></span>
         <span v-if="status.info" class="fw">Firmware {{ status.info.firmware }}<template v-if="status.info.dongle_firmware"> · dongle {{ status.info.dongle_firmware }}</template></span>
         <span class="spacer"></span>
-        <span v-if="!status.connected" class="sample">No controller · showing sample data, changes aren't sent</span>
+        <span v-if="status.needsAccess" class="access">Controller found, but TuxSir Redux isn't allowed to open it yet. <button @click="setupAccess">Set up controller access</button><small>Installs a small rule (the same one the .deb and .rpm include) so your user can open the controller. Asks for your password once.</small></span>
+        <span v-else-if="!status.connected" class="sample">No controller · showing sample data, changes aren't sent</span>
         <span v-else class="sample live">{{ status.saving ? "Saving…" : "Live · changes are saved to the controller" }}</span>
         <button @click="dialog = 'hints'">Shortcut hints</button><button :disabled="!status.connected" @click="dialog = 'backup'">Backup</button><button @click="dialog = 'restore'">Restore</button><button @click="dialog = 'library'">Config library</button><button @click="dialog = 'settings'">Settings</button>
       </footer>
@@ -156,6 +158,8 @@ header, footer { display: flex; align-items: center; gap: 12px; padding: 10px 20
 .dot.busy { background: #e9b949; box-shadow: 0 0 6px #e9b949; }
 .gear { background: none; border: 0; font-size: 17px; padding: 0 4px; color: #aeb2ba; }
 .sample.live { color: #6fcf8e; }
+.access { font-size: 13px; color: #e9b949; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.access small { color: #8b8f98; flex-basis: 100%; }
 .toasts { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 30; pointer-events: none; }
 .toast { background: #24262c; border: 1px solid #3a3d44; border-left: 4px solid #8b8f98; border-radius: 8px; padding: 9px 14px; font-size: 13px; max-width: 70vw; box-shadow: 0 6px 20px #0008; }
 .toast.ok { border-left-color: #3ecf6e; }

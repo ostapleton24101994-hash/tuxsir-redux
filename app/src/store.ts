@@ -17,6 +17,8 @@ export interface Info {
 export const status = reactive({
   connected: false, busy: false, info: null as Info | null,
   activeProfile: 2, layer: "normal" as "normal" | "shift", saving: false,
+  /** Plugged in, but no permission to open it (AppImage without the udev rule). */
+  needsAccess: false,
 });
 
 // User settings kept in the browser storage of the app window.
@@ -89,6 +91,7 @@ export async function connect() {
   if (status.busy) return;
   status.busy = true;
   try {
+    if (await invoke<boolean>("needs_access").catch(() => false)) throw new Error("no permission");
     const info = await invoke<Info>("connect");
     status.info = info;
     status.activeProfile = info.active_profile;
@@ -100,7 +103,8 @@ export async function connect() {
     if (!info.tested) toast(`Firmware ${info.firmware} hasn't been tested with TuxSir Redux. Changes may not behave as expected.`, "err", 10000);
   } catch (e) {
     status.connected = false;
-    toast(`Couldn't connect: ${e}`, "err");
+    if (await invoke<boolean>("needs_access").catch(() => false)) status.needsAccess = true;
+    else toast(`Couldn't connect: ${e}`, "err");
   } finally {
     status.busy = false;
   }
@@ -117,7 +121,8 @@ function lost() {
 export function startPolling() {
   const tick = async () => {
     const here = await invoke<boolean>("present").catch(() => false);
-    if (here && !status.connected) await connect();
+    if (!here) status.needsAccess = false;
+    if (here && !status.connected && !status.needsAccess) await connect();
     else if (!here && status.connected) {
       await invoke("disconnect");
       lost();
@@ -126,6 +131,18 @@ export function startPolling() {
   };
   tick();
   setInterval(tick, 3000);
+}
+
+/** Install the controller-access rule (asks for the password), then connect. */
+export async function setupAccess() {
+  try {
+    await invoke("setup_access");
+    status.needsAccess = false;
+    toast("Controller access set up", "ok");
+    await connect();
+  } catch (e) {
+    toast(`Controller access: ${e}`, "err", 8000);
+  }
 }
 
 export async function switchProfile(n: number) {
