@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["crates/tuxsir-core", "crates/tuxsir-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+repository = "https://github.com/ostapleton24101994-hash/tuxsir-redux"

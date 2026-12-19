@@ -1,0 +1,19 @@
+[package]
+name = "tuxsir"
+description = "Command-line tool for GameSir Cyclone 2 controller settings on Linux (unofficial)"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "tuxsir"
+path = "src/main.rs"
+
+[dependencies]
+tuxsir-core = { path = "../tuxsir-core" }
+clap = { version = "4", features = ["derive"] }
+clap_mangen = "0.2"
+anyhow = "1"
+toml = "0.8"
+dirs = "6"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }

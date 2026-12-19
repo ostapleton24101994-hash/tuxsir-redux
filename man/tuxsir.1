@@ -1,0 +1,180 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH tuxsir 1  "tuxsir 0.1.0" 
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH NAME
+tuxsir \- Command\-line tool for GameSir Cyclone 2 controller settings on Linux (unofficial)
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH SYNOPSIS
+\fBtuxsir\fR [\fB\-\-dry\-run\fR] [\fB\-y\fR|\fB\-\-yes\fR] [\fB\-v\fR|\fB\-\-verbose\fR] [\fB\-\-allow\-guessed\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fB\-V\fR|\fB\-\-version\fR] <\fIsubcommands\fR>
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH DESCRIPTION
+Read and change the settings stored on a GameSir Cyclone 2 controller.
+.PP
+Unofficial: not affiliated with or endorsed by GameSir. Works with the controller plugged in by cable, in XInput mode (green light).
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH OPTIONS
+.TP
+\fB\-\-dry\-run\fR
+Show what would change and the exact packets, but send no writes. (Reads still happen: they\*(Aqre needed to know what would change.)
+.TP
+\fB\-y\fR, \fB\-\-yes\fR
+Don\*(Aqt ask for confirmation before writing
+.TP
+\fB\-v\fR, \fB\-\-verbose\fR
+Print every packet sent to and received from the controller
+.TP
+\fB\-\-allow\-guessed\fR
+Also allow changing settings whose meaning is only guessed (see PROTOCOL.md)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print version
+.SH COMMANDS
+.TP
+.B tuxsir info 
+Show firmware version, active profile and how the controller is connected
+.TP
+.B tuxsir backup [FILE]
+Save the controller's entire config (all profiles, shift layer, lights) to a file
+.TP
+.B tuxsir restore FILE
+Put a backup back on the controller (only what differs is written)
+.TP
+.B tuxsir export TARGET [FILE]
+Save one profile, the shift layer or the lights as a readable TOML file
+.TP
+.B tuxsir import FILE [TARGET]
+Load a file made by `tuxsir export` (or edited by hand) onto the controller
+.TP
+.B tuxsir get [PATH]
+Show settings. With no PATH, shows everything in the profile.
+.br
+
+.br
+PATH is dotted, e.g. `left_stick.deadzone.initial`, `buttons.a.map`, `lights.slots.1.brightness`. Paths starting with `lights.` read the lights.
+.br
+Options: \-p PROFILE
+.TP
+.B tuxsir set PATH VALUE
+Change one setting.
+.br
+
+.br
+VALUE is a number, true/false, a name (`mouse`, `lb`), a colour (`#ff8800`) or a list (`'["lb","rb"]'`). Use `none` to clear a button map.
+.br
+Options: \-p PROFILE
+.TP
+.B tuxsir profile [NUMBER]
+Show the active profile, or switch to another one (1\-4)
+.TP
+.B tuxsir keys 
+List the button and key names usable in maps, macros and direction keys
+.SH SETTINGS
+Settings are named with dotted paths. Run
+.B tuxsir get
+to see every setting in a profile, or
+.B tuxsir get lights
+for the lights. Common ones:
+.TP
+.B report_rate
+250, 500 or 1000 (Hz).
+.TP
+.B vibration.left
+Grip vibration, % (the official app offers 0, 25, 50, 75, 100).
+.TP
+.BR left_stick.deadzone.initial ", " left_stick.deadzone.max
+Deadzone, % (0\-100). Same for
+.BR anti_deadzone ,
+and for
+.BR right_stick .
+.TP
+.B left_stick.curve.points
+Five [x, y] points on 0\-255 that the controller joins up into the response curve.
+.TP
+.B left_stick.output
+left_stick, right_stick, direction_keys or mouse.
+.TP
+.B lt.hair_trigger.mode
+off, adaptive or fixed. Same for
+.BR rt .
+.TP
+.B buttons.a.map
+Up to three targets for a button, e.g. ["lb"]. Empty means the button does its normal job. Buttons: up down left right lb rb l3 r3 a b x y home view menu share l4 r4.
+.TP
+.B macros.l4
+Macro on the L4 back button: enabled, long_press, repeat, and a list of actions (key, hold_ms, gap_ms).
+.TP
+.B motion.aim.activate
+Gyro: off, hold, toggle or always. Also
+.BR activate_button ,
+.B x_axis
+(roll, yaw, yaw_roll) and
+.BR output .
+.TP
+.B lights.active_slot
+Animation slot playing now, 1\-4.
+.TP
+.B lights.slots.1.brightness
+0\-100. Also
+.B speed
+(1\-20) and
+.B keyframes
+(1\-5, each with colours led1 (left), led2 (top), led3 (right), led4 (bottom), as #rrggbb).
+.PP
+Settings whose meaning is only guessed so far are marked
+.B [guessed]
+when you change them, and need
+.BR \-\-allow\-guessed .
+.SH SAFETY
+Before anything is written, tuxsir shows each setting that will change and the exact packets, and asks for confirmation (unless
+.BR \-\-yes ).
+Before the very first write it saves a full backup automatically. After writing it reads the settings back to check them.
+.PP
+tuxsir never sends firmware, bootloader or update commands.
+.SH FILES
+.TP
+.I ~/Documents/TuxSir/backups/
+Full backups (made by
+.B tuxsir backup
+and automatically before the first write).
+.TP
+.I ~/Documents/TuxSir/
+A good place for exported profiles: your config library.
+.SH EXAMPLES
+.TP
+.B tuxsir info
+Check the controller is found.
+.TP
+.B tuxsir backup
+Save everything.
+.TP
+.B tuxsir set left_stick.deadzone.initial 5
+Smaller left-stick deadzone on the active profile.
+.TP
+.B tuxsir set \-p 3 buttons.l4.map lb
+Make the L4 back button press LB in profile 3.
+.TP
+.B tuxsir set lights.slots.1.keyframes.1.led2 '#00aaff'
+Colour the top LED.
+.TP
+.B tuxsir export 2 ~/Documents/TuxSir/fps.toml
+Save profile 2 to a file;
+.B tuxsir import ~/Documents/TuxSir/fps.toml 4
+loads it into profile 4.
+.SH REQUIREMENTS
+The controller must be connected by cable in XInput mode (green light; Menu + Share cycles the modes). Access to its /dev/hidraw node needs a udev rule (padctl installs one), or root.
+.SH NOTES
+Unofficial: not affiliated with or endorsed by GameSir. The protocol was worked out by observing USB traffic only. Use at your own risk.
+.SH SEE ALSO
+Project page and protocol notes: https://github.com/ostapleton24101994-hash/tuxsir-redux
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.SH VERSION
+v0.1.0

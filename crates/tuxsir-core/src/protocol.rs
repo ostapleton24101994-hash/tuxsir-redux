@@ -1,0 +1,226 @@
+//! Packet building and record layout constants. See PROTOCOL.md.
+
+/// Report ID + 63 bytes.
+pub const REPORT_LEN: usize = 64;
+/// Largest data block per read or write message (what GameSir Connect uses).
+pub const CHUNK: usize = 0x3A;
+
+pub const PROFILE_LEN: usize = 680;
+pub const LIGHTS_LEN: usize = 635;
+
+pub const REPORT_OUT: u8 = 0x0F;
+pub const REPORT_ANSWER: u8 = 0x10;
+
+pub const CMD_WRITE: u8 = 0x03;
+pub const CMD_READ: u8 = 0x04;
+pub const CMD_SET_ACTIVE: u8 = 0x07;
+pub const CMD_FIRMWARE: u8 = 0x09;
+pub const CMD_ACTIVE_PROFILE: u8 = 0x0B;
+
+pub const ANS_READ: u8 = 0x05;
+pub const ANS_ACK: u8 = 0x06;
+pub const ANS_FIRMWARE: u8 = 0x0A;
+pub const ANS_ACTIVE_PROFILE: u8 = 0x0C;
+
+/// The firmware versions this tool has been tested against.
+pub const TESTED_FIRMWARE: &[&str] = &["3.2.6"];
+
+/// A config record on the pad.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Record {
+    /// Profiles 1-4.
+    Profile(u8),
+    /// Record 5: the shift layer (same layout as a profile).
+    Shift,
+    /// Record 0x20: lights.
+    Lights,
+}
+
+impl Record {
+    pub fn id(self) -> u8 {
+        match self {
+            Record::Profile(n) => n,
+            Record::Shift => 5,
+            Record::Lights => 0x20,
+        }
+    }
+
+    #[allow(clippy::len_without_is_empty)]
+    pub fn len(self) -> usize {
+        match self {
+            Record::Lights => LIGHTS_LEN,
+            _ => PROFILE_LEN,
+        }
+    }
+
+    /// Every record, in the order a full backup stores them.
+    pub fn all() -> [Record; 6] {
+        [
+            Record::Profile(1),
+            Record::Profile(2),
+            Record::Profile(3),
+            Record::Profile(4),
+            Record::Shift,
+            Record::Lights,
+        ]
+    }
+
+    /// Name used in backup files and on the command line.
+    pub fn name(self) -> String {
+        match self {
+            Record::Profile(n) => format!("profile{n}"),
+            Record::Shift => "shift".into(),
+            Record::Lights => "lights".into(),
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Record> {
+        let s = s.trim().to_ascii_lowercase();
+        let s = s.strip_prefix("profile").unwrap_or(&s);
+        match s {
+            "1" | "2" | "3" | "4" => Some(Record::Profile(s.parse().ok()?)),
+            "5" | "shift" => Some(Record::Shift),
+            "lights" => Some(Record::Lights),
+            _ => None,
+        }
+    }
+}
+
+fn pad(mut p: Vec<u8>) -> [u8; REPORT_LEN] {
+    assert!(p.len() <= REPORT_LEN, "packet too long");
+    p.resize(REPORT_LEN, 0);
+    p.try_into().unwrap()
+}
+
+pub fn read_packet(rec: Record, offset: usize, len: usize) -> [u8; REPORT_LEN] {
+    assert!(len <= CHUNK && offset <= 0xFFFF);
+    pad(vec![REPORT_OUT, CMD_READ, rec.id(), (offset >> 8) as u8, offset as u8, len as u8])
+}
+
+pub fn write_packet(rec: Record, offset: usize, data: &[u8]) -> [u8; REPORT_LEN] {
+    assert!(data.len() <= CHUNK && offset <= 0xFFFF);
+    let mut p = vec![REPORT_OUT, CMD_WRITE, rec.id(), (offset >> 8) as u8, offset as u8, data.len() as u8];
+    p.extend_from_slice(data);
+    pad(p)
+}
+
+pub fn set_active_packet(rec: Record) -> [u8; REPORT_LEN] {
+    pad(vec![REPORT_OUT, CMD_SET_ACTIVE, rec.id()])
+}
+
+pub fn simple_packet(cmd: u8) -> [u8; REPORT_LEN] {
+    pad(vec![REPORT_OUT, cmd, 0])
+}
+
+/// Firmware answer `10 0A '0' 00 '3' 00 '2' 00 '6' ...` -> "3.2.6".
+pub fn parse_firmware(ans: &[u8]) -> String {
+    let digits: Vec<char> = ans
+        .iter()
+        .skip(2)
+        .step_by(2)
+        .take_while(|b| b.is_ascii_digit())
+        .map(|b| *b as char)
+        .collect();
+    let s: String = digits.iter().collect();
+    let s = s.trim_start_matches('0');
+    s.chars().map(String::from).collect::<Vec<_>>().join(".")
+}
+
+/// A planned write: `data` goes to `offset` in `record`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Write {
+    pub record: Record,
+    pub offset: usize,
+    pub data: Vec<u8>,
+}
+
+impl Write {
+    pub fn packets(&self) -> Vec<[u8; REPORT_LEN]> {
+        self.data
+            .chunks(CHUNK)
+            .enumerate()
+            .map(|(i, c)| write_packet(self.record, self.offset + i * CHUNK, c))
+            .collect()
+    }
+}
+
+/// The byte ranges where `new` differs from `old`, merged when fewer than 4
+/// equal bytes separate them (saves packets).
+pub fn diff(record: Record, old: &[u8], new: &[u8]) -> Vec<Write> {
+    assert_eq!(old.len(), new.len());
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < new.len() {
+        if old[i] == new[i] {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        let mut end = i + 1;
+        let mut same = 0;
+        let mut j = end;
+        while j < new.len() && same < 4 {
+            if old[j] == new[j] {
+                same += 1;
+            } else {
+                same = 0;
+                end = j + 1;
+            }
+            j += 1;
+        }
+        out.push(Write { record, offset: start, data: new[start..end].to_vec() });
+        i = end;
+    }
+    out
+}
+
+/// Short hex form of a packet, trailing zeros trimmed (at least 6 bytes).
+pub fn show(p: &[u8]) -> String {
+    let used = p.iter().rposition(|b| *b != 0).map_or(1, |i| i + 1).max(6);
+    p[..used].iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn packets_match_captures() {
+        // capture 096: lights brightness write
+        let w = write_packet(Record::Lights, 4, &[0x33]);
+        assert_eq!(&w[..7], &[0x0f, 0x03, 0x20, 0x00, 0x04, 0x01, 0x33]);
+        assert_eq!(w.len(), 64);
+        // capture 000: first read of record 1
+        assert_eq!(&read_packet(Record::Profile(1), 0x3a, 0x3a)[..6], &[0x0f, 0x04, 0x01, 0x00, 0x3a, 0x3a]);
+        assert_eq!(&set_active_packet(Record::Profile(3))[..3], &[0x0f, 0x07, 0x03]);
+    }
+
+    #[test]
+    fn firmware_parses() {
+        let ans = [0x10, 0x0a, b'0', 0, b'3', 0, b'2', 0, b'6', 0, 0, 0];
+        assert_eq!(parse_firmware(&ans), "3.2.6");
+    }
+
+    #[test]
+    fn diff_merges_close_ranges_and_splits_far_ones() {
+        let old = vec![0u8; 100];
+        let mut new = old.clone();
+        new[10] = 1;
+        new[12] = 1; // 1 equal byte between: merged
+        new[50] = 1; // far away: separate
+        let w = diff(Record::Profile(2), &old, &new);
+        assert_eq!(w.len(), 2);
+        assert_eq!((w[0].offset, w[0].data.len()), (10, 3));
+        assert_eq!((w[1].offset, w[1].data.len()), (50, 1));
+        assert!(diff(Record::Profile(2), &old, &old).is_empty());
+    }
+
+    #[test]
+    fn long_writes_are_chunked() {
+        let w = Write { record: Record::Lights, offset: 1, data: vec![7; 79] };
+        let p = w.packets();
+        assert_eq!(p.len(), 2);
+        assert_eq!(&p[0][..6], &[0x0f, 0x03, 0x20, 0x00, 0x01, 0x3a]); // as in capture 099
+        assert_eq!(&p[1][..6], &[0x0f, 0x03, 0x20, 0x00, 0x3b, 0x15]);
+    }
+}

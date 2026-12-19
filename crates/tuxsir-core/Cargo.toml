@@ -1,0 +1,12 @@
+[package]
+name = "tuxsir-core"
+description = "Read and write GameSir Cyclone 2 controller settings on Linux (unofficial)"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+libc = "0.2"
+thiserror = "2"
