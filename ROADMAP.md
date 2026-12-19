@@ -20,7 +20,7 @@ Nothing here has a date attached. Milestones are rough groupings, and the order 
 - [x] Locked screen when the pad is in PS4 or Switch mode, with how to get back to XInput
 - [x] Unconfirmed settings locked by default
 - [x] .deb, .rpm and AppImage built automatically
-- [x] All 125 captures published, sanitised
+- [x] All 142 captures published, sanitised
 
 ## ✅ v0.2: Polish and reach (released as 0.2.0-alpha)
 

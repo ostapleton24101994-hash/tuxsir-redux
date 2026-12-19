@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Make a usbmon capture safe to publish.
 
-Usage: sanitize_capture.py RAW.pcapng OUT.pcapng --bus 3 --device 5 [--serial XXXX]
+Usage: sanitize_capture.py RAW.pcapng OUT.pcapng --bus 3 --device 5[,6,...] [--serial XXXX]
 
-1. Keeps only packets to and from one USB device (drops other devices on the
-   same bus, e.g. audio interfaces or keyboards).
+1. Keeps only packets to and from the controller (drops other devices on the
+   same bus, e.g. audio interfaces or keyboards). Give several device numbers
+   if the pad re-enumerated during the capture (replug, mode switch).
 2. Replaces the controller serial number (ASCII and UTF-16) with zeros of the
    same length.
 3. Strips the capture's header comments (OS version, capture program,
@@ -70,14 +71,14 @@ def main() -> None:
     ap.add_argument("raw")
     ap.add_argument("out")
     ap.add_argument("--bus", type=int, required=True)
-    ap.add_argument("--device", type=int, required=True)
+    ap.add_argument("--device", required=True, help="device number(s), comma-separated")
     ap.add_argument("--serial", default="")
     a = ap.parse_args()
 
     with open(a.raw, "rb") as f:
         filtered = subprocess.run(
             ["tshark", "-r", "-", "-F", "pcapng", "-w", "-",
-             "-Y", f"usb.bus_id=={a.bus} && usb.device_address=={a.device}"],
+             "-Y", f"usb.bus_id=={a.bus} && usb.device_address in {{{','.join(str(int(d)) for d in a.device.split(','))}}}"],
             stdin=f, capture_output=True, check=True).stdout
 
     data = strip_shb_options(filtered)

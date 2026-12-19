@@ -87,7 +87,7 @@ In short, the controller stores each profile as a block of about 680 bytes, and 
 
 ### The captures are public
 
-All 113 recordings are in [`captures/public/`](captures/public/), one per setting change, described in [`captures/INDEX.md`](captures/INDEX.md). They were cleaned with [`tools/sanitize_capture.py`](tools/sanitize_capture.py) before publishing:
+All 142 recordings are in [`captures/public/`](captures/public/), one per setting change, described in [`captures/INDEX.md`](captures/INDEX.md). They were cleaned with [`tools/sanitize_capture.py`](tools/sanitize_capture.py) before publishing:
 
 - only traffic to and from the controller is kept (other devices on the same USB bus are dropped)
 - the controller's serial number is replaced with zeros

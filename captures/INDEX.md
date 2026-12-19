@@ -2,7 +2,7 @@
 
 Captured on the Linux host with `dumpcap` (not `tshark`: Ubuntu's AppArmor profile for tshark blocks /dev/usbmon* and files under ~/Documents). Read them with `tshark -r - < file`.
 
-The raw files stay private. **Published copies** are in `public/` as `NNN_name.pcapng.xz`, cleaned by `tools/sanitize_capture.py`: only the controller's traffic (bus 3, device 5), serial number zeroed, host details removed from the headers.
+The raw files stay private. **Published copies** are in `public/` as `NNN_name.pcapng.xz`, cleaned by `tools/sanitize_capture.py`: only the controller's traffic (its bus and device numbers; several if it re-enumerated), serial number zeroed, host details removed from the headers.
 
 | File | Date | Bus | Controller address | What happened | Clean? |
 |---|---|---|---|---|---|
