@@ -27,6 +27,7 @@ Nothing here has a date attached. Milestones are rough groupings, and the order 
 - [x] Issue template asking for firmware version and connection mode
 - [ ] Offer PROTOCOL.md to padctl and InputPlumber
 - [ ] Flathub (maybe)
+- [ ] **Latest firmware:** back up, update the maintainer's pad through GameSir Connect, re-check the protocol with a fresh capture, and add the new version to the tested list
 
 ## v0.3: Desktop integration
 
@@ -49,7 +50,15 @@ The big one. [Design notes](FEATURE-auto-profiles.md).
 - [ ] **Games panel** to assign profiles, plus **"Assign current game"** in the tray menu
 - [ ] Only the bytes that differ are written, to keep switches fast and easy on the controller's memory
 
-## v0.5: Smarter tuning
+## v0.5: Virtual controller modes
+
+Builds on v0.4. The pad's own mode switch (Menu + Share) works, but the settings channel only exists in XInput mode: in Switch or PS4 mode the pad pretends to be a genuine Nintendo or Sony controller and can't be configured. Instead, the pad stays in XInput and Linux presents it to games as a different controller.
+
+- [ ] **Present the pad as an Xbox, PlayStation or Switch controller** (likely via InputPlumber), for the right button prompts, while TuxSir Redux keeps full control of settings
+- [ ] **Per-game controller type:** a game rule can say "slot 4, and appear as a PlayStation controller"
+- [ ] **Decode the motion data** in the pad's input stream (it's there in XInput mode, layout not worked out yet) and **pass gyro through** to games and emulators
+
+## v0.6: Smarter tuning
 
 - [ ] **Automatic deadzone:** leave the sticks alone for 5 seconds, measure their resting noise, and get the smallest deadzone that hides it
 - [ ] **Stick health check:** repeat the resting-noise test over time and warn if drift is creeping in
@@ -60,9 +69,8 @@ The big one. [Design notes](FEATURE-auto-profiles.md).
 ## Later
 
 - [ ] **Bluetooth** support
-- [ ] **Virtual controller modes:** the pad stays in XInput, and Linux presents it to games as an Xbox, PlayStation or Switch controller (likely via InputPlumber)
 - [ ] **Lights that react:** follow the KDE accent colour, or change colour with battery level. This depends first on checking whether lights can be changed without a permanent save, to avoid wearing out the controller's flash memory
-- [ ] **More controllers and firmware versions**, with help from owners (see Contributing in the README)
+- [ ] **Other GameSir controllers:** contributions welcome from owners (see Contributing in the README). The maintainer only has a Cyclone 2
 
 ## Never
 
