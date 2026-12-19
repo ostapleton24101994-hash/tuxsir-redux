@@ -12,10 +12,12 @@
 - Manual found and saved locally (docs/reference/, git-ignored). All combos in data/shortcuts.json; mode switch is View + Menu.
 
 ## Reminders (Owen's, not on the roadmap)
+- **Idea, undecided (2026-12-19):** the tray hover gets cut off by Plasma, so show only the most important shortcuts there (the full list stays in the app). Owen to decide what counts as important.
 - **Investigate later:** in PS4 mode, Steam always shows the pad's battery as low (5%) whatever the real level. Likely GameSir's DS4 imitation fills the DS4 battery field (USB input report byte 30, low nibble 0–10; bit 4 = cable) wrongly. Plan: switch to PS4 mode (View + Menu until blue), read the input report and /sys/class/power_supply/ps-controller-battery-* passively, compare with the real level from XInput. Not TuxSir's bug; worth reporting to GameSir; v0.5 virtual DS4 would show the real level.
 - Offer PROTOCOL.md upstream to padctl and InputPlumber when Owen is ready (posts under his name).
 
 ## Done
+- 2026-12-19 night: **v0.3.0-alpha** tagged: live-following, wrong-mode lock screen, profile pop-up, tray icon colour, visual shortcut hints.
 - 2026-12-19 night: **Live-following, wrong-mode lock screen, profile pop-up** built and tested by Owen on the dongle (profile cycling, vibration via M + D-pad, PS4-mode lock and unlock). **Visual shortcut hints** built (glyphs, hold/×2 badges, light-colour dots, group icons, MiniPad diagram lighting the buttons on hover); combos tested in captures 126–134 marked confirmed; "from the manual" badges removed at Owen's request (manual combos are trusted; status kept in the data file only). Owen: "really really good".
 - 2026-12-19 evening: Owen updated the **dongle to firmware 1.2.1** via GameSir Connect (seamless; he redirected the updater device in time). Capture 139: all records identical, version reads "0121". README tested list updated.
 - 2026-12-19: **v0.2.0-alpha**: battery (icon, tray, notifications), Set up controller access button (tested by Owen via TUXSIR_TEST_SETUP=1; duplicate /etc rule removed after), README screenshots (docs/screenshots), firmware 3.5.6 tested, install-command filename fix. AUR + Flathub moved to Later.

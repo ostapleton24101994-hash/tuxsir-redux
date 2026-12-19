@@ -45,7 +45,7 @@ Bits of the protocol seen in captures but not yet understood. Some may be featur
 - [x] **The dongle's second channel** (report 0x41): only exists while the dongle is idle and GameSir Connect doesn't use it with a pad connected; probably pairing or dongle updates. Not pursued
 - [ ] **Motion data** in the input stream (also listed under v0.5)
 
-## v0.3: Desktop integration
+## v0.3: Desktop integration (first part released as 0.3.0-alpha)
 
 Things GameSir Connect can't do:
 
