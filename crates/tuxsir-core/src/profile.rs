@@ -523,3 +523,19 @@ mod tests {
         assert!(p.encode(P2).is_err());
     }
 }
+
+#[cfg(test)]
+mod remap_roundtrip {
+    use super::*;
+    #[test]
+    fn a_to_b_round_trips() {
+        let base = include_bytes!("../tests/fixtures/profile2_capture000.bin");
+        let mut p = Profile::decode(base).unwrap();
+        p.buttons.get_mut("a").unwrap().map = vec!["b".into()];
+        let b = p.encode(base).unwrap();
+        eprintln!("bytes 120..127 = {:02x?}", &b[120..127]);
+        let p2 = Profile::decode(&b).unwrap();
+        assert_eq!(p2.buttons["a"].map, vec!["b".to_string()]);
+        assert_eq!(p2.encode(&b).unwrap(), b, "second encode must not change anything");
+    }
+}

@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import { profile, live } from "../store";
 import StickView from "../components/StickView.vue";
 import Field from "../components/Field.vue";
+import LiveHint from "../components/LiveHint.vue";
 import Seg from "../components/Seg.vue";
 import ShapingEditor from "../components/ShapingEditor.vue";
 const side = ref<"left_stick" | "right_stick">("left_stick");
@@ -14,6 +15,7 @@ const curveDot = computed<[number, number] | null>(() => raw.value && out.value 
 </script>
 <template>
   <Seg v-model="side" :options="[{ v: 'left_stick', label: 'Left stick' }, { v: 'right_stick', label: 'Right stick' }]" />
+  <LiveHint />
   <Field label="Live position"><StickView :raw="raw" :out="out" :dz="profile[side].deadzone" /></Field>
   <Field label="Trajectory" :path="side + '.trajectory'">
     <Seg v-model="profile[side].trajectory" :options="[{ v: 'circle', label: 'Circle' }, { v: 'raw', label: 'Raw' }]" small />

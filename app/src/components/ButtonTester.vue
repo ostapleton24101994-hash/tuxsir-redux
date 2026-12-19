@@ -3,12 +3,14 @@
 // (they differ when a button is remapped). Read-only.
 import { computed } from "vue";
 import { live, status } from "../store";
+import LiveHint from "./LiveHint.vue";
 import { BUTTON_LABELS } from "../types";
 const name = (n: string) => BUTTON_LABELS[n] ?? ({ lt: "LT", rt: "RT", l4: "L4", r4: "R4", m: "M" } as Record<string, string>)[n] ?? n.toUpperCase();
 const pressed = computed(() => live.value?.pressed ?? []);
 const sent = computed(() => live.value?.sent ?? []);
 </script>
 <template>
+  <LiveHint />
   <div class="bt">
     <template v-if="status.connected && live">
       <div><small>Pressing</small><span v-if="!pressed.length" class="none">nothing</span><kbd v-for="n in pressed" :key="n" class="p">{{ name(n) }}</kbd></div>

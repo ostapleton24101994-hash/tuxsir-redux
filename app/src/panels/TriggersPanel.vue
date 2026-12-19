@@ -2,6 +2,7 @@
 import { ref, computed } from "vue";
 import { profile, live } from "../store";
 import Field from "../components/Field.vue";
+import LiveHint from "../components/LiveHint.vue";
 import Seg from "../components/Seg.vue";
 import DualRange from "../components/DualRange.vue";
 import CurveEditor from "../components/CurveEditor.vue";
@@ -14,6 +15,7 @@ const modes = [{ v: "off", label: "Off" }, { v: "adaptive", label: "Adaptive" },
 <template>
   <Seg v-model="side" :options="[{ v: 'lt', label: 'LT' }, { v: 'rt', label: 'RT' }]" />
   <div :key="side" class="stack">
+    <LiveHint />
     <Field label="Live position" :value="raw === null ? 'no controller' : `pressed ${pc(raw)}% · sends ${pc(out)}%`">
       <div class="meter">
         <span class="dz" :style="{ left: 0, width: profile[side].deadzone.initial + '%' }"></span>

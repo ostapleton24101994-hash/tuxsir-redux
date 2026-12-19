@@ -382,7 +382,7 @@ In the app, picking a target closes the picker straight away, and clicking the t
 
 ## Input stream (report 0x12)
 
-Sent constantly at the report rate (250/500/1000 Hz) on the config node, wired and over the dongle. Reading it is passive: nothing is sent. Decoded 2026-12-19 by reading the dongle from Linux while Owen moved one control at a time. **confirmed by observation**
+Sent constantly at the report rate (250/500/1000 Hz) on the config node, wired and over the dongle (about 200/s seen over the dongle). **Only while something reads the gamepad interface (interface 0: xpad, padctl, Windows):** with padctl stopped and no driver bound, the stream stopped completely; restarting padctl brought it straight back (2026-12-19). Config commands work either way. Reading it is passive: nothing is sent. Decoded 2026-12-19 by reading the dongle from Linux while Owen moved one control at a time. **confirmed by observation**
 
 | Byte | Meaning |
 |---|---|

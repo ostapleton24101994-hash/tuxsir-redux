@@ -28,14 +28,21 @@ export const lightsView = reactive({ kf: 0, play: true });
 // Live input (sticks/triggers), polled only while a panel that shows it is open.
 export interface Input { left: [number, number]; right: [number, number]; lt: number; rt: number; raw_left: [number, number]; raw_right: [number, number]; raw_lt: number; raw_rt: number; pressed: string[]; sent: string[] }
 export const live = ref<Input | null>(null);
+/** Connected, but no input reports for a while (nothing reads the gamepad channel). */
+export const liveStale = ref(false);
 let liveTimer: ReturnType<typeof setInterval> | undefined;
+let liveAt = 0;
 watch(open, (o) => {
   clearInterval(liveTimer);
   live.value = null;
+  liveAt = Date.now();
+  liveStale.value = false;
   if (o === "sticks" || o === "triggers" || o === "buttons" || o === "paddles") {
     liveTimer = setInterval(async () => {
-      if (!status.connected) { live.value = null; return; }
-      live.value = (await invoke<Input | null>("input_state").catch(() => null)) ?? live.value;
+      if (!status.connected) { live.value = null; liveStale.value = false; return; }
+      const v = await invoke<Input | null>("input_state").catch(() => null);
+      if (v) { live.value = v; liveAt = Date.now(); }
+      liveStale.value = Date.now() - liveAt > 1500;
     }, 33);
   }
 });
