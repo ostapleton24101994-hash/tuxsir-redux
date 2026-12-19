@@ -35,7 +35,7 @@
       { "combo": "Home + B", "does": "Pair over Bluetooth to a PC or iPhone, as a PS4 pad (blue)", "status": "manual", "tray": false },
       { "combo": "Home + Y", "does": "Pair over Bluetooth to a Switch (red)", "status": "manual", "tray": false },
       { "combo": "Home + A", "does": "Pair over Bluetooth to Android (yellow)", "status": "manual", "tray": false },
-      { "combo": "Home + Share 2 s", "does": "Re-enter pairing mode", "status": "manual", "tray": false }
+      { "combo": "Home + Share 2 s", "does": "Re-enter pairing mode (use this when Home flashes slowly and won't pair; then press the dongle's pair button)", "status": "confirmed", "tray": false }
     ]},
     { "name": "Power and troubleshooting", "items": [
       { "combo": "Hold Home 5 s", "does": "Turn the controller off", "status": "manual", "tray": false },

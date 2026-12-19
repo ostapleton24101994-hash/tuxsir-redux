@@ -69,6 +69,8 @@ c0 05 01 09 02 a1 01 85 09 09 01 a1 00 05 09 19 01 29 05 15 00 25 01 95 05 75 01
 
 **Capture 138 (2026-12-19):** with the pad connected through the dongle (3537:100B), GameSir Connect never used report 0x41 (the channel only exists in the idle dongle's 0575 descriptor). It showed the dongle's firmware version, which comes in the normal `0F 09` answer: `10 0A` + UTF-16 "0356" (pad) "0116" (dongle). Most likely 0x41 is for pairing or dongle firmware updates while idle. **Not pursued** (firmware rule).
 
+**Capture 140 (2026-12-19, dongle 1.2.1):** idle dongle (3537:0575) redirected to the VM with GameSir Connect open: the app sent it nothing and showed nothing. Pressing the dongle's pair button made it re-enumerate (still 0575, fell out of the VM); pairing (Home + Share on the pad) completed by radio with no USB traffic. Report 0x41 silent throughout. Conclusion: pairing is internal to the dongle; 0x41 is for GameSir's own tools (likely the dongle updater). Closed.
+
 ## Wireless: 2.4 GHz dongle (capture 112, 2026-12-19)
 
 - With the pad connected to the dongle in **XInput mode** (green light), the dongle shows up as **3537:100B** ("Xbox 360 Controller for Windows", bcdDevice 1.16). Interface 0 is vendor class (XInput), interface 1 is HID. Idle it's 3537:0575; with the pad in PS4 mode it's 054C:09CC.
@@ -471,4 +473,4 @@ Reads: **confirmed by capture** on 3.5.6. Writes: **confirmed by write** on 3.5.
 - `0F 0D 01 01` (sent on page changes, no reply).
 - The motion data in input stream bytes 10–24.
 - Wireless came up in PS4 mode while wired came up in XInput. Does the pad keep a separate mode per connection type?
-- What is the dongle's 0x41 channel for? Not used while a pad is connected (capture 138); probably pairing / dongle updates. Not pursued.
+- Dongle 0x41 channel: silent while idle, during pairing and with a pad connected (captures 138, 140). Not used by GameSir Connect; closed.
