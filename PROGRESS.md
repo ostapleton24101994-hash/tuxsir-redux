@@ -21,6 +21,7 @@
 - 2026-12-18: Install padctl (v0.1.33 .deb). Install it *after* the Phase 0 baseline readings. Not yet installed.
 
 ## Open issues
+- Bluetooth recon blocked: this PC has no Bluetooth adapter (2026-12-19). Needs a USB Bluetooth adapter. Plan: pair (Home + A = Android per manual; Home + X / Y other modes), check the BT HID descriptor for usage page 0xFFF0, listen first.
 - Lights currently differ from the original (capture 000): brightness 50 (was 0), slot I overwritten with Flow at speed 5 (original slot I body is in capture 000), active slot II (was I); slot II keyframe 1 LEDs set to white/pale, keyframes 5 → 4; pick up to wake off (was on); sleep timer 20 (was 10); audio reactive on (was off). Profile 2 and lights were then reset to app defaults (capture 111); profile 3 filled with app defaults (109). Restore from backups/ in Phase 5.
 - Profile 2 motion: Aim activate button is FF (none) instead of baseline 00; Tilt curve points were tidied by the app on view (094). No functional change.
 - Profile 2 R4 slot (337–338) is now 00 00 (not remapped); baseline was 01 12 (remapped to itself). Same behaviour. Restore exactly later if wanted.
