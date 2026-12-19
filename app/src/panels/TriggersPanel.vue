@@ -17,14 +17,18 @@ const modes = [{ v: "off", label: "Off" }, { v: "adaptive", label: "Adaptive" },
   <div :key="side" class="stack">
     <LiveHint />
     <Field label="Live position" :value="raw === null ? 'no controller' : `pressed ${pc(raw)}% · sends ${pc(out)}%`">
-      <div class="meter">
-        <span class="dz" :style="{ left: 0, width: profile[side].deadzone.initial + '%' }"></span>
-        <span class="dz" :style="{ left: profile[side].deadzone.max + '%', right: 0 }"></span>
-        <span v-if="profile[side].hair_trigger.mode !== 'off'" class="ht" :style="{ left: profile[side].hair_trigger.initial + '%', width: (profile[side].hair_trigger.max - profile[side].hair_trigger.initial) + '%' }"></span>
-        <i class="raw" :style="{ width: pc(raw) + '%' }"></i>
-        <b class="out" :style="{ left: pc(out) + '%' }"></b>
+      <div class="bars">
+        <small>Pressed</small>
+        <div class="meter">
+          <span class="dz" :style="{ left: 0, width: profile[side].deadzone.initial + '%' }"></span>
+          <span class="dz" :style="{ left: profile[side].deadzone.max + '%', right: 0 }"></span>
+          <span v-if="profile[side].hair_trigger.mode !== 'off'" class="ht" :style="{ left: profile[side].hair_trigger.initial + '%', width: (profile[side].hair_trigger.max - profile[side].hair_trigger.initial) + '%' }"></span>
+          <i class="raw" :style="{ width: pc(raw) + '%' }"></i>
+        </div>
+        <small>Sent to games</small>
+        <div class="meter"><i class="out" :style="{ width: pc(out) + '%' }"></i></div>
       </div>
-      <div class="legend"><span><i class="raw"></i>Pressed</span><span><i class="out"></i>Sent to games</span><span><i class="dz"></i>Deadzone</span><span v-if="profile[side].hair_trigger.mode !== 'off'"><i class="ht"></i>Hair trigger range</span></div>
+      <div class="legend"><span><i class="dz"></i>Deadzone</span><span v-if="profile[side].hair_trigger.mode !== 'off'"><i class="ht"></i>Hair trigger range</span></div>
     </Field>
     <Field label="Deadzone" :path="side + '.deadzone.initial'" :value="`${profile[side].deadzone.initial} – ${profile[side].deadzone.max}%`"><DualRange v-model="profile[side].deadzone" /></Field>
     <Field label="Anti-deadzone" :path="side + '.anti_deadzone.initial'" :value="`${profile[side].anti_deadzone.initial} – ${profile[side].anti_deadzone.max}%`"><DualRange v-model="profile[side].anti_deadzone" /></Field>
@@ -43,7 +47,9 @@ const modes = [{ v: "off", label: "Off" }, { v: "adaptive", label: "Adaptive" },
 .meter .dz { background: #e0463f26; }
 .meter .ht { top: 12px; background: #e9b94988; }
 .meter i.raw { left: 0; background: #9aa0aa55; border-right: 2px solid #9aa0aa; }
-.meter b.out { width: 3px; margin-left: -1px; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.meter i.out { left: 0; background: #e0463f88; border-right: 2px solid var(--accent); }
+.bars { display: grid; grid-template-columns: 92px 1fr; gap: 6px 8px; align-items: center; }
+.bars small { color: #8b8f98; font-size: 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: #8b8f98; }
 .legend i { display: inline-block; width: 10px; height: 8px; border-radius: 2px; margin-right: 4px; }
 .legend i.raw { background: #9aa0aa; } .legend i.out { background: var(--accent); } .legend i.dz { background: #e0463f55; } .legend i.ht { background: #e9b949; }

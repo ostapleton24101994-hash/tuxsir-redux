@@ -141,11 +141,18 @@ impl Transport for Hidraw {
         // The pad streams 0x12 reports at the report rate; keep only the newest.
         let mut buf = [0u8; 128];
         let mut last = None;
+        let (mut total, mut other) = (0u32, 0u32); // for TUXSIR_DEBUG_INPUT
         while self.wait_readable(Duration::ZERO)? {
             let n = self.file.read(&mut buf)?;
+            total += 1;
             if n > 0 && buf[0] == protocol::INPUT_REPORT {
                 last = Some(buf[..n].to_vec());
+            } else {
+                other += 1;
             }
+        }
+        if std::env::var_os("TUXSIR_DEBUG_INPUT").is_some() {
+            eprintln!("INPUTDBG read {total} reports, {other} not 0x12, got_input={}", last.is_some());
         }
         Ok(last)
     }
