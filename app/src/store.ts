@@ -2,6 +2,7 @@
 // falls back to sample data when no controller is connected.
 import { reactive, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import sample from "./sample.json";
 import type { Profile, Lights, SectionId } from "./types";
 
@@ -46,6 +47,14 @@ watch(open, (o) => {
     }, 33);
   }
 });
+
+// Battery (from the Rust side's 5 s check of the input stream; null = unknown).
+export const battery = reactive({ level: null as number | null, charging: false });
+type Battery = { level: number | null; charging: boolean };
+export async function watchBattery() {
+  Object.assign(battery, await invoke<Battery>("battery_state").catch(() => ({ level: null, charging: false })));
+  await listen<Battery>("battery", (e) => Object.assign(battery, e.payload));
+}
 
 // Toasts (bottom of the window).
 export const toasts = ref<{ id: number; text: string; kind: "ok" | "err" | "info" }[]>([]);

@@ -3,7 +3,8 @@
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import Controller from "./components/Controller.vue";
-import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile } from "./store";
+import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery } from "./store";
+import BatteryIcon from "./components/BatteryIcon.vue";
 import Dialogs, { type Dialog } from "./components/Dialogs.vue";
 import type { SectionId, Zone } from "./types";
 import SticksPanel from "./panels/SticksPanel.vue";
@@ -54,6 +55,7 @@ let unlisten: (() => void) | undefined;
 onMounted(async () => {
   raf = requestAnimationFrame(frame);
   startPolling();
+  watchBattery();
   unlisten = await listen("show-hints", () => (dialog.value = "hints"));
 });
 onUnmounted(() => { cancelAnimationFrame(raf); unlisten?.(); });
@@ -87,7 +89,7 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
         <div class="profiles">
           <button v-for="n in 4" :key="n" :class="{ on: n === status.activeProfile }" @click="switchProfile(n)">Profile {{ n }}</button>
         </div>
-        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (Menu + Share until the light is green)'"><span class="dot" :class="{ off: !status.connected, busy: status.saving }"></span>{{ connLabel }}<button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
+        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (Menu + Share until the light is green)'"><span class="dot" :class="{ off: !status.connected, busy: status.saving }"></span>{{ connLabel }}<BatteryIcon v-if="status.connected" /><button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
       </header>
 
       <main>

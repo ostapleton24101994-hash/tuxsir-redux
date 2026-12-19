@@ -49,7 +49,7 @@ Bits of the protocol seen in captures but not yet understood. Some may be featur
 
 Things GameSir Connect can't do:
 
-- [ ] **Battery in the tray:** percentage in the hover text, and a desktop notification when it's low
+- [x] **Battery:** icon in the app that fills/empties and changes colour (green / amber below 50% / red below 20%) with the percentage and a charging bolt; percentage in the tray hover text; a desktop notification at 20% and 10%
 - [ ] **Profile-switch pop-up:** switching on the pad (M + right stick) shows "Profile 2: Shooters" on screen
 - [ ] **Profile names:** call the onboard profiles "Racing" or "Souls" instead of 1–4 (stored in the controller itself if the protocol allows)
 - [ ] **Switch profiles from the keyboard or scripts:** KDE global shortcuts, a D-Bus interface and `tuxsir profile` commands

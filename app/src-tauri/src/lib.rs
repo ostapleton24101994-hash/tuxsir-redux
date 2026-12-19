@@ -26,6 +26,31 @@ struct Session {
 #[derive(Default)]
 struct AppState {
     session: Mutex<Option<Session>>,
+    battery: Mutex<BatteryWatch>,
+}
+
+/// What the window and the tray show. `level` is None when unknown
+/// (no controller, or no input stream to read it from).
+#[derive(Serialize, Clone, Default, PartialEq)]
+struct Battery {
+    level: Option<u8>,
+    charging: bool,
+}
+
+#[derive(Default)]
+struct BatteryWatch {
+    now: Battery,
+    seen: Option<std::time::Instant>,
+    /// Lowest low-battery threshold already notified (reset when charging).
+    warned: Option<u8>,
+}
+
+/// Battery and charging come with every input report (bytes 36 and 35).
+fn note_battery(state: &AppState, i: &protocol::Input) {
+    if let Ok(mut b) = state.battery.lock() {
+        b.now = Battery { level: Some(i.battery), charging: i.charging };
+        b.seen = Some(std::time::Instant::now());
+    }
 }
 
 #[derive(Serialize, Clone)]
@@ -234,6 +259,7 @@ fn input_state(state: State<AppState>) -> Option<protocol::Input> {
     match s.pad.input().ok().flatten() {
         Some(i) => {
             s.last_input = std::time::Instant::now();
+            note_battery(&state, &i);
             Some(i)
         }
         None => {
@@ -245,6 +271,77 @@ fn input_state(state: State<AppState>) -> Option<protocol::Input> {
                 s.last_input = std::time::Instant::now();
             }
             None
+        }
+    }
+}
+
+#[tauri::command]
+fn battery_state(state: State<AppState>) -> Battery {
+    state.battery.lock().map(|b| b.now.clone()).unwrap_or_default()
+}
+
+const LOW_BATTERY: [u8; 2] = [10, 20];
+
+/// Every 5 s: read the newest input report (passive, nothing is sent), update
+/// the window and the tray, and notify once at 20% and once at 10%.
+fn battery_loop(app: AppHandle) {
+    let mut shown = Battery::default();
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        let state = app.state::<AppState>();
+        let connected = match state.session.lock() {
+            Ok(mut g) => match g.as_mut() {
+                Some(s) => {
+                    if let Ok(Some(i)) = s.pad.input() {
+                        s.last_input = std::time::Instant::now();
+                        note_battery(&state, &i);
+                    }
+                    true
+                }
+                None => false,
+            },
+            Err(_) => false,
+        };
+        let mut warn = None;
+        let now = {
+            let Ok(mut b) = state.battery.lock() else { continue };
+            let fresh = b.seen.is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(15));
+            if !connected || !fresh {
+                b.now = Battery::default();
+            }
+            match (b.now.level, b.now.charging) {
+                (Some(l), false) => {
+                    if let Some(&t) = LOW_BATTERY.iter().find(|&&t| l <= t) {
+                        if b.warned.is_none_or(|w| t < w) {
+                            b.warned = Some(t);
+                            warn = Some(l);
+                        }
+                    } else if l > 25 {
+                        b.warned = None;
+                    }
+                }
+                (Some(_), true) => b.warned = None,
+                _ => {}
+            }
+            b.now.clone()
+        };
+        if let Some(l) = warn {
+            let _ = notify_rust::Notification::new()
+                .appname("TuxSir Redux")
+                .summary(&format!("Controller battery low: {l}%"))
+                .body("Plug the Cyclone 2 in to charge it.")
+                .icon("tuxsir-redux")
+                .show();
+        }
+        if now != shown {
+            shown = now.clone();
+            use tauri::Emitter;
+            let _ = app.emit("battery", &now);
+            if let Some(h) = app.try_state::<Mutex<ksni::blocking::Handle<Tray>>>() {
+                if let Ok(h) = h.lock() {
+                    h.update(|_| {});
+                }
+            }
         }
     }
 }
@@ -475,7 +572,12 @@ impl ksni::Tray for Tray {
         "tuxsir-redux-symbolic".into()
     }
     fn tool_tip(&self) -> ksni::ToolTip {
-        let state = if device::find().is_some() { "Cyclone 2 connected" } else { "No controller (connect it in XInput mode)" };
+        let b = self.app.state::<AppState>().battery.lock().map(|b| b.now.clone()).unwrap_or_default();
+        let state = match (device::find().is_some(), b.level) {
+            (false, _) => "No controller (connect it in XInput mode)".to_string(),
+            (true, Some(l)) => format!("Cyclone 2 · battery {l}%{}", if b.charging { " (charging)" } else { "" }),
+            (true, None) => "Cyclone 2 connected".to_string(),
+        };
         ksni::ToolTip { icon_name: "tuxsir-redux-symbolic".into(), icon_pixmap: vec![], title: format!("TuxSir Redux: {state}"), description: tray_hints() }
     }
     fn activate(&mut self, _x: i32, _y: i32) {
@@ -547,6 +649,8 @@ pub fn run() {
                 }
                 Err(e) => eprintln!("tray unavailable: {e}"),
             }
+            let h = handle.clone();
+            std::thread::spawn(move || battery_loop(h));
             if started_hidden {
                 if let Some(w) = app.get_webview_window("main") {
                     let _ = w.hide();
@@ -563,7 +667,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             present, connect, disconnect, load, apply, input_state, switch_profile, backup, list_backups, list_library,
-            restore, library_save, library_load, open_folder, autostart_get, autostart_set, show_window
+            restore, battery_state, library_save, library_load, open_folder, autostart_get, autostart_set, show_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running TuxSir Redux");

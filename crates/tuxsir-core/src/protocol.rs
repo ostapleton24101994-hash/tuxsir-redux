@@ -258,6 +258,10 @@ pub struct Input {
     pub pressed: Vec<&'static str>,
     /// Buttons the pad is sending to the PC after remapping.
     pub sent: Vec<&'static str>,
+    /// Battery level 0-100 (byte 36). Confirmed against GameSir Connect on the dongle.
+    pub battery: u8,
+    /// A cable is supplying power (byte 35): wired, or a charger while on the dongle.
+    pub charging: bool,
 }
 
 /// Bytes 5-7 (sent) and 58-60 (physical): hat + face, shoulders/sticks, extras.
@@ -298,6 +302,8 @@ impl Input {
             raw_rt: r[62],
             pressed: buttons(&r[58..61]),
             sent: buttons(&r[5..8]),
+            battery: r[36].min(100),
+            charging: r[35] != 0,
         })
     }
 }
@@ -324,5 +330,20 @@ mod input_tests {
         assert_eq!(i.sent, vec!["lb"]);
         r[58] = 0x22; // A + D-pad right
         assert_eq!(Input::parse(&r).unwrap().pressed, vec!["right", "a", "l4"]);
+    }
+
+    #[test]
+    fn parses_battery_and_charging() {
+        // 2026-12-19: dongle on battery, GameSir Connect showed 88%.
+        let mut r = vec![0u8; 64];
+        r[0] = 0x12;
+        r[36] = 0x58;
+        let i = Input::parse(&r).unwrap();
+        assert_eq!((i.battery, i.charging), (88, false));
+        // Dongle + wall charger: charging symbol, 100%.
+        r[35] = 1;
+        r[36] = 0x64;
+        let i = Input::parse(&r).unwrap();
+        assert_eq!((i.battery, i.charging), (100, true));
     }
 }
