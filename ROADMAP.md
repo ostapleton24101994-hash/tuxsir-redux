@@ -14,7 +14,10 @@ Nothing here has a date attached. Milestones are rough groupings, and the order 
 - [x] Backup on first connect, byte-checked restore
 - [x] Config library: save setups by name and load them into any profile
 - [x] Live view: sticks, triggers, button tester
-- [x] KDE tray icon with on-controller shortcut hints on hover
+- [x] KDE tray icon with on-controller shortcut hints on hover (colour follows the system theme)
+- [x] Visual shortcut hints: button glyphs, light colours and a controller diagram that lights the buttons
+- [x] Follows combos pressed on the pad live (profile, vibration, hair trigger, turbo, lights…)
+- [x] Locked screen when the pad is in PS4 or Switch mode, with how to get back to XInput
 - [x] Unconfirmed settings locked by default
 - [x] .deb, .rpm and AppImage built automatically
 - [x] All 125 captures published, sanitised
@@ -47,7 +50,7 @@ Bits of the protocol seen in captures but not yet understood. Some may be featur
 Things GameSir Connect can't do:
 
 - [x] **Battery:** icon in the app that fills/empties and changes colour (green / amber below 50% / red below 20%) with the percentage and a charging bolt; percentage in the tray hover text; a desktop notification at 20% and 10%
-- [ ] **Profile-switch pop-up:** switching on the pad (M + right stick) shows "Profile 2: Shooters" on screen
+- [x] **Profile-switch pop-up:** switching on the pad (M + right stick) shows a desktop notification (can be turned off in Settings; showing the profile name still to do)
 - [ ] **Profile names:** call the onboard profiles "Racing" or "Souls" instead of 1–4 (stored in the controller itself if the protocol allows)
 - [ ] **Switch profiles from the keyboard or scripts:** KDE global shortcuts, a D-Bus interface and `tuxsir profile` commands
 - [ ] **Undo:** a short history of recent changes, since writes are live

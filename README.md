@@ -36,7 +36,10 @@ GameSir Connect is the official tool for configuring GameSir controllers. It onl
 - **Config library:** save setups by name and load them into any profile
 - **Live view:** stick positions with deadzone rings, trigger travel, and a button tester that shows what you press and what games receive
 - **Battery:** level and charging shown in the app and the tray, with a desktop notification at 20% and 10%
-- **Tray icon** (KDE and other StatusNotifier desktops) with the on-controller button shortcuts on hover; starts on login, hidden in the tray
+- **Tray icon** (KDE and other StatusNotifier desktops) with the on-controller button shortcuts on hover; matches your system theme (or pick a colour); starts on login, hidden in the tray
+- **Shortcut hints:** every on-controller button combo, drawn with button glyphs, on a controller diagram that lights up the buttons
+- **Follows the controller live:** change something with a combo on the pad (profile, vibration, hair trigger, turbo…) and the window updates, with an optional pop-up for profile switches
+- **Wrong-mode warning:** if the pad is in PS4 or Switch mode, the window locks and shows how to get back to XInput mode (settings can only be changed there, but they apply in every mode)
 - Works **wired** and over the **2.4 GHz dongle**, both in XInput mode
 
 Planned: Bluetooth, and virtual controller modes, so that Linux can present the pad to games as an Xbox, PlayStation or Switch controller.

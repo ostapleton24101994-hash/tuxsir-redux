@@ -1,45 +1,67 @@
 {
-  "_about": "On-controller button combos for the GameSir Cyclone 2. status: confirmed (tried on the pad), app (shown by GameSir Connect), manual (from the manual, not yet tried). Source of the manual entries: docs/reference/GameSir-Cyclone-2-manual.pdf (Nov 2024). Edit freely.",
+  "_about": "On-controller button combos for the GameSir Cyclone 2. status: confirmed (tried on the pad), app (shown by GameSir Connect), manual (from the manual, not yet tried). Source of the manual entries: docs/reference/GameSir-Cyclone-2-manual.pdf (Nov 2024). 'combo' and 'does' are the plain text (also used by the tray tooltip). 'keys' draws the button glyphs and lights them on the diagram: A B X Y LB RB LT RT LS RS (stick click) Lstick Rstick (stick move) Dpad View Menu Home Share M L4 R4 Reset any; 'LT|RT' = either; ':ud' / ':lr' = direction. 'hold' = hold time (true = just hold), 'taps' = presses, 'then' = keys pressed afterwards, 'dots' = light colours, 'note' = small extra text. Edit freely.",
   "groups": [
-    { "name": "Modes", "items": [
-      { "combo": "Hold View + Menu 2 s", "does": "Cycle wired mode: XInput (green) → Switch (red) → PS4 (blue). View/Menu = the old Select/Start", "status": "confirmed", "tray": true },
-      { "combo": "Hold M", "does": "Show the current mode colour", "status": "confirmed", "tray": true },
-      { "combo": "Hold Home 10 s", "does": "Power off and go back to automatic mode detection", "status": "manual", "tray": false }
+    { "name": "Modes", "icon": "modes", "items": [
+      { "combo": "Hold View + Menu 2 s", "does": "Cycle wired mode: XInput (green) → Switch (red) → PS4 (blue). View/Menu = the old Select/Start", "status": "confirmed", "tray": true,
+        "keys": ["View", "Menu"], "hold": "2 s", "dots": ["#22c55e", "#e0463f", "#3b82f6"] },
+      { "combo": "Hold M", "does": "Show the current mode colour", "status": "confirmed", "tray": true,
+        "keys": ["M"], "hold": true },
+      { "combo": "Hold Home 10 s", "does": "Power off and go back to automatic mode detection", "status": "manual", "tray": false,
+        "keys": ["Home"], "hold": "10 s" }
     ]},
-    { "name": "Profiles", "items": [
-      { "combo": "M + right stick ↑ / ↓", "does": "Switch profile 1–4", "status": "app", "tray": true }
+    { "name": "Profiles", "icon": "profiles", "items": [
+      { "combo": "M + right stick ↑ / ↓", "does": "Switch profile 1–4 (one step up or down, wraps around)", "status": "confirmed", "tray": true,
+        "keys": ["M", "Rstick:ud"] }
     ]},
-    { "name": "Lights", "items": [
-      { "combo": "M + left stick ← / →", "does": "Switch animation slot I–IV", "status": "app", "tray": true }
+    { "name": "Lights", "icon": "lights", "items": [
+      { "combo": "M + left stick ← / →", "does": "Switch animation slot I–IV", "status": "confirmed", "tray": true,
+        "keys": ["M", "Lstick:lr"] }
     ]},
-    { "name": "Sticks, triggers and buttons", "items": [
-      { "combo": "Hold M + LT / RT 2 s", "does": "Hair trigger on / off for that trigger", "status": "manual", "tray": false },
-      { "combo": "Hold M + LS / RS 2 s", "does": "Zero deadzone on / off for that stick", "status": "manual", "tray": false },
-      { "combo": "Hold M + A 2 s", "does": "Swap A/B and X/Y", "status": "manual", "tray": false },
-      { "combo": "M + D-pad ↑ / ↓", "does": "Vibration level: off, 25, 50, 75 (default), 100 %", "status": "manual", "tray": false }
+    { "name": "Sticks, triggers and buttons", "icon": "sticks", "items": [
+      { "combo": "Hold M + LT / RT 2 s", "does": "Hair trigger on / off for that trigger", "status": "confirmed", "tray": false,
+        "keys": ["M", "LT|RT"], "hold": "2 s" },
+      { "combo": "Hold M + LS / RS 2 s", "does": "Zero deadzone on / off for that stick (press the stick in)", "status": "confirmed", "tray": false,
+        "keys": ["M", "LS|RS"], "hold": "2 s" },
+      { "combo": "Hold M + A 2 s", "does": "Swap A/B and X/Y", "status": "confirmed", "tray": false,
+        "keys": ["M", "A"], "hold": "2 s" },
+      { "combo": "M + D-pad ↑ / ↓", "does": "Vibration level: off, 25, 50, 75 (default), 100 % (buzzes at the new level)", "status": "confirmed", "tray": false,
+        "keys": ["M", "Dpad:ud"] }
     ]},
-    { "name": "Turbo", "items": [
-      { "combo": "Hold M + button", "does": "Cycle turbo on A/B/X/Y/LB/RB/LT/RT: slow 8 Hz → medium 12 Hz → fast 20 Hz → off", "status": "manual", "tray": false },
-      { "combo": "Double-click M", "does": "Clear all turbo", "status": "manual", "tray": false }
+    { "name": "Turbo", "icon": "turbo", "items": [
+      { "combo": "Hold M + button", "does": "Cycle turbo on A/B/X/Y/LB/RB/LT/RT: slow 8 Hz → medium 12 Hz → fast 20 Hz → off", "status": "confirmed", "tray": false,
+        "keys": ["M", "any"], "note": "hold M, tap the button" },
+      { "combo": "Double-click M", "does": "Clear all turbo", "status": "confirmed", "tray": false,
+        "keys": ["M"], "taps": 2 }
     ]},
-    { "name": "Back paddles", "items": [
-      { "combo": "Hold M + L4 / R4", "does": "Record: when Home flashes white, press the button(s) to copy, then L4 / R4 to finish", "status": "manual", "tray": false },
-      { "combo": "Hold M + L4 / R4, then L4 / R4", "does": "Clear that paddle", "status": "manual", "tray": false }
+    { "name": "Back paddles", "icon": "paddles", "items": [
+      { "combo": "Hold M + L4 / R4", "does": "Record: when Home flashes white, press the button(s) to copy, then L4 / R4 to finish", "status": "manual", "tray": false,
+        "keys": ["M", "L4|R4"], "hold": true },
+      { "combo": "Hold M + L4 / R4, then L4 / R4", "does": "Clear that paddle", "status": "manual", "tray": false,
+        "keys": ["M", "L4|R4"], "hold": true, "then": ["L4|R4"] }
     ]},
-    { "name": "Calibration", "items": [
-      { "combo": "Hold View + Menu + Home", "does": "Stick and trigger calibration (Home flashes white; follow the steps in the manual)", "status": "manual", "tray": false },
-      { "combo": "Hold M + Share 3 s (pad lying flat)", "does": "Gyro calibration", "status": "manual", "tray": false }
+    { "name": "Calibration", "icon": "calibration", "items": [
+      { "combo": "Hold View + Menu + Home", "does": "Stick and trigger calibration (Home flashes white; follow the steps in the manual)", "status": "manual", "tray": false,
+        "keys": ["View", "Menu", "Home"], "hold": true },
+      { "combo": "Hold M + Share 3 s (pad lying flat)", "does": "Gyro calibration", "status": "manual", "tray": false,
+        "keys": ["M", "Share"], "hold": "3 s", "note": "pad lying flat" }
     ]},
-    { "name": "Pairing", "items": [
-      { "combo": "Home + X", "does": "Pair to the 2.4 GHz receiver (XInput, green)", "status": "manual", "tray": false },
-      { "combo": "Home + B", "does": "Pair over Bluetooth to a PC or iPhone, as a PS4 pad (blue)", "status": "manual", "tray": false },
-      { "combo": "Home + Y", "does": "Pair over Bluetooth to a Switch (red)", "status": "manual", "tray": false },
-      { "combo": "Home + A", "does": "Pair over Bluetooth to Android (yellow)", "status": "manual", "tray": false },
-      { "combo": "Home + Share 2 s", "does": "Re-enter pairing mode (use this when Home flashes slowly and won't pair; then press the dongle's pair button)", "status": "confirmed", "tray": false }
+    { "name": "Pairing", "icon": "pairing", "items": [
+      { "combo": "Home + X", "does": "Pair to the 2.4 GHz receiver (XInput, green)", "status": "manual", "tray": false,
+        "keys": ["Home", "X"], "dots": ["#22c55e"] },
+      { "combo": "Home + B", "does": "Pair over Bluetooth to a PC or iPhone, as a PS4 pad (blue)", "status": "manual", "tray": false,
+        "keys": ["Home", "B"], "dots": ["#3b82f6"] },
+      { "combo": "Home + Y", "does": "Pair over Bluetooth to a Switch (red)", "status": "manual", "tray": false,
+        "keys": ["Home", "Y"], "dots": ["#e0463f"] },
+      { "combo": "Home + A", "does": "Pair over Bluetooth to Android (yellow)", "status": "manual", "tray": false,
+        "keys": ["Home", "A"], "dots": ["#eab308"] },
+      { "combo": "Home + Share 2 s", "does": "Re-enter pairing mode (use this when Home flashes slowly and won't pair; then press the dongle's pair button)", "status": "confirmed", "tray": false,
+        "keys": ["Home", "Share"], "hold": "2 s" }
     ]},
-    { "name": "Power and troubleshooting", "items": [
-      { "combo": "Hold Home 5 s", "does": "Turn the controller off", "status": "manual", "tray": false },
-      { "combo": "Reset hole (back)", "does": "Press with a paperclip to force the pad off", "status": "confirmed", "tray": false }
+    { "name": "Power and troubleshooting", "icon": "power", "items": [
+      { "combo": "Hold Home 5 s", "does": "Turn the controller off", "status": "manual", "tray": false,
+        "keys": ["Home"], "hold": "5 s" },
+      { "combo": "Reset hole (back)", "does": "Press with a paperclip to force the pad off", "status": "confirmed", "tray": false,
+        "keys": ["Reset"], "note": "on the back" }
     ]}
   ]
 }

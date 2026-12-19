@@ -8,6 +8,8 @@ import shortcuts from "../../../data/shortcuts.json";
 import { status, prefs, toast, connect, reloadProfile, flush } from "../store";
 import Toggle from "./Toggle.vue";
 import Seg from "./Seg.vue";
+import KeyGlyph from "./KeyGlyph.vue";
+import MiniPad from "./MiniPad.vue";
 
 export type Dialog = "hints" | "restore" | "library" | "settings" | "backup" | null;
 const dialog = defineModel<Dialog>({ required: true });
@@ -24,7 +26,26 @@ const saveWhat = ref<"profile" | "lights">("profile");
 const working = ref(false);
 const report = ref<string[]>([]);
 
-const STATUS: Record<string, string> = { confirmed: "tried on the pad", app: "shown in GameSir Connect", manual: "from the manual, not tried yet" };
+interface Hint {
+  combo: string; does: string; status: string;
+  keys?: string[]; hold?: string | boolean; taps?: number; then?: string[]; dots?: string[]; note?: string;
+}
+interface Group { name: string; icon?: string; items: Hint[] }
+const groups = shortcuts.groups as unknown as Group[];
+const hovered = ref<Hint | null>(null);
+const litKeys = computed(() => [...(hovered.value?.keys ?? []), ...(hovered.value?.then ?? [])]);
+// Group icons: 24×24 line drawings.
+const ICON: Record<string, string> = {
+  modes: "M4 8 H17 L13.5 4.5 M20 16 H7 L10.5 19.5",
+  profiles: "M12 3.5 L21 8 L12 12.5 L3 8 Z M3 12 L12 16.5 L21 12 M3 16 L12 20.5 L21 16",
+  lights: "M9 17 H15 M10 20.5 H14 M12 3 A6 6 0 0 1 15.5 13.9 V15 H8.5 V13.9 A6 6 0 0 1 12 3 Z",
+  sticks: "M12 14 V7 M12 7 m-3.5 0 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 M5 17 Q5 14 8 14 H16 Q19 14 19 17 V18.5 Q19 20.5 17 20.5 H7 Q5 20.5 5 18.5 Z",
+  turbo: "M13.5 2.5 L5 13.5 H11.5 L10.5 21.5 L19 10.5 H12.5 Z",
+  paddles: "M7 4 H17 Q19 4 19 6 V14 L13 20.5 Q12 21.5 11 20.5 L5 14 V6 Q5 4 7 4 Z M9 9 H15",
+  calibration: "M12 2.5 V6.5 M12 17.5 V21.5 M2.5 12 H6.5 M17.5 12 H21.5 M12 12 m-6 0 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M12 12 m-1.2 0 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0",
+  pairing: "M7 7.5 L17 16.5 L12 21 V3 L17 7.5 L7 16.5",
+  power: "M12 3 V11 M7.2 6.2 A7.5 7.5 0 1 0 16.8 6.2",
+};
 const profileRec = computed(() => (status.layer === "shift" ? "shift" : String(status.activeProfile)));
 
 watch(dialog, async (d) => {
@@ -127,14 +148,43 @@ async function libraryLoad(f: FileEntry) {
       </div>
 
       <div class="db" v-if="dialog === 'hints'">
-        <p class="note">Button combos on the controller itself. Marked ones haven't been tried on a pad yet.</p>
-        <div class="groups">
-          <section v-for="g in shortcuts.groups" :key="g.name">
-            <h3>{{ g.name }}</h3>
-            <div v-for="i in g.items" :key="i.combo" class="hint">
-              <kbd>{{ i.combo }}</kbd><span>{{ i.does }}<i v-if="i.status !== 'confirmed'" class="st" :title="STATUS[i.status]">{{ i.status === 'app' ? 'app' : '?' }}</i></span>
-            </div>
-          </section>
+        <p class="note">Button combos on the controller itself. Point at one to see it on the controller.</p>
+        <div class="hintwrap">
+          <div class="hlist">
+            <section v-for="g in groups" :key="g.name">
+              <h3><svg v-if="g.icon" viewBox="0 0 24 24" class="gi"><path :d="ICON[g.icon]" /></svg>{{ g.name }}</h3>
+              <div v-for="i in g.items" :key="i.combo" class="hint" :class="{ hov: hovered === i }" tabindex="0"
+                @mouseenter="hovered = i" @focus="hovered = i" @mouseleave="hovered = null" @blur="hovered = null">
+                <span class="combo" :aria-label="i.combo">
+                  <template v-if="i.keys">
+                    <span v-if="i.hold" class="hold" :title="'hold' + (i.hold === true ? '' : ' for ' + i.hold)">
+                      <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9 V13 L14.5 15 M10 2.5 H14" /></svg>{{ i.hold === true ? "hold" : i.hold }}
+                    </span>
+                    <template v-for="(k, n) in i.keys" :key="n">
+                      <span v-if="n" class="plus">+</span>
+                      <template v-for="(alt, m) in k.split('|')" :key="alt"><span v-if="m" class="or">/</span><KeyGlyph :k="alt + (k.includes(':') && !alt.includes(':') ? ':' + k.split(':')[1] : '')" /></template>
+                    </template>
+                    <span v-if="i.taps" class="taps">×{{ i.taps }}</span>
+                    <template v-if="i.then">
+                      <span class="then">then</span>
+                      <template v-for="(k, n) in i.then" :key="'t' + n">
+                        <template v-for="(alt, m) in k.split('|')" :key="alt"><span v-if="m" class="or">/</span><KeyGlyph :k="alt" /></template>
+                      </template>
+                    </template>
+                  </template>
+                  <kbd v-else>{{ i.combo }}</kbd>
+                </span>
+                <span class="does">
+                  <span class="dots" v-if="i.dots"><i v-for="c in i.dots" :key="c" :style="{ background: c, boxShadow: '0 0 6px ' + c }" /></span>{{ i.does }}<small v-if="i.note" class="hnote">{{ i.note }}</small>
+                </span>
+              </div>
+            </section>
+          </div>
+          <aside class="diagram">
+            <MiniPad :keys="litKeys" />
+            <p class="cap" v-if="hovered">{{ hovered.combo }}</p>
+            <p class="cap dim" v-else>Point at a shortcut</p>
+          </aside>
         </div>
       </div>
 
@@ -202,19 +252,32 @@ async function libraryLoad(f: FileEntry) {
 <style scoped>
 .veil { position: fixed; inset: 0; background: #0009; display: grid; place-items: center; z-index: 20; }
 .dlg { width: min(640px, 92vw); max-height: 86vh; background: #1a1b1f; border: 1px solid #2f323a; border-radius: 14px; display: grid; grid-template-rows: auto minmax(0, 1fr); box-shadow: 0 20px 60px #000a; }
-.dlg.hints { width: min(900px, 94vw); }
+.dlg.hints { width: min(1020px, 95vw); }
 .dh { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 6px; }
 .dh h2 { margin: 0; font-size: 19px; }
 .close { background: none; border: 0; color: #aaa; font-size: 24px; padding: 0 6px; }
 .db { overflow-y: auto; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
 .note { margin: 0; font-size: 12.5px; color: #8b8f98; }
 .warn { margin: 0; font-size: 13px; color: #e9b949; }
-.groups { columns: 2 320px; column-gap: 24px; }
-.groups section { break-inside: avoid; margin-bottom: 14px; }
-.groups h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent, #e0463f); }
-.hint { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 4px 0; font-size: 13px; align-items: baseline; }
+.hintwrap { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; align-items: start; }
+.hlist section { margin-bottom: 16px; }
+.hlist h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent, #e0463f); }
+.gi { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hint { display: grid; grid-template-columns: 230px 1fr; gap: 12px; padding: 6px 8px; margin: 0 -8px; font-size: 13px; align-items: center; border-radius: 8px; outline: none; }
+.hint.hov { background: #23252b; }
+.combo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.plus, .or { color: #6a6e78; font-weight: 700; font-size: 12px; }
+.hold { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 4px; border-radius: 10px; background: #2c2410; color: #e9b949; font: 600 11px system-ui; margin-right: 2px; }
+.hold svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.taps { padding: 1px 6px; border-radius: 10px; background: #1d2a3f; color: #7fb0ff; font: 700 11px system-ui; }
+.then { color: #8b8f98; font-size: 11px; font-style: italic; margin: 0 2px; }
+.dots { display: inline-flex; gap: 4px; margin-right: 7px; vertical-align: 1px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.hnote { display: inline-block; margin-left: 6px; color: #8b8f98; font-size: 11.5px; }
+.diagram { position: sticky; top: 0; background: #141519; border: 1px solid #2a2d33; border-radius: 12px; padding: 14px 12px 10px; }
+.cap { margin: 8px 0 0; text-align: center; font-size: 12.5px; color: #e6e7ea; font-weight: 600; min-height: 1.4em; }
+.cap.dim { color: #6a6e78; font-weight: 400; }
 kbd { background: #26282e; border: 1px solid #3a3d44; border-bottom-width: 2px; border-radius: 6px; padding: 2px 6px; font: 600 12px system-ui; color: #fff; justify-self: start; }
-.st { font-style: normal; font-size: 10px; margin-left: 6px; padding: 0 5px; border-radius: 6px; background: #3a3d44; color: #e9b949; cursor: help; }
 .row, .set { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; background: #202227; border: 1px solid #2c2f37; border-radius: 10px; }
 .row span, .set span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .row small, .set small { color: #8b8f98; font-size: 12px; }
