@@ -1,0 +1,513 @@
+{
+ "lights": {
+  "active_slot": 1,
+  "audio_reactive": false,
+  "pick_up_to_wake": true,
+  "sleep_minutes": 10,
+  "slots": [
+   {
+    "brightness": 0,
+    "speed": 1,
+    "keyframes": [
+     {
+      "led1": "#ff0000",
+      "led2": "#ffffff",
+      "led3": "#ff0000",
+      "led4": "#ffffff"
+     },
+     {
+      "led1": "#ff2a00",
+      "led2": "#ffffff",
+      "led3": "#ff2a00",
+      "led4": "#ffffff"
+     }
+    ]
+   },
+   {
+    "brightness": 100,
+    "speed": 17,
+    "keyframes": [
+     {
+      "led1": "#00ff00",
+      "led2": "#ff0000",
+      "led3": "#ffff00",
+      "led4": "#ff0000"
+     },
+     {
+      "led1": "#0000ff",
+      "led2": "#ff8000",
+      "led3": "#00ff80",
+      "led4": "#ffff00"
+     },
+     {
+      "led1": "#800080",
+      "led2": "#ffff00",
+      "led3": "#0000ff",
+      "led4": "#00ff00"
+     },
+     {
+      "led1": "#ff0000",
+      "led2": "#14ff01",
+      "led3": "#ff0000",
+      "led4": "#0000ff"
+     },
+     {
+      "led1": "#ff0000",
+      "led2": "#000fff",
+      "led3": "#808000",
+      "led4": "#ff0080"
+     }
+    ]
+   },
+   {
+    "brightness": 100,
+    "speed": 5,
+    "keyframes": [
+     {
+      "led1": "#8000ff",
+      "led2": "#0080ff",
+      "led3": "#8000ff",
+      "led4": "#00c8ff"
+     },
+     {
+      "led1": "#000000",
+      "led2": "#000000",
+      "led3": "#80ff00",
+      "led4": "#0080ff"
+     }
+    ]
+   },
+   {
+    "brightness": 100,
+    "speed": 10,
+    "keyframes": [
+     {
+      "led1": "#0040ff",
+      "led2": "#ffffff",
+      "led3": "#ff0500",
+      "led4": "#ff0500"
+     }
+    ]
+   }
+  ]
+ },
+ "profile": {
+  "report_rate": "1000",
+  "buttons": {
+   "a": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "b": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "down": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "home": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "l3": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "l4": {
+    "continuous": false,
+    "map": [
+     "lb"
+    ],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "lb": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "left": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "menu": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "r3": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "r4": {
+    "continuous": false,
+    "map": [
+     "r4"
+    ],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "rb": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "right": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "share": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "up": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "view": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "x": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   },
+   "y": {
+    "continuous": false,
+    "map": [],
+    "turbo": false,
+    "turbo_hz": 0
+   }
+  },
+  "left_stick": {
+   "invert_x": false,
+   "invert_y": false,
+   "mouse_dpi": 50,
+   "output": "left_stick",
+   "trajectory": "circle",
+   "xy_scale": 50,
+   "anti_deadzone": {
+    "initial": 0,
+    "max": 100
+   },
+   "curve": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      40,
+      41
+     ],
+     [
+      128,
+      128
+     ],
+     [
+      215,
+      214
+     ],
+     [
+      255,
+      255
+     ]
+    ],
+    "preset": "linear",
+    "strength": 100
+   },
+   "deadzone": {
+    "initial": 10,
+    "max": 100
+   },
+   "direction_keys": {
+    "centre": "unset",
+    "down": "unset",
+    "left": "unset",
+    "right": "unset",
+    "up": "unset"
+   }
+  },
+  "lt": {
+   "anti_deadzone": {
+    "initial": 0,
+    "max": 100
+   },
+   "curve": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      57,
+      64
+     ],
+     [
+      128,
+      128
+     ],
+     [
+      198,
+      191
+     ],
+     [
+      255,
+      255
+     ]
+    ],
+    "preset": "linear",
+    "strength": 100
+   },
+   "deadzone": {
+    "initial": 5,
+    "max": 95
+   },
+   "hair_trigger": {
+    "initial": 10,
+    "max": 90,
+    "mode": "off"
+   }
+  },
+  "macros": {
+   "l4": {
+    "actions": [],
+    "enabled": false,
+    "long_press": false,
+    "repeat": false
+   },
+   "r4": {
+    "actions": [],
+    "enabled": false,
+    "long_press": false,
+    "repeat": false
+   }
+  },
+  "motion": {
+   "aim": {
+    "activate": "off",
+    "activate_button": "unset",
+    "invert_x": false,
+    "invert_y": false,
+    "mouse_dpi": 50,
+    "output": "left_stick",
+    "x_axis": "yaw",
+    "xy_scale": 50,
+    "anti_deadzone": {
+     "initial": 0,
+     "max": 100
+    },
+    "curve": {
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       43,
+       64
+      ],
+      [
+       113,
+       128
+      ],
+      [
+       184,
+       191
+      ],
+      [
+       255,
+       255
+      ]
+     ],
+     "preset": "linear",
+     "strength": 100
+    },
+    "deadzone": {
+     "initial": 10,
+     "max": 100
+    },
+    "direction_keys": {
+     "centre": "unset",
+     "down": "unset",
+     "left": "unset",
+     "right": "unset",
+     "up": "unset"
+    }
+   },
+   "tilt": {
+    "activate": "off",
+    "activate_button": "unset",
+    "invert_x": false,
+    "invert_y": false,
+    "mouse_dpi": 50,
+    "output": "left_stick",
+    "x_axis": "yaw",
+    "xy_scale": 50,
+    "anti_deadzone": {
+     "initial": 0,
+     "max": 100
+    },
+    "curve": {
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       43,
+       64
+      ],
+      [
+       113,
+       128
+      ],
+      [
+       184,
+       191
+      ],
+      [
+       255,
+       255
+      ]
+     ],
+     "preset": "linear",
+     "strength": 100
+    },
+    "deadzone": {
+     "initial": 10,
+     "max": 100
+    },
+    "direction_keys": {
+     "centre": "unset",
+     "down": "unset",
+     "left": "unset",
+     "right": "unset",
+     "up": "unset"
+    }
+   }
+  },
+  "right_stick": {
+   "invert_x": false,
+   "invert_y": false,
+   "mouse_dpi": 50,
+   "output": "right_stick",
+   "trajectory": "circle",
+   "xy_scale": 50,
+   "anti_deadzone": {
+    "initial": 0,
+    "max": 100
+   },
+   "curve": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      43,
+      64
+     ],
+     [
+      113,
+      128
+     ],
+     [
+      184,
+      191
+     ],
+     [
+      255,
+      255
+     ]
+    ],
+    "preset": "linear",
+    "strength": 100
+   },
+   "deadzone": {
+    "initial": 10,
+    "max": 100
+   },
+   "direction_keys": {
+    "centre": "unset",
+    "down": "unset",
+    "left": "unset",
+    "right": "unset",
+    "up": "unset"
+   }
+  },
+  "rt": {
+   "anti_deadzone": {
+    "initial": 0,
+    "max": 100
+   },
+   "curve": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      57,
+      64
+     ],
+     [
+      128,
+      128
+     ],
+     [
+      198,
+      191
+     ],
+     [
+      255,
+      255
+     ]
+    ],
+    "preset": "linear",
+    "strength": 100
+   },
+   "deadzone": {
+    "initial": 5,
+    "max": 95
+   },
+   "hair_trigger": {
+    "initial": 10,
+    "max": 90,
+    "mode": "off"
+   }
+  },
+  "vibration": {
+   "left": 75,
+   "right": 75
+  }
+ }
+}

@@ -63,6 +63,7 @@
 - Screenshots of GameSir Connect stay local (GameSir's UI, don't commit them).
 
 ## Phase 7 UI ideas (from Owen)
+- Packaging: one install ships both the `tuxsir` CLI (+ man page) and the TuxSir Redux app, sharing tuxsir-core (Owen, 2026-12-19).
 - Config library: save the full controller setup (or one profile) to a file in a normal folder (e.g. ~/Documents/TuxSir/) and load it back in one click; per-game setups, easy sharing. GameSir Connect has no such option (Owen, 2026-12-18).
 - Show how the controller is connected right now: wired / 2.4 GHz dongle / Bluetooth (Owen, 2026-12-18).
 - Lights page: click an individual LED on the controller picture to colour it; show a live animated preview of the effect on the picture (Owen, 2026-12-18).
