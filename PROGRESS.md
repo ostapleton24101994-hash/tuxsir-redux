@@ -23,6 +23,7 @@
 - 2026-12-18: Found existing work: padctl (input only, experimental Cyclone 2 config) and MiguelSanzBr/gamesir-cyclone2-linux (config protocol, MIT, derived from unpacking GameSir Connect).
 - 2026-12-18: Dongle descriptor dumped (see PROTOCOL.md).
 
+- Tray icon colour setting (2026-12-19): Match system theme (default; reads Plasma's [Colors:Window] ForegroundNormal, rechecked every 5 s), White, Black, Custom. Icon is drawn by the app (resvg → pixmap): Plasma ignored our IconThemePath and preferred the untagged system-installed icon. Confirmed by Owen.
 ## Decisions
 
 - 2026-12-19 (Owen): **No package signing for now.** The apt message he saw was the harmless "Download is performed unsandboxed as root" notice (installing a .deb from the home folder). Revisit later as signed repositories (apt repo on GitHub Pages + Fedora COPR), which also give automatic updates.

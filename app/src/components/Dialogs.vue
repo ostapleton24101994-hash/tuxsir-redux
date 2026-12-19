@@ -15,6 +15,8 @@ const dialog = defineModel<Dialog>({ required: true });
 interface FileEntry { name: string; path: string; kind: string; modified: string }
 const files = ref<FileEntry[]>([]);
 const autostart = ref(false);
+const trayColour = ref("theme");
+const trayChoice = computed(() => (["theme", "#ffffff", "#000000"].includes(trayColour.value) ? trayColour.value : "custom"));
 const version = ref("");
 const saveName = ref("");
 const saveWhat = ref<"profile" | "lights">("profile");
@@ -32,6 +34,7 @@ watch(dialog, async (d) => {
   if (d === "library") files.value = await invoke<FileEntry[]>("list_library");
   if (d === "settings") {
     autostart.value = await invoke<boolean>("autostart_get");
+    trayColour.value = await invoke<string>("tray_colour_get");
     version.value = await getVersion();
   }
 });
@@ -40,6 +43,12 @@ async function setAutostart(v?: boolean) {
   const on = !!v;
   try { await invoke("autostart_set", { on }); autostart.value = on; }
   catch (e) { toast(`Couldn't change autostart: ${e}`, "err"); }
+}
+
+async function setTrayColour(c: string) {
+  if (c === "custom") c = trayChoice.value === "custom" ? trayColour.value : "#3ecf6e";
+  try { await invoke("tray_colour_set", { colour: c }); trayColour.value = c; }
+  catch (e) { toast(`Couldn't change the tray icon colour: ${e}`, "err"); }
 }
 
 async function restore(f: FileEntry) {
@@ -156,6 +165,14 @@ async function libraryLoad(f: FileEntry) {
 
       <div class="db" v-else-if="dialog === 'settings'">
         <div class="set"><span><b>Start on login</b><small>Starts hidden in the system tray.</small></span><Toggle :model-value="autostart" @update:model-value="setAutostart" /></div>
+        <div class="set"><span><b>Tray icon colour</b><small>Match system theme follows your Plasma colours (white on a dark panel).</small></span>
+          <span class="tc">
+            <select :value="trayChoice" @change="setTrayColour(($event.target as HTMLSelectElement).value)">
+              <option value="theme">Match system theme</option><option value="#ffffff">White</option><option value="#000000">Black</option><option value="custom">Custom</option>
+            </select>
+            <input v-if="trayChoice === 'custom'" type="color" :value="trayColour" @change="setTrayColour(($event.target as HTMLInputElement).value)" />
+          </span>
+        </div>
         <div class="set"><span><b>Allow unconfirmed settings</b><small>Settings marked <i class="q">?</i> are decoded but not yet checked by a capture. Changing them is probably fine, but not proven.</small></span><Toggle v-model="prefs.allowUnconfirmed" /></div>
         <div v-if="status.info" class="set"><span><b>Controller</b><small>{{ status.info.connection }} · firmware {{ status.info.firmware }}<template v-if="status.info.dongle_firmware"> · dongle {{ status.info.dongle_firmware }}</template><template v-if="!status.info.tested"> · untested firmware</template></small></span></div>
         <div class="about">
@@ -196,6 +213,9 @@ kbd { background: #26282e; border: 1px solid #3a3d44; border-bottom-width: 2px; 
 .save input { background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 7px 10px; font: inherit; }
 .report { margin: 0; max-height: 260px; overflow: auto; padding: 10px 12px; background: #0c0d0f; border: 1px solid #2a2d33; border-radius: 8px; color: #b8f2c8; font: 12px/1.45 ui-monospace, "JetBrains Mono", monospace; white-space: pre-wrap; }
 .foot { display: flex; justify-content: flex-end; }
+.set .tc { flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
+.tc select { background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 6px 8px; font: inherit; }
+.tc input[type="color"] { width: 34px; height: 30px; padding: 0; border: 1px solid #353841; border-radius: 6px; background: none; cursor: pointer; }
 .ghost { background: transparent; }
 .q { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #3a3d44; color: #e9b949; font: 700 9px system-ui; font-style: normal; }
 .about { display: flex; gap: 16px; align-items: flex-start; margin-top: 6px; padding-top: 14px; border-top: 1px solid #2c2f37; }

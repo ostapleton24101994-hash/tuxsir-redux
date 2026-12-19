@@ -334,6 +334,7 @@ fn battery_loop(app: AppHandle) {
     let mut shown = Battery::default();
     loop {
         std::thread::sleep(std::time::Duration::from_secs(5));
+        refresh_tray_colour(&app);
         let state = app.state::<AppState>();
         let connected = match state.session.lock() {
             Ok(mut g) => match g.as_mut() {
@@ -601,7 +602,108 @@ fn tray_hints() -> String {
 
 struct Tray {
     app: AppHandle,
-    icons: String,
+    /// The saved choice: "theme", or a colour like "#ffffff".
+    colour: String,
+    /// The colour actually drawn ("theme" resolved to the system's).
+    drawn: String,
+}
+
+/// The tray icon artwork (single colour, drawn in whatever colour we choose).
+const TRAY_SVG: &str = include_str!("../tray/hicolor/scalable/apps/tuxsir-redux-symbolic.svg");
+
+/// Plasma's text colour for panels and windows, from the colour scheme
+/// (~/.config/kdeglobals, [Colors:Window] ForegroundNormal). Breeze's default
+/// if it can't be read.
+fn system_text_colour() -> String {
+    let fallback = "#232629".to_string();
+    let Some(path) = dirs::config_dir().map(|d| d.join("kdeglobals")) else { return fallback };
+    let Ok(text) = fs::read_to_string(path) else { return fallback };
+    let mut in_window = false;
+    for line in text.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_window = line == "[Colors:Window]";
+        } else if in_window {
+            if let Some(v) = line.strip_prefix("ForegroundNormal=") {
+                let n: Vec<u8> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+                if n.len() >= 3 {
+                    return format!("#{:02x}{:02x}{:02x}", n[0], n[1], n[2]);
+                }
+            }
+        }
+    }
+    fallback
+}
+
+fn resolve_colour(choice: &str) -> String {
+    if choice == "theme" { system_text_colour() } else { choice.to_string() }
+}
+
+/// Draw the icon at a few sizes in one colour, as ARGB pixmaps for the tray.
+fn tray_pixmaps(colour: &str) -> Vec<ksni::Icon> {
+    use resvg::{tiny_skia, usvg};
+    let svg = TRAY_SVG
+        .replace(".ColorScheme-Text { color:#232629; }", "")
+        .replace("class=\"ColorScheme-Text\" fill=\"currentColor\"", &format!("fill=\"{colour}\""));
+    let Ok(tree) = usvg::Tree::from_str(&svg, &usvg::Options::default()) else { return vec![] };
+    let (w, h) = (tree.size().width(), tree.size().height());
+    [16u32, 22, 24, 32, 48, 64]
+        .iter()
+        .filter_map(|&px| {
+            let mut pm = tiny_skia::Pixmap::new(px, px)?;
+            let scale = px as f32 / w.max(h);
+            let t = tiny_skia::Transform::from_scale(scale, scale).post_translate((px as f32 - w * scale) / 2.0, (px as f32 - h * scale) / 2.0);
+            resvg::render(&tree, t, &mut pm.as_mut());
+            let mut data = Vec::with_capacity((px * px * 4) as usize);
+            for p in pm.pixels() {
+                let c = p.demultiply();
+                data.extend_from_slice(&[c.alpha(), c.red(), c.green(), c.blue()]);
+            }
+            Some(ksni::Icon { width: px as i32, height: px as i32, data })
+        })
+        .collect()
+}
+
+/// Redraw the tray icon if the colour to draw has changed (a new choice, or
+/// the system colour scheme changed while following it).
+fn refresh_tray_colour(app: &AppHandle) {
+    if let Some(h) = app.try_state::<Mutex<ksni::blocking::Handle<Tray>>>() {
+        if let Ok(h) = h.lock() {
+            let colour = read_tray_colour();
+            let drawn = resolve_colour(&colour);
+            h.update(move |t| {
+                if t.colour != colour || t.drawn != drawn {
+                    t.colour = colour;
+                    t.drawn = drawn;
+                }
+            });
+        }
+    }
+}
+
+fn tray_colour_path() -> PathBuf {
+    data_dir().join(".tray-colour")
+}
+fn read_tray_colour() -> String {
+    fs::read_to_string(tray_colour_path()).map(|s| s.trim().to_string()).ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "theme".into())
+}
+
+#[tauri::command]
+fn tray_colour_get() -> String {
+    read_tray_colour()
+}
+
+/// "theme" or "#rrggbb". Saved, and applied to the tray straight away.
+#[tauri::command]
+fn tray_colour_set(app: AppHandle, colour: String) -> Res<()> {
+    let ok = colour == "theme" || (colour.len() == 7 && colour.starts_with('#') && colour[1..].chars().all(|c| c.is_ascii_hexdigit()));
+    if !ok {
+        return Err(format!("not a colour: {colour}"));
+    }
+    fs::create_dir_all(data_dir()).map_err(err)?;
+    fs::write(tray_colour_path(), &colour).map_err(err)?;
+    refresh_tray_colour(&app);
+    Ok(())
 }
 
 impl ksni::Tray for Tray {
@@ -611,11 +713,8 @@ impl ksni::Tray for Tray {
     fn title(&self) -> String {
         "TuxSir Redux".into()
     }
-    fn icon_theme_path(&self) -> String {
-        self.icons.clone()
-    }
-    fn icon_name(&self) -> String {
-        "tuxsir-redux-symbolic".into()
+    fn icon_pixmap(&self) -> Vec<ksni::Icon> {
+        tray_pixmaps(&self.drawn)
     }
     fn tool_tip(&self) -> ksni::ToolTip {
         let b = self.app.state::<AppState>().battery.lock().map(|b| b.now.clone()).unwrap_or_default();
@@ -624,7 +723,7 @@ impl ksni::Tray for Tray {
             (true, Some(l)) => format!("Cyclone 2 · battery {l}%{}", if b.charging { " (charging)" } else { "" }),
             (true, None) => "Cyclone 2 connected".to_string(),
         };
-        ksni::ToolTip { icon_name: "tuxsir-redux-symbolic".into(), icon_pixmap: vec![], title: format!("TuxSir Redux: {state}"), description: tray_hints() }
+        ksni::ToolTip { icon_name: String::new(), icon_pixmap: tray_pixmaps(&self.drawn), title: format!("TuxSir Redux: {state}"), description: tray_hints() }
     }
     fn activate(&mut self, _x: i32, _y: i32) {
         reveal(&self.app);
@@ -646,15 +745,6 @@ impl ksni::Tray for Tray {
             MenuItem::Separator,
             StandardItem { label: "Quit".into(), activate: Box::new(|t: &mut Self| t.app.exit(0)), ..Default::default() }.into(),
         ]
-    }
-}
-
-fn tray_icon_dir(app: &AppHandle) -> String {
-    // Bundled as a resource; in development fall back to the repo copy.
-    let res = app.path().resource_dir().map(|d| d.join("tray")).ok();
-    match res.filter(|d| d.join("hicolor/scalable/apps/tuxsir-redux-symbolic.svg").exists()) {
-        Some(d) => d.display().to_string(),
-        None => concat!(env!("CARGO_MANIFEST_DIR"), "/tray").to_string(),
     }
 }
 
@@ -688,7 +778,8 @@ pub fn run() {
                 }
             }
             use ksni::blocking::TrayMethods;
-            let tray = Tray { app: handle.clone(), icons: tray_icon_dir(&handle) };
+            let colour = read_tray_colour();
+            let tray = Tray { app: handle.clone(), drawn: resolve_colour(&colour), colour };
             match tray.spawn() {
                 Ok(h) => {
                     app.manage(Mutex::new(h));
@@ -713,7 +804,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             present, connect, disconnect, load, apply, input_state, switch_profile, backup, list_backups, list_library,
-            restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, show_window
+            restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, show_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running TuxSir Redux");

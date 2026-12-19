@@ -30,5 +30,6 @@ dirs = "6"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 tauri-plugin-autostart = "2"
 notify-rust = "4"
+resvg = "0.45"
 
 
