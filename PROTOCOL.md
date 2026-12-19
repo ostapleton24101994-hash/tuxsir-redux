@@ -290,6 +290,14 @@ The app shows the last action's gap as 0 but stores 100; presumably ignored.
 - **Never-used profiles can be half-blank** (no curve points, outputs 0). The first time the app switches to one, it writes its defaults into it. Our tool should do the same.
 - **Reset to default** has no command of its own. The app writes its default values over the current profile (offsets 34 to the end) and the lighting record (offsets 125–627). Profile bytes 0–33 are not touched. The exact default bytes are saved locally in `backups/app_defaults_writes.txt` (not published until we're sure they contain nothing device-specific). `confirmed by capture`
 
+### On-pad profile switch: the pad announces it (captures 126–127, 2026-12-19)
+
+- **M + right stick up/down** moves the active profile one step (up: 1 → 4 → 3 → 2 → 1, down the other way; wraps round).
+- After each step the pad sends, unasked, on the answer channel: **`10 0F 30 00 00 00 01`** (rest zero). Identical for every step and direction: it does not carry the profile number. `confirmed by capture`
+- GameSir Connect then asks `0F 0B 00` and gets `10 0C n` (n = new profile, 1–4). That is all it takes to follow the change. `confirmed by capture`
+- Seen afterwards (not needed by us): the first switch to never-used profile 4 made the app write its defaults into it (100 bytes differed; see "Profile switching and reset" above). On switches to profiles 1 and 2 it rewrote a few curve points that differed from its own maths by one step (e.g. 40 → 41), harmless rounding.
+- Whether other on-pad changes (hair trigger, zero deadzone, vibration, turbo, A/B swap) send `10 0F` with other values: next captures.
+
 ## Key codes
 
 Gamepad codes from capture 052 (L4 mapped to each picker target in turn); keyboard codes from capture 031. All `confirmed by capture`.
