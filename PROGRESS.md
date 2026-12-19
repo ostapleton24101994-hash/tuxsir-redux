@@ -12,6 +12,7 @@
 - Manual found and saved locally (docs/reference/, git-ignored). All combos in data/shortcuts.json; mode switch is View + Menu.
 
 ## Reminders (Owen's, not on the roadmap)
+- **Test later (Owen, 2026-12-19):** does the A/B X/Y swap also work in PS4 mode? (Would suit Japanese-style confirm/cancel.) Same method: View + Menu to blue, listen with evtest, hold M + A, listen again. No writes needed.
 - Tray hover now shows only the 4 tray combos in short wording ("short" field in data/shortcuts.json); full list via the tray menu's Show shortcut hints (2026-12-19, Owen OK).
 - **Investigate later:** in PS4 mode, Steam always shows the pad's battery as low (5%) whatever the real level. Likely GameSir's DS4 imitation fills the DS4 battery field (USB input report byte 30, low nibble 0–10; bit 4 = cable) wrongly. Plan: switch to PS4 mode (View + Menu until blue), read the input report and /sys/class/power_supply/ps-controller-battery-* passively, compare with the real level from XInput. Not TuxSir's bug; worth reporting to GameSir; v0.5 virtual DS4 would show the real level.
 - Offer PROTOCOL.md upstream to padctl and InputPlumber when Owen is ready (posts under his name).
