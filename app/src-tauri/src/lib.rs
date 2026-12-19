@@ -98,13 +98,17 @@ fn from_json(v: serde_json::Value) -> Res<toml::Value> {
 /// Is the controller plugged in (no packets sent: just looks for the device)?
 #[tauri::command]
 fn present() -> bool {
-    device::find().is_some()
+    // TUXSIR_DEMO=1: never touch the controller (UI previews with sample data).
+    std::env::var_os("TUXSIR_DEMO").is_none() && device::find().is_some()
 }
 
 /// Open the controller, read firmware + active profile. Makes a full backup
 /// the first time ever (safety net for live writes).
 #[tauri::command]
 fn connect(state: State<AppState>) -> Res<Info> {
+    if std::env::var_os("TUXSIR_DEMO").is_some() {
+        return Err("demo mode: not using the controller".into());
+    }
     let mut g = state.session.lock().unwrap();
     if let Some(s) = g.as_ref() {
         return Ok(s.info.clone());

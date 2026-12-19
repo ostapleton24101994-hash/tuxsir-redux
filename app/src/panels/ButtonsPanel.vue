@@ -16,6 +16,7 @@ const order = ["lb", "rb", "view", "menu", "y", "x", "b", "a", "up", "down", "le
       {{ BUTTON_LABELS[n] }}
     </button>
   </div>
+  <p class="note">Any button can act as a controller button, keyboard key, numpad/media key or mouse action (up to 3 at once). Macros live on the back paddles: see <b>Back paddles</b>.</p>
   <div class="sub"><ButtonEditor :key="picked" v-model="profile.buttons[picked]" :name="picked" /></div>
 </template>
 <style scoped>
