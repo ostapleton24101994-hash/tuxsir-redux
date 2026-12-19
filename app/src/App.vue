@@ -119,7 +119,7 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
         <span class="spacer"></span>
         <span v-if="!status.connected" class="sample">No controller · showing sample data, changes aren't sent</span>
         <span v-else class="sample live">{{ status.saving ? "Saving…" : "Live · changes are saved to the controller" }}</span>
-        <button @click="dialog = 'hints'">Shortcut hints</button><button :disabled="!status.connected" @click="backup">Backup</button><button @click="dialog = 'restore'">Restore</button><button @click="dialog = 'library'">Config library</button>
+        <button @click="dialog = 'hints'">Shortcut hints</button><button :disabled="!status.connected" @click="backup">Backup</button><button @click="dialog = 'restore'">Restore</button><button @click="dialog = 'library'">Config library</button><button @click="dialog = 'settings'">Settings</button>
       </footer>
     </div>
 
