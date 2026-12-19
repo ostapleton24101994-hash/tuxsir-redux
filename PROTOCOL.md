@@ -118,7 +118,8 @@ Baseline (capture 000, profile 2): bytes 0–31 all 00; 32–35 `4B 4B 00 00`; 3
 | 0–31 | 00… | Profile name? (empty) | guessed |
 | **32** | **4B (75)** | **Left grip vibration %**: the app slider shows levels 0–4, stored as 0/25/50/75/100 (00/19/32/4B/64). Captures 048–049. | **confirmed by capture** |
 | **33** | **4B (75)** | **Right grip vibration %**, same encoding (level 3 → 2 wrote 0x32). Capture 117. | **confirmed by capture** |
-| 34–35 | 00 00 | ? | guessed |
+| 34–35 | 00 00 | ? (sent along with vibration by the on-pad vibration combo) | guessed |
+| **44** | **00** | **A/B and X/Y swap** (on-pad: hold M + A 2 s): 0 off, 1 on. Not in GameSir Connect's UI. Capture 133. | **confirmed by capture** |
 | **46** | **02** | **Report rate:** 0 = 250 Hz, 1 = 500 Hz, 2 = 1000 Hz. Captures 045–047; the state stream rate changed instantly to match. | **confirmed by capture** (and by observed effect) |
 
 Other command seen: `0F 0D 01 01` when the home screen opens (no answer). Possibly a lighting preview. `guessed`
@@ -245,7 +246,7 @@ LT block at offset **494**, RT block at **522** (28 bytes each). RT's position i
 
 | LT offset | Baseline | Meaning | Status |
 |---|---|---|---|
-| 494–495 | 00 00 | ? (turbo on, turbo speed?) | guessed |
+| **494–495** | **00 00** | **Turbo on / speed** (same as button slots). On-pad turbo clear zeroed them (capture 134). | **confirmed by capture** (cleared only) |
 | 496 | 01 | ? (deadzone on?) | guessed |
 | **497** | **05** | **Deadzone initial, %.** 5 → 20 → 5. Captures 038–039. | **confirmed by capture** |
 | **498** | **5F (95)** | **Deadzone max, %.** 95 → 80 (capture 118). | **confirmed by capture** |
@@ -304,11 +305,19 @@ GameSir Connect then re-reads just that range with a **small read**: **`0F 10 re
 | Hold M + LT 2 s (hair trigger toggle) | `10 0F 01 01 FA 00 03` | profile 1, offset 506–508 = LT hair trigger mode / initial / max. On: `81 0A 5A` (adaptive). Off: `01 0A 5A` (pad clears only bit 7; the app then tidied it to `00` with a normal write). | 128 |
 | M + D-pad down/up (vibration level) | `10 0F 01 00 20 00 04` | profile 1, offsets 32–35 = grip vibration L/R (+ 2 bytes, 00). Steps 0/25/50/75/100 (00/19/32/4B/64), both grips together. A long press can step twice. | 129, 130 |
 
-The record number is the profile in use (here 1). Every combo also flashes Home and gives a short buzz.
+| M + left stick right/left (light slot) | `10 0F 20 00 00 00 01` | lighting record 0x20, offset 0 = **active light slot** (0 → 1 → 0); input stream byte 37 followed. | 131 |
+| Hold M + LS 2 s (zero deadzone toggle) | `10 0F 01 02 26 00 07` | profile 1, offsets 550–556 (left stick). On: trajectory → Raw (551 = 1) and deadzone initial → 0 (553). Off: Circle and 10 % again (remembered, or a fixed default: unknown). The app then rewrote the curve points (562–566) to match. No separate "zero deadzone" byte. | 132 |
+| Hold M + A 2 s (A/B and X/Y swap) | `10 0F 01 00 2C 00 02` | profile 1, **offset 44 = A/B X/Y swap** (0 off, 1 on); 45 = 00. **New**: not in GameSir Connect's UI. | 133 |
+| Hold M + A (turbo on A) | `10 0F 01 00 78 00 02` | profile 1, offset 120–121 = A's slot turbo on / speed: `01 0A` (manual's "slow 8 Hz" is stored as 10). | 134 |
+| Double-click M (clear turbo) | 8 notes, 16 ms apart: offsets 120 A, 127 B, 134 X, 141 Y, 92 LB, 99 RB, **494 LT, 522 RT**, 2 bytes each | All set to `00 00`. **Confirms trigger blocks start with turbo on / speed (494–495, 522–523).** During the burst the pad answered one `0F 10` with `10 06 01` (busy?); the app asked again ~200 ms later and got the data. | 134 |
+
+The record number is the profile in use (here 1). Every combo flashes Home (red for turbo) and most give a short buzz.
+
+Other things seen (capture 131): the **Share** button sends a keyboard report on interface 1, `03 0C 00 46`, i.e. **Win + Alt + PrintScreen** (Windows Game Bar screenshot), and `03 00…` on release; input stream byte 7 bit 0x02 at the same time.
 
 Seen after profile switches (not needed by us): the first switch to never-used profile 4 made the app write its defaults into it (see "Profile switching and reset" above). On switches to profiles 1 and 2 it rewrote a few curve points that differed from its own maths by one step (e.g. 40 → 41), harmless rounding.
 
-**For TuxSir:** watch the answer channel for `10 0F`. Record 0x30 → re-ask `0F 0B` and switch the shown profile. Anything else → re-read that range (or the whole record) and refresh the screen. Not yet seen: zero deadzone, A/B swap, turbo, paddle recording; expected to work the same way.
+**For TuxSir:** watch the answer channel for `10 0F`. Record 0x30 → re-ask `0F 0B` and switch the shown profile. Anything else → re-read that range (or the whole record) and refresh the screen. Not yet seen: paddle recording (M + L4/R4); expected to work the same way. Expect bursts (several notes in a row) and an occasional busy answer `10 06 01`: wait for the burst to end and retry.
 
 ## Key codes
 

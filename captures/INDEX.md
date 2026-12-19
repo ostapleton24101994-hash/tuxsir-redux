@@ -138,3 +138,7 @@ The raw files stay private. **Published copies** are in `public/` as `NNN_name.p
 \n| 128_onpad_hair_trigger_lt_on.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | Hold M + LT 2 s, twice (on, then off). Pad sends `10 0F 01 01 FA 00 03`; app reads it with `0F 10` → `10 11 … 81 0A 5A`, then `… 01 0A 5A`; app writes 506 = 00. Ended as it started. | Yes |
 | 129_onpad_vibration_down_up.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | M + D-pad down (registered twice: 50 → 25 → 0 %), then up (→ 25 %). Pad sends `10 0F 01 00 20 00 04`; app reads offsets 32–35. | Yes |
 | 130_onpad_vibration_restore_up.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | M + D-pad up once: 25 → 50 % (back to start). | Yes |
+| 131_onpad_light_slot_next_back.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | Busy one: Share pressed several times (keyboard report Win+Alt+PrtScn), pad unplugged/replugged (~44 s, app re-read everything), then M + left stick right/left: `10 0F 20 00 00 00 01`, slot 0 → 1 → 0. | Yes (light part at 114–122 s) |
+| 132_onpad_zero_deadzone_ls_on_off.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | Hold M + LS twice: left stick 550–556 → Raw + deadzone 0, then Circle + 10. | Yes |
+| 133_onpad_abxy_swap_on_off.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | Hold M + A twice: offset 44 → 1 → 0 (A/B X/Y swap). | Yes |
+| 134_onpad_turbo_a_then_clear.pcapng | 2026-12-19 | usbmon3 | 3.5.6 | M + A once (turbo A: 120–121 = 01 0A), double-click M (8 notes: A B X Y LB RB LT RT turbo → 00 00). | Yes |

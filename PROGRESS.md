@@ -6,7 +6,7 @@
 ## Next (agreed 2026-12-19 evening)
 
 - **Build: follow on-pad changes live.** Decoded in captures 126–130 (PROTOCOL.md "On-pad changes: the pad announces them"): the pad sends `10 0F rec hi lo 00 len` when a combo changes something. Record 0x30 = active profile → ask `0F 0B`; anything else → re-read that record with the tested `0F 04` (no new command needed). Then refresh the screen; profile-switch pop-up (v0.3) can hang off the same event.
-- Not yet captured (expected to work the same): zero deadzone (M + LS/RS), A/B swap (M + A), turbo, paddle recording, light slot (M + left stick; light slot is also input byte 37).
+- Also captured (131–134): light slot, zero deadzone, A/B swap (new byte 44, not in GameSir Connect: could become a TuxSir switch), turbo + clear (confirms trigger turbo bytes). Only paddle recording not captured.
 - Firmware notice **parked** (2026-12-19, Owen): no public changelog; GameSir Connect asks pc-connect-update.gamesir-cdn.com over HTTPS at startup, before reading the pad's version (capture net/125, local only); its log (C:\Users\Public\GamesirConnect\sapjoyapis.dev.log) is device-detection errors only. Possible later: proxy in the VM.
 - Manual found and saved locally (docs/reference/, git-ignored). All combos in data/shortcuts.json; mode switch is View + Menu.
 
