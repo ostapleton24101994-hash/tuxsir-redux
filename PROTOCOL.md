@@ -445,6 +445,8 @@ Sent by GameSir Connect on page changes (capture 117, too) and three times in ca
 
 **Summary:** the 0xFFF0 config channel exists only in XInput mode (wired 3537:1053 and idle dongle 3537:0575). Switch and PS4 modes enumerate as genuine Nintendo/Sony IDs with standard descriptors and no config channel. The mode is remembered per connection type: wireless came up as PS4 while wired was XInput. The manual lists Home + X / Y / A instead and doesn't mention PS4 mode. Holding M shows the mode colour (confirmed: green in XInput).
 
+**Dongle firmware 1.2.1 (2026-12-19):** Owen updated the dongle 1.1.6 → 1.2.1 through GameSir Connect (not captured). Capture 139 (normal connect over the dongle): `10 0A` now ends "0121"; USB bcdDevice 0x0121; all six records byte-identical to capture 138. Nothing else changed. `confirmed by capture`
+
 **Settings apply in every mode.** The pad applies its active profile (remaps, paddles, deadzones, turbo…) internally before building the report for whichever mode it presents: L4/R4 mappings work in PS4 mode (Owen, 2026-12-19). Only configuring it is XInput-only.
 
 ## Firmware 3.5.6 (2026-12-19)

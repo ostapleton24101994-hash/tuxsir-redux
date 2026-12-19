@@ -16,6 +16,7 @@
 - Offer PROTOCOL.md upstream to padctl and InputPlumber when Owen is ready (posts under his name).
 
 ## Done
+- 2026-12-19 evening: Owen updated the **dongle to firmware 1.2.1** via GameSir Connect (seamless; he redirected the updater device in time). Capture 139: all records identical, version reads "0121". README tested list updated.
 - 2026-12-19: **v0.2.0-alpha**: battery (icon, tray, notifications), Set up controller access button (tested by Owen via TUXSIR_TEST_SETUP=1; duplicate /etc rule removed after), README screenshots (docs/screenshots), firmware 3.5.6 tested, install-command filename fix. AUR + Flathub moved to Later.
 - 2026-12-19: **Battery feature built** (app header icon + %, charging bolt, tray hover line, low-battery notifications at 20%/10%). Owen confirmed the icon wired (95%, bolt) and on the dongle (no bolt). Low-battery notifications not yet seen for real.
 - 2026-12-19 13:20–13:30: Backup `~/Documents/TuxSir/backups/before-firmware-update-3.2.6.toml`, then Owen updated the pad to **firmware 3.5.6** via GameSir Connect (cable). Capture 124: protocol unchanged, every setting kept. Write test on 3.5.6 passed (brightness 0 → 50 → 0, Owen saw the lights; full read matches the backup): 3.5.6 added to TESTED_FIRMWARE. Battery (input byte 36), charging (35) and active light slot (37) found.
