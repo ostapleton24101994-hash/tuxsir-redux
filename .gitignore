@@ -4,3 +4,4 @@ captures/*.pcapng
 captures/*.pcap
 backups/
 target/
+experiments/*/target/

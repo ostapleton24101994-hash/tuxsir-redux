@@ -1,0 +1,8 @@
+[package]
+name = "tray-test"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }

@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["crates/tuxsir-core", "crates/tuxsir-cli"]
+exclude = ["experiments"]
 
 [workspace.package]
 version = "0.1.0"

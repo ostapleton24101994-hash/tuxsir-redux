@@ -10,6 +10,7 @@
 - 2026-12-18: Dongle descriptor dumped (see PROTOCOL.md).
 
 ## Decisions (Owen)
+- 2026-12-19 ~01:00: Phase 7 framework: **Tauri + Vue**. Tray via the **ksni** crate (KDE StatusNotifierItem) instead of Tauri's built-in tray, because that can't show hover tooltips on Linux. Tested in experiments/tray-test: icon, rich HTML hover hints and right-click menu all work on KDE Plasma 6.6 Wayland (Owen confirmed).
 - 2026-12-19 ~01:00: Phase 6: **Rust** for everything users install (library, CLI, later the app); Python only for research tools in tools/. Saved configs are **TOML**. CLI gets a **man page**. rustup installed in the home folder (no sudo).
 - 2026-12-18 ~00:30: Phase 5: tiny test first (lights brightness), then restore. Write from the Linux host, verify in the VM afterwards. Restore profile 2 and lights; leave profile 3 with the app's defaults.
 - 2026-12-18 ~23:50: Capture reset to default even though it wipes profile 2 and lights. Restore from `backups/000_record_*.bin` (made from capture 000) later as part of Phase 5, with approval.
