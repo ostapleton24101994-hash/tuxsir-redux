@@ -414,7 +414,7 @@ Menu + Share cycles the wired mode: XInput (green) → Switch (red) → PS4 (blu
 **Summary:** the 0xFFF0 config channel exists only in XInput mode (wired 3537:1053 and idle dongle 3537:0575). Switch and PS4 modes enumerate as genuine Nintendo/Sony IDs with standard descriptors and no config channel. The mode is remembered per connection type: wireless came up as PS4 while wired was XInput. The manual lists Home + X / Y / A instead and doesn't mention PS4 mode. Holding M shows the mode colour (confirmed: green in XInput).
 
 ## Open questions
-- Byte 35 when charging finishes: does it drop to 0 at 100% (as the old wired captures suggest)?
+- Byte 35 when charging finishes: still 1 at 100% on the charger, and GameSir Connect still shows the charging symbol (2026-12-19). The old wired captures had 0 at 100%, so it probably drops after topping off. Showing the symbol whenever byte 35 = 1 matches GameSir Connect.
 - The active profile is **not** in the input stream (nothing changed at `0F 07` in captures 109–110): a profile-switch pop-up has to poll `0F 0B 00`.
 - Profile header bytes 0–31 (profile name?) and 34–35; the "on?" bytes in the stick, trigger and motion blocks that never changed.
 - Lighting: the fifth slot-shaped block (497–620), bytes 622–625, slot byte +1, the hidden third colour in each keyframe, slots III–IV (layout assumed).
