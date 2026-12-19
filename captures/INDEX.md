@@ -131,3 +131,4 @@ The raw files stay private. **Published copies** are in `public/` as `NNN_name.p
 | 121_lt_anti_deadzone.pcapng | 2026-12-19 | usbmon1 | 1.19 (dongle) | LT anti-deadzone initial 0 → 10: offset 499. | Yes |
 | 122_lt_anti_deadzone_max.pcapng | 2026-12-19 | usbmon1 | 1.19 (dongle) | LT anti-deadzone max 100 → 80: offset 500. | Yes |
 | 123_aim_deadzone.pcapng | 2026-12-19 | usbmon1 | 1.19 (dongle) | Aim deadzone initial 10 → 20: offset 618 (plus recomputed curve points). | Yes |
+| 124_fw356_connect.pcapng | 2026-12-19 | usbmon3 | 17 (wired) | **Firmware 3.5.6** (after updating from 3.2.6 through GameSir Connect): app connecting, no changes. Same commands and counts as capture 000; all six records byte-for-byte identical to the pre-update backup; input stream layout unchanged. The update itself was **not** captured. | Yes |

@@ -413,6 +413,17 @@ Menu + Share cycles the wired mode: XInput (green) → Switch (red) → PS4 (blu
 
 **Summary:** the 0xFFF0 config channel exists only in XInput mode (wired 3537:1053 and idle dongle 3537:0575). Switch and PS4 modes enumerate as genuine Nintendo/Sony IDs with standard descriptors and no config channel. The mode is remembered per connection type: wireless came up as PS4 while wired was XInput. The manual lists Home + X / Y / A instead and doesn't mention PS4 mode. Holding M shows the mode colour (confirmed: green in XInput).
 
+## Firmware 3.5.6 (2026-12-19)
+
+Owen updated the pad from 3.2.6 to **3.5.6** with GameSir Connect (wired). During the update the pad reconnected as its bootloader, `4C4A:2342` "BR23UBOOT1.00", which had to be redirected to the VM by hand. Nothing was captured during the update. Afterwards (capture 124):
+- The firmware answer reads `30 00 33 00 35 00 36` → 3.5.6; USB bcdDevice 3.56.
+- GameSir Connect sends exactly the same commands at connect as on 3.2.6 (capture 000).
+- All four profiles, the shift layer and the lights came back **byte-for-byte identical** to the backup taken just before the update: the update kept every setting, and the record layouts are unchanged.
+- The input stream layout is unchanged (sticks, buttons, battery, charging).
+- Dongle firmware stays 1.1.6 (GameSir Connect offered no dongle update).
+
+Reads: **confirmed by capture** on 3.5.6. Writes on 3.5.6: not yet tested.
+
 ## Open questions
 - Byte 35 when charging finishes: still 1 at 100% on the charger, and GameSir Connect still shows the charging symbol (2026-12-19). The old wired captures had 0 at 100%, so it probably drops after topping off. Showing the symbol whenever byte 35 = 1 matches GameSir Connect.
 - The active profile is **not** in the input stream (nothing changed at `0F 07` in captures 109–110): a profile-switch pop-up has to poll `0F 0B 00`.
