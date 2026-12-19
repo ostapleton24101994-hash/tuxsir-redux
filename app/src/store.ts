@@ -159,7 +159,7 @@ const CONFIRMED = [
   "buttons.*.turbo", "buttons.*.turbo_hz", "buttons.*.map", "buttons.*.continuous",
   "macros.l4.**", "motion.*.activate", "motion.aim.activate_button", "motion.aim.x_axis", "motion.aim.output",
   "lights.active_slot", "lights.audio_reactive", "lights.pick_up_to_wake", "lights.sleep_minutes",
-  "lights.slots.*.speed", "lights.slots.*.brightness", "lights.slots.*.keyframes.1.*",
+  "lights.slots.*.speed", "lights.slots.*.brightness", "lights.slots.*.keyframes.*.*",
 ];
 export function isConfirmed(path: string): boolean {
   const s = path.split(".");

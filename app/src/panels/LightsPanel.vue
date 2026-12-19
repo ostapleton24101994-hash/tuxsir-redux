@@ -7,6 +7,18 @@ import Toggle from "../components/Toggle.vue";
 const slot = computed(() => lights.slots[lights.active_slot - 1]);
 const kf = computed({ get: () => Math.min(lightsView.kf, slot.value.keyframes.length - 1), set: (v: number) => (lightsView.kf = v) });
 const ledNames = [["led1", "1 · Left grip"], ["led2", "2 · Home ring"], ["led3", "3 · Right grip"], ["led4", "4 · Under Home"]] as const;
+// Presets are just ready-made keyframes + speed (PROTOCOL.md, capture 099).
+const k = (a: string, b: string, c: string, d: string) => ({ led1: a, led2: b, led3: c, led4: d });
+const FLOW = [
+  k("#00ff00", "#ff0000", "#ffff00", "#ff0000"), k("#0000ff", "#ff8000", "#00ff80", "#ffff00"), k("#800080", "#ffff00", "#0000ff", "#00ff00"),
+  k("#ff0000", "#14ff01", "#ff0000", "#0000ff"), k("#ff0000", "#000fff", "#808000", "#ff0080"),
+];
+const OFF = [k("#000000", "#000000", "#000000", "#000000")];
+const PRESETS: Record<string, { kfs: typeof FLOW; speed: number }> = { flow: { kfs: FLOW, speed: 17 }, off: { kfs: OFF, speed: 10 } };
+const preset = computed({
+  get: () => Object.keys(PRESETS).find((p) => PRESETS[p].speed === slot.value.speed && JSON.stringify(PRESETS[p].kfs) === JSON.stringify(slot.value.keyframes)) ?? "",
+  set: (p: string) => { const x = PRESETS[p]; if (!x) return; slot.value.keyframes = structuredClone(x.kfs); slot.value.speed = x.speed; kf.value = 0; },
+});
 const presets = [
   { v: "flow", label: "Flow" }, { v: "rainbow", label: "Rainbow", disabled: true }, { v: "pulse", label: "Pulse", disabled: true },
   { v: "standoff", label: "Standoff", disabled: true }, { v: "alarm", label: "Alarm", disabled: true }, { v: "off", label: "Off" },
@@ -23,11 +35,11 @@ const kfPath = computed(() => `lights.slots.${lights.active_slot}.keyframes.${kf
   <Field label="Preview on the controller" inline>
     <span class="play"><small>{{ lightsView.play ? "Animating" : `Showing keyframe ${kf + 1}` }}</small><Toggle v-model="lightsView.play" /></span>
   </Field>
-  <Field label="Presets">
-    <Seg :model-value="''" :options="presets" small />
+  <Field label="Presets" :path="`lights.slots.${lights.active_slot}.keyframes.1.led1`">
+    <Seg v-model="preset" :options="presets" small />
     <span class="note">Rainbow, Pulse, Standoff and Alarm need one capture each before they can be offered.</span>
   </Field>
-  <Field :label="`Keyframes (${slot.keyframes.length} / 5)`" :path="`lights.slots.${lights.active_slot}.keyframes`">
+  <Field :label="`Keyframes (${slot.keyframes.length} / 5)`" :path="`lights.slots.${lights.active_slot}.keyframes.1.led1`">
     <div class="kfs">
       <button v-for="(_, i) in slot.keyframes" :key="i" :class="{ on: kf === i }" @click="kf = i">{{ i + 1 }}</button>
       <button class="ghost" :disabled="slot.keyframes.length >= 5" @click="addKf">+</button>

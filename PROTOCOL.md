@@ -195,11 +195,11 @@ Read at connect with `0F 04 20 …` like the profiles; written with `0F 03 20 hi
 | +1 | 05 in every slot seen (max keyframes? LED count?) | unknown |
 | **+2** | **Speed**, stored as **20 − shown value** (shown 1 → 0x13, 10 → 0x0A, 5 → 0x0F) | **confirmed by capture** (097, 098) |
 | **+3** | **Brightness** 0–100 | **confirmed by write** (slot II 100 → 50 → 5 from Linux; seen on the pad and in GameSir Connect) |
-| **+4 …** | **Keyframes**, 15 bytes each (up to 5 = 75 bytes): five RGB colours in the order **LED 1, LED 3, (hidden/unused), LED 2, LED 4** | **confirmed by capture** for keyframe 1 (101–104); keyframes 2–5 guessed at +19, +34, +49, +64 |
+| **+4 …** | **Keyframes**, 15 bytes each (up to 5 = 75 bytes): five RGB colours in the order **LED 1, LED 3, (hidden/unused), LED 2, LED 4** | **confirmed by capture**: keyframe 1 colour by colour (101–104); keyframes 2–5 at +19, +34, +49, +64 from the Flow preset (099), which writes all 5 as one 75-byte block after the header |
 
 LEDs as the app numbers them: 1 left, 2 top/home, 3 right, 4 bottom. The third colour in each keyframe isn't shown in the app.
 
-**Presets are just keyframe sets.** There is no effect-type byte: a preset button writes a ready-made keyframe count + speed + colours, keeping the current brightness. Off = 1 keyframe, all black (`01 05 0A 64` + zeros). Flow = 5 keyframes, speed byte 03.
+**Presets are just keyframe sets.** There is no effect-type byte: a preset button writes a ready-made keyframe count + speed + colours, keeping the current brightness. Off = 1 keyframe, all black (`01 05 0A 64` + zeros). Flow = 5 keyframes, speed byte 03 (shown 17), colours (LED 1/2/3/4, hidden): `00FF00 FF0000 FFFF00 FF0000, 0000FF` · `0000FF FF8000 00FF80 FFFF00, FF0000` · `800080 FFFF00 0000FF 00FF00, FF80FF` · `FF0000 14FF01 FF0000 0000FF, 808000` · `FF0000 000FFF 808000 FF0080, 008000` (capture 099). Rainbow, Pulse, Standoff and Alarm not captured yet.
 
 Clicking a preset makes the app write the whole slot body (header + colours) in one go (`0F 03 20 00 01 3A …` then `0F 03 20 00 3B 15 …` for Flow). The new preset keeps the current brightness.
 

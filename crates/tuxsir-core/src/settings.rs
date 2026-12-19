@@ -35,7 +35,7 @@ const CONFIRMED: &[&str] = &[
     "sleep_minutes",
     "slots.*.speed",
     "slots.*.brightness",
-    "slots.*.keyframes.1.*",
+    "slots.*.keyframes.*.*",
 ];
 
 fn matches(pattern: &str, path: &str) -> bool {
@@ -170,7 +170,8 @@ mod tests {
         assert!(is_confirmed("motion.tilt.activate"));
         assert!(!is_confirmed("motion.tilt.output"));
         assert!(is_confirmed("slots.2.keyframes.1.led3"));
-        assert!(!is_confirmed("slots.2.keyframes.2.led3"));
+        assert!(is_confirmed("slots.2.keyframes.5.led3"));
+        assert!(!is_confirmed("slots.2.unknown"));
     }
 
     #[test]
