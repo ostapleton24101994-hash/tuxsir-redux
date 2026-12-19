@@ -6,10 +6,9 @@
 ## Next (agreed 2026-12-19 evening)
 - **Follow on-pad changes in the app.** Owen noticed M + right stick (profile switch) doesn't update TuxSir. First a listening capture: GameSir Connect open in the VM, Owen switches profile with M + right stick: does the pad announce it, or does the app poll `0F 0B 00`? Then build: active profile and light slot (input byte 37, already known) follow the pad live; profile-switch pop-up (v0.3).
 - Other on-pad shortcuts that change settings: manual found (moved; now linked from gamesir.com/support/manuals) and saved as docs/reference/GameSir-Cyclone-2-manual.pdf (2026-12-19). All its combos are in data/shortcuts.json as `manual`. Ones that change stored settings and the app must follow: hair trigger (M + LT/RT), zero deadzone (M + LS/RS), A/B X/Y swap (M + A), vibration level (M + D-pad), turbo (M + button, double-click M clears), paddle recording (M + L4/R4). Check each with a listening capture.
-- Manual says mode switch is View + Menu; our list says Menu + Share (confirmed earlier). Ask Owen which he actually presses.
 
 ## Reminders (Owen's, not on the roadmap)
-- **Investigate later:** in PS4 mode, Steam always shows the pad's battery as low (5%) whatever the real level. Likely GameSir's DS4 imitation fills the DS4 battery field (USB input report byte 30, low nibble 0–10; bit 4 = cable) wrongly. Plan: switch to PS4 mode (Menu + Share until blue), read the input report and /sys/class/power_supply/ps-controller-battery-* passively, compare with the real level from XInput. Not TuxSir's bug; worth reporting to GameSir; v0.5 virtual DS4 would show the real level.
+- **Investigate later:** in PS4 mode, Steam always shows the pad's battery as low (5%) whatever the real level. Likely GameSir's DS4 imitation fills the DS4 battery field (USB input report byte 30, low nibble 0–10; bit 4 = cable) wrongly. Plan: switch to PS4 mode (View + Menu until blue), read the input report and /sys/class/power_supply/ps-controller-battery-* passively, compare with the real level from XInput. Not TuxSir's bug; worth reporting to GameSir; v0.5 virtual DS4 would show the real level.
 - Offer PROTOCOL.md upstream to padctl and InputPlumber when Owen is ready (posts under his name).
 
 ## Done

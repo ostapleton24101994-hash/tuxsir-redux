@@ -98,7 +98,7 @@ Save profile 2 to a file;
 .B tuxsir import ~/Documents/TuxSir/fps.toml 4
 loads it into profile 4.
 .SH REQUIREMENTS
-The controller must be connected by cable or the 2.4 GHz dongle, in XInput mode (green light; Menu + Share cycles the modes). Access to its /dev/hidraw node needs a udev rule (padctl installs one), or root.
+The controller must be connected by cable or the 2.4 GHz dongle, in XInput mode (green light; hold View + Menu to cycle the modes). Access to its /dev/hidraw node needs a udev rule (padctl installs one), or root.
 .SH NOTES
 Unofficial: not affiliated with or endorsed by GameSir. The protocol was worked out by observing USB traffic only. Use at your own risk.
 .SH SEE ALSO

@@ -409,7 +409,7 @@ Sent by GameSir Connect on page changes (capture 117, too) and three times in ca
 
 ## Mode switching (observed)
 
-Menu + Share cycles the wired mode: XInput (green) → Switch (red) → PS4 (blue) → XInput (2026-12-18, confirmed by enumeration). Android/HID mode is not in this cycle. Home + A (manual's Android combo) did nothing on wired (2026-12-18); Android mode is probably Bluetooth-only (the manual lists Home + A under Bluetooth pairing). Not explored further, per the no-guessing rule.
+**Correction (2026-12-19):** the combo is **View + Menu** (the two middle buttons, held about 2 s, per the manual). Earlier notes and captures say "Menu + Share"; that was a mislabel of the same press. View + Menu cycles the wired mode: XInput (green) → Switch (red) → PS4 (blue) → XInput (2026-12-18, confirmed by enumeration). Android/HID mode is not in this cycle. Home + A (manual's Android combo) did nothing on wired (2026-12-18); Android mode is probably Bluetooth-only (the manual lists Home + A under Bluetooth pairing). Not explored further, per the no-guessing rule.
 
 **Summary:** the 0xFFF0 config channel exists only in XInput mode (wired 3537:1053 and idle dongle 3537:0575). Switch and PS4 modes enumerate as genuine Nintendo/Sony IDs with standard descriptors and no config channel. The mode is remembered per connection type: wireless came up as PS4 while wired was XInput. The manual lists Home + X / Y / A instead and doesn't mention PS4 mode. Holding M shows the mode colour (confirmed: green in XInput).
 

@@ -90,7 +90,7 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
         <div class="profiles">
           <button v-for="n in 4" :key="n" :class="{ on: n === status.activeProfile }" @click="switchProfile(n)">Profile {{ n }}</button>
         </div>
-        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (Menu + Share until the light is green)'"><span class="dot" :class="{ off: !status.connected, busy: status.saving }"></span>{{ connLabel }}<BatteryIcon v-if="status.connected" /><button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
+        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (hold View + Menu until the light is green)'"><span class="dot" :class="{ off: !status.connected, busy: status.saving }"></span>{{ connLabel }}<BatteryIcon v-if="status.connected" /><button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
       </header>
 
       <main>

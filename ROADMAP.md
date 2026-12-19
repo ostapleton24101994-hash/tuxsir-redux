@@ -65,7 +65,7 @@ The big one. [Design notes](FEATURE-auto-profiles.md).
 
 ## v0.5: Virtual controller modes
 
-Builds on v0.4. The pad's own mode switch (Menu + Share) works, but the settings channel only exists in XInput mode: in Switch or PS4 mode the pad pretends to be a genuine Nintendo or Sony controller and can't be configured. Instead, the pad stays in XInput and Linux presents it to games as a different controller.
+Builds on v0.4. The pad's own mode switch (View + Menu) works, but the settings channel only exists in XInput mode: in Switch or PS4 mode the pad pretends to be a genuine Nintendo or Sony controller and can't be configured. Instead, the pad stays in XInput and Linux presents it to games as a different controller.
 
 - [ ] **Present the pad as an Xbox, PlayStation or Switch controller** (likely via InputPlumber), for the right button prompts, while TuxSir Redux keeps full control of settings
 - [ ] **Per-game controller type:** a game rule can say "slot 4, and appear as a PlayStation controller"

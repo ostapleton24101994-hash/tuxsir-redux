@@ -47,7 +47,7 @@ Planned: Bluetooth, and virtual controller modes, so that Linux can present the 
 
 **Tested with:** GameSir Cyclone 2, pad firmware 3.2.6 and 3.5.6, dongle firmware 1.1.6, XInput mode (USB IDs `3537:1053` wired, `3537:100B` dongle). GameSir Connect 1.14.2 was the reference. Other firmware versions get a warning before anything is written.
 
-**XInput mode only** (green light; Menu + Share cycles modes). Switch and PS4 modes don't expose the settings channel.
+**XInput mode only** (green light; hold View + Menu to cycle modes). Switch and PS4 modes don't expose the settings channel.
 
 ## Install
 

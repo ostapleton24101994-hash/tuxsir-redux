@@ -2,7 +2,7 @@
   "_about": "On-controller button combos for the GameSir Cyclone 2. status: confirmed (tried on the pad), app (shown by GameSir Connect), manual (from the manual, not yet tried). Source of the manual entries: docs/reference/GameSir-Cyclone-2-manual.pdf (Nov 2024). Edit freely.",
   "groups": [
     { "name": "Modes", "items": [
-      { "combo": "Menu + Share", "does": "Cycle wired mode: XInput (green) → Switch (red) → PS4 (blue)", "status": "confirmed", "tray": true },
+      { "combo": "Hold View + Menu 2 s", "does": "Cycle wired mode: XInput (green) → Switch (red) → PS4 (blue). View/Menu = the old Select/Start", "status": "confirmed", "tray": true },
       { "combo": "Hold M", "does": "Show the current mode colour", "status": "confirmed", "tray": true },
       { "combo": "Hold Home 10 s", "does": "Power off and go back to automatic mode detection", "status": "manual", "tray": false }
     ]},
