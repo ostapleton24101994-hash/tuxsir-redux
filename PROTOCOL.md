@@ -393,8 +393,9 @@ Sent constantly at the report rate (250/500/1000 Hz) on the config node, wired a
 | 7 | 0x01 Home, 0x02 Share, 0x08 L4, 0x10 R4, 0x20 M (M also set byte 39 = 0x82 while held) |
 | 8, 9 | LT, RT as sent, 0–255 |
 | 10–24 | Motion sensors (constantly jittering at rest: gyro and accelerometer, so **motion data is available in XInput mode**). Layout not decoded. |
-| 25–35 | Always 00 in every capture. Unknown. |
-| **36** | **Battery %** over the dongle: 0x58 = 88 while GameSir Connect showed 88% (2026-12-19), and it fell steadily through captures 112–123 (98 → 87). **On the cable it isn't the real level:** it read 100 in every old wired capture and jumped 88 → 99 the moment the cable went in, while GameSir Connect showed **100% with a charging symbol**. So: wired = show "charging", dongle = show this byte. **confirmed by observation** (dongle). Dongle + wall charger not tested yet. |
+| 25–34 | Always 00 in every capture. Unknown. |
+| **35** | **Charging:** 1 while a cable supplies power (PC port, or a wall charger with the pad still on the dongle), 0 on battery. 2026-12-19: dongle on battery = 0 (36 = 88); cable to PC = 1 (36 = 99); dongle + wall charger = 1 (36 = 100), GameSir Connect showing a charging symbol each time it was 1. The old wired captures (000–111) had 0 with 36 = 100: probably *full, not charging*. **confirmed by observation** |
+| **36** | **Battery %** over the dongle: 0x58 = 88 while GameSir Connect showed 88% (2026-12-19), and it fell steadily through captures 112–123 (98 → 87). Jumped 88 → 99 the moment a cable went in (normal for a voltage-based estimate). While charging (byte 35 = 1), GameSir Connect shows a charging symbol and a percentage. **confirmed by observation** |
 | **37** | **Active lighting slot** (0 = I, 1 = II …), the same as lighting record offset 0. Flipped 00 → 01 3 ms after the app wrote slot II in capture 100, and back to 00 after the Phase 5 lights restore. Not charging: stayed 00 when the cable went in. **confirmed by capture** (100) |
 | 38–41 | Follow the lights: 0x33 ×3 at the start, 0x7F while the speed was being changed (097), changing fast while presets and LED colours were edited (099–105), all 00 with lights off. Probably the **live LED output**. 39 = 0x82 while M is held. `guessed` |
 | 42–53 | Always 00. Unknown. |
@@ -413,7 +414,7 @@ Menu + Share cycles the wired mode: XInput (green) → Switch (red) → PS4 (blu
 **Summary:** the 0xFFF0 config channel exists only in XInput mode (wired 3537:1053 and idle dongle 3537:0575). Switch and PS4 modes enumerate as genuine Nintendo/Sony IDs with standard descriptors and no config channel. The mode is remembered per connection type: wireless came up as PS4 while wired was XInput. The manual lists Home + X / Y / A instead and doesn't mention PS4 mode. Holding M shows the mode colour (confirmed: green in XInput).
 
 ## Open questions
-- Battery while on the dongle *and* charging from a wall charger: does byte 36 or anything else show charging?
+- Byte 35 when charging finishes: does it drop to 0 at 100% (as the old wired captures suggest)?
 - The active profile is **not** in the input stream (nothing changed at `0F 07` in captures 109–110): a profile-switch pop-up has to poll `0F 0B 00`.
 - Profile header bytes 0–31 (profile name?) and 34–35; the "on?" bytes in the stick, trigger and motion blocks that never changed.
 - Lighting: the fifth slot-shaped block (497–620), bytes 622–625, slot byte +1, the hidden third colour in each keyframe, slots III–IV (layout assumed).

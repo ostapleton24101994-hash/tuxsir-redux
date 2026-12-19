@@ -35,7 +35,7 @@ Bits of the protocol seen in captures but not yet understood. Some may be featur
 
 - [x] **Battery level:** byte 36 of the input stream (confirmed against GameSir Connect over the dongle; on the cable the pad reports "charging" instead)
 - [x] **Byte 37:** the active lighting slot, not charging
-- [ ] **Charging while on the dongle** (wall charger): is it shown anywhere?
+- [x] **Charging:** byte 35 (1 while plugged in, wired or on the dongle with a wall charger)
 - [ ] **Live LED output:** bytes 38–41 seem to follow the lights as they animate (could drive a live preview in the app)
 - [ ] **Profile name:** the empty 32 bytes at the start of each profile (needed for named profiles in v0.3 and v0.4)
 - [ ] **Hidden lighting data:** a fifth animation slot, a hidden third colour in each keyframe, and a few unexplained bytes
