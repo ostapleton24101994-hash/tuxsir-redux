@@ -171,7 +171,8 @@ mod tests {
     fn patterns() {
         assert!(is_confirmed("left_stick.curve.points"));
         assert!(is_confirmed("buttons.a.map"));
-        assert!(!is_confirmed("right_stick.deadzone.max"));
+        assert!(is_confirmed("right_stick.deadzone.max"));
+        assert!(!is_confirmed("rt.deadzone.max"));
         assert!(is_confirmed("motion.tilt.activate"));
         assert!(is_confirmed("motion.tilt.output"));
         assert!(!is_confirmed("motion.tilt.invert_x"));
