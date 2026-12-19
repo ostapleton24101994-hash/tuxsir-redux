@@ -72,7 +72,9 @@ c0 05 01 09 02 a1 01 85 09 09 01 a1 00 05 09 19 01 29 05 15 00 25 01 95 05 75 01
 - With the pad connected to the dongle in **XInput mode** (green light), the dongle shows up as **3537:100B** ("Xbox 360 Controller for Windows", bcdDevice 1.16). Interface 0 is vendor class (XInput), interface 1 is HID. Idle it's 3537:0575; with the pad in PS4 mode it's 054C:09CC.
 - Its interface 1 HID report descriptor is **byte-for-byte identical to the wired one** (214 bytes; reports 0x0F / 0x10 / 0x12 on usage page 0xFFF0).
 - GameSir Connect configures the pad through the dongle with **exactly the same messages** as over the cable: `0F 09`, `0F 0B`, the `0F 04` reads, `0F 0D`. No extra framing, no dongle-only commands. Every record read through the dongle was identical to the cable read. `confirmed by capture`
-- So the dongle passes config messages straight through. `tuxsir` treats 3537:100B like the cable (`guessed` until a write through the dongle has been tested).
+- So the dongle passes config messages straight through. **`confirmed by write`** (2026-12-19: `tuxsir` read all records and wrote lights slot I brightness through the dongle from Linux; read-back matched).
+- **Firmware answer through the dongle has 8 digits:** pad `0326` (3.2.6) then the dongle's own `0116` (1.1.6, matching its USB bcdDevice 1.16).
+- **Answers get lost now and then over the dongle.** GameSir Connect resends after ~200 ms (capture 112, 42.497 → 42.709), which is probably also why it sends every write twice. `tuxsir` waits 250 ms and resends up to 5 times. Resending is safe: reads change nothing, and a repeated write puts the same bytes in the same place.
 - **Bluetooth:** not checked yet.
 
 ## First look at the config traffic (capture 000)

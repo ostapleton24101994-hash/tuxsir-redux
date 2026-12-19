@@ -112,18 +112,19 @@ pub fn simple_packet(cmd: u8) -> [u8; REPORT_LEN] {
     pad(vec![REPORT_OUT, cmd, 0])
 }
 
-/// Firmware answer `10 0A '0' 00 '3' 00 '2' 00 '6' ...` -> "3.2.6".
-pub fn parse_firmware(ans: &[u8]) -> String {
-    let digits: Vec<char> = ans
-        .iter()
-        .skip(2)
-        .step_by(2)
-        .take_while(|b| b.is_ascii_digit())
-        .map(|b| *b as char)
-        .collect();
-    let s: String = digits.iter().collect();
-    let s = s.trim_start_matches('0');
-    s.chars().map(String::from).collect::<Vec<_>>().join(".")
+/// Firmware answer: ASCII digits separated by NULs. The first four are the
+/// pad (`'0' 00 '3' 00 '2' 00 '6'` -> "3.2.6"); through the 2.4 GHz dongle
+/// four more follow with the dongle's own version (capture 112: "0116" -> "1.1.6").
+pub fn parse_firmware(ans: &[u8]) -> (String, Option<String>) {
+    let digits: Vec<u8> = ans.iter().skip(2).step_by(2).take_while(|b| b.is_ascii_digit()).copied().collect();
+    let fmt = |d: &[u8]| {
+        let s = String::from_utf8_lossy(d).into_owned();
+        let s = s.trim_start_matches('0');
+        s.chars().map(String::from).collect::<Vec<_>>().join(".")
+    };
+    let pad = fmt(&digits[..digits.len().min(4)]);
+    let dongle = (digits.len() >= 8).then(|| fmt(&digits[4..8]));
+    (pad, dongle)
 }
 
 /// A planned write: `data` goes to `offset` in `record`.
@@ -175,8 +176,12 @@ pub fn diff(record: Record, old: &[u8], new: &[u8]) -> Vec<Write> {
 }
 
 /// Short hex form of a packet, trailing zeros trimmed (at least 6 bytes).
+/// Writes always show their full data, even when it ends in zeros.
 pub fn show(p: &[u8]) -> String {
-    let used = p.iter().rposition(|b| *b != 0).map_or(1, |i| i + 1).max(6);
+    let mut used = p.iter().rposition(|b| *b != 0).map_or(1, |i| i + 1).max(6);
+    if p.len() >= 6 && p[0] == REPORT_OUT && p[1] == CMD_WRITE {
+        used = used.max((6 + p[5] as usize).min(p.len()));
+    }
     p[..used].iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(" ")
 }
 
@@ -196,9 +201,17 @@ mod tests {
     }
 
     #[test]
+    fn show_keeps_written_zeros() {
+        assert_eq!(show(&write_packet(Record::Lights, 4, &[0])), "0f 03 20 00 04 01 00");
+        assert_eq!(show(&read_packet(Record::Lights, 0, 0x3a)), "0f 04 20 00 00 3a");
+    }
+
+    #[test]
     fn firmware_parses() {
-        let ans = [0x10, 0x0a, b'0', 0, b'3', 0, b'2', 0, b'6', 0, 0, 0];
-        assert_eq!(parse_firmware(&ans), "3.2.6");
+        let wired = [0x10, 0x0a, b'0', 0, b'3', 0, b'2', 0, b'6', 0, 0, 0];
+        assert_eq!(parse_firmware(&wired), ("3.2.6".into(), None));
+        let dongle = [0x10, 0x0a, b'0', 0, b'3', 0, b'2', 0, b'6', 0, b'0', 0, b'1', 0, b'1', 0, b'6', 0, 0, 0];
+        assert_eq!(parse_firmware(&dongle), ("3.2.6".into(), Some("1.1.6".into())));
     }
 
     #[test]

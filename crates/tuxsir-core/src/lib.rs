@@ -27,7 +27,7 @@ pub enum Error {
     NotFound,
     #[error("no permission to open {0}. Install the udev rule (see README) or log out and back in.")]
     Permission(PathBuf),
-    #[error("the controller didn't answer {0} within 1 s")]
+    #[error("the controller didn't answer {0} (tried 5 times)")]
     Timeout(String),
     #[error("the controller refused {0}")]
     Refused(String),

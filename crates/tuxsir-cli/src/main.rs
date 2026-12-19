@@ -118,6 +118,7 @@ struct Ctx {
     yes: bool,
     allow_guessed: bool,
     firmware: String,
+    dongle_firmware: Option<String>,
 }
 
 fn open(cli: &Cli) -> Result<Ctx> {
@@ -126,11 +127,11 @@ fn open(cli: &Cli) -> Result<Ctx> {
         hid.log = Some(Box::new(|dir: &str, p: &[u8]| eprintln!("  {dir} {}", protocol::show(p))));
     }
     let mut pad = Pad::new(hid);
-    let firmware = pad.firmware()?;
+    let (firmware, dongle_firmware) = pad.firmware()?;
     if !TESTED_FIRMWARE.contains(&firmware.as_str()) {
         eprintln!("warning: firmware {firmware} hasn't been tested with TuxSir Redux (tested: {}). Reading is fine; writes will ask first.", TESTED_FIRMWARE.join(", "));
     }
-    Ok(Ctx { pad, dry_run: cli.dry_run, yes: cli.yes, allow_guessed: cli.allow_guessed, firmware })
+    Ok(Ctx { pad, dry_run: cli.dry_run, yes: cli.yes, allow_guessed: cli.allow_guessed, firmware, dongle_firmware })
 }
 
 fn record(s: &str) -> Result<Record> {
@@ -296,6 +297,9 @@ fn run(cli: Cli) -> Result<()> {
             println!("Device:         {}", ctx.pad.t.path.display());
             let tested = if TESTED_FIRMWARE.contains(&ctx.firmware.as_str()) { "tested" } else { "NOT tested" };
             println!("Firmware:       {} ({tested})", ctx.firmware);
+            if let Some(d) = &ctx.dongle_firmware {
+                println!("Dongle:         firmware {d}");
+            }
             println!("Active profile: {active}");
         }
         Command::Backup { file } => {

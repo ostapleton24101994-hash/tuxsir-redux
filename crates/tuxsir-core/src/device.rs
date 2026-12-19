@@ -17,7 +17,12 @@ pub const PID_WIRED_XINPUT: u16 = 0x1053;
 pub const PID_DONGLE_XINPUT: u16 = 0x100b;
 /// Usage page 0xFFF0 in the report descriptor marks the config interface.
 const VENDOR_PAGE: [u8; 3] = [0x06, 0xf0, 0xff];
-const TIMEOUT: Duration = Duration::from_secs(1);
+/// How long to wait for an answer before resending. Answers normally take
+/// ~25 ms; over the dongle one occasionally gets lost and GameSir Connect
+/// resends after ~200 ms (capture 112). Resending is safe: reads change
+/// nothing and a repeated write puts the same bytes in the same place.
+const ANSWER_WAIT: Duration = Duration::from_millis(250);
+const ATTEMPTS: usize = 5;
 
 /// How the pad is connected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,16 +101,12 @@ impl Hidraw {
     }
 }
 
-impl Transport for Hidraw {
-    fn xfer(&mut self, packet: &[u8; REPORT_LEN], answer: Option<u8>) -> Result<Vec<u8>, Error> {
-        if let Some(log) = &mut self.log {
-            log("PC->pad", packet);
-        }
-        self.file.write_all(packet)?;
-        let Some(want) = answer else { return Ok(Vec::new()) };
+impl Hidraw {
+    /// Wait up to ANSWER_WAIT for a `10 <want>` answer.
+    fn answer(&mut self, want: u8) -> Result<Option<Vec<u8>>, Error> {
         let start = Instant::now();
         let mut buf = [0u8; 128];
-        while let Some(left) = TIMEOUT.checked_sub(start.elapsed()) {
+        while let Some(left) = ANSWER_WAIT.checked_sub(start.elapsed()) {
             if !self.wait_readable(left)? {
                 break;
             }
@@ -115,7 +116,33 @@ impl Transport for Hidraw {
                 if let Some(log) = &mut self.log {
                     log("pad->PC", &buf[..n]);
                 }
-                return Ok(buf[..n].to_vec());
+                return Ok(Some(buf[..n].to_vec()));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Throw away anything already waiting (e.g. a late answer to an earlier resend).
+    fn drain(&mut self) -> Result<(), Error> {
+        let mut buf = [0u8; 128];
+        while self.wait_readable(Duration::ZERO)? {
+            let _ = self.file.read(&mut buf)?;
+        }
+        Ok(())
+    }
+}
+
+impl Transport for Hidraw {
+    fn xfer(&mut self, packet: &[u8; REPORT_LEN], answer: Option<u8>) -> Result<Vec<u8>, Error> {
+        self.drain()?;
+        for attempt in 0..ATTEMPTS {
+            if let Some(log) = &mut self.log {
+                log(if attempt == 0 { "PC->pad" } else { "PC->pad (resend)" }, packet);
+            }
+            self.file.write_all(packet)?;
+            let Some(want) = answer else { return Ok(Vec::new()) };
+            if let Some(a) = self.answer(want)? {
+                return Ok(a);
             }
         }
         Err(Error::Timeout(protocol::show(packet)))
@@ -132,7 +159,8 @@ impl<T: Transport> Pad<T> {
         Pad { t }
     }
 
-    pub fn firmware(&mut self) -> Result<String, Error> {
+    /// Pad firmware, and the dongle's when connected through it.
+    pub fn firmware(&mut self) -> Result<(String, Option<String>), Error> {
         let a = self.t.xfer(&protocol::simple_packet(protocol::CMD_FIRMWARE), Some(protocol::ANS_FIRMWARE))?;
         Ok(protocol::parse_firmware(&a))
     }
