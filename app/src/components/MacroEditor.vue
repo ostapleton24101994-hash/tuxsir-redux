@@ -28,7 +28,7 @@ void props;
           <input type="number" min="0" max="65535" v-model.number="a.gap_ms" />
           <button class="x" @click="m.actions.splice(i, 1)">×</button>
         </div>
-        <button v-if="m.actions.length < MAX" class="add" @click="m.actions.push({ key: 'a', hold_ms: 100, gap_ms: 100 })">+ Add step</button>
+        <KeyPicker v-if="m.actions.length < MAX" :model-value="undefined" @update:model-value="(v) => v && m.actions.push({ key: v, hold_ms: 100, gap_ms: 100 })" label="+ Add step" />
       </div>
     </Field>
   </template>

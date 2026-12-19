@@ -20,7 +20,7 @@ const turboOn = computed({ get: () => b.value.turbo, set: (v) => { b.value.turbo
         <KeyPicker v-model="b.map[i]" />
         <button class="x" title="Remove" @click="b.map.splice(i, 1)">×</button>
       </div>
-      <button v-if="b.map.length < 3" class="add" @click="b.map.push('a')">{{ b.map.length ? '+ Also press another (up to 3)' : 'Remap…' }}</button>
+      <KeyPicker v-if="b.map.length < 3" :model-value="undefined" @update:model-value="(v) => v && b.map.push(v)" :label="b.map.length ? '+ Also press another (up to 3)' : 'Remap…'" />
     </div>
   </Field>
   <Field label="Turbo" :path="P('turbo')" inline><Toggle v-model="turboOn" /></Field>

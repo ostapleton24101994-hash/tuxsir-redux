@@ -3,7 +3,7 @@
 // visual tabs like GameSir Connect: Controller, Keyboard, Numpad & media, Mouse.
 import { ref, computed } from "vue";
 import { BUTTON_LABELS } from "../types";
-const props = defineProps<{ allowNone?: boolean }>();
+const props = defineProps<{ allowNone?: boolean; label?: string }>();
 const model = defineModel<string>();
 const show = ref(false);
 
@@ -56,7 +56,8 @@ void props;
 </script>
 
 <template>
-  <button class="kp" type="button" @click="openPicker"><span>{{ current }}</span><i>▾</i></button>
+  <button v-if="label" class="add" type="button" @click="openPicker">{{ label }}</button>
+  <button v-else class="kp" type="button" @click="openPicker" title="Change"><kbd>{{ current }}</kbd><small>Change</small></button>
   <Teleport to="body">
     <div v-if="show" class="veil" @click.self="show = false">
       <div class="pick">
@@ -105,8 +106,11 @@ void props;
 </template>
 
 <style scoped>
-.kp { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; }
-.kp i { font-style: normal; opacity: 0.6; }
+.kp { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: transparent; border: 1px dashed #3a3d44; padding: 5px 8px; }
+.kp kbd { background: #2b2e35; border: 1px solid #454952; border-bottom-width: 3px; border-radius: 6px; padding: 3px 9px; font: 600 13px system-ui; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kp small { color: #8b8f98; font-size: 12px; }
+.kp:hover small { color: #e6e7ea; }
+.add { background: transparent; justify-self: start; }
 .veil { position: fixed; inset: 0; background: #0008; display: grid; place-items: center; z-index: 40; }
 .pick { --accent: #e0463f; width: min(860px, 94vw); background: #1a1b1f; border: 1px solid #2f323a; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 60px #000a; color: #e6e7ea; font: 14px system-ui, "Noto Sans", sans-serif; }
 .pick button { background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 7px; padding: 8px 6px; font: inherit; font-size: 12.5px; cursor: pointer; min-width: 0; }
