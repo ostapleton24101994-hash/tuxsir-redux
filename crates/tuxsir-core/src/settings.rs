@@ -103,7 +103,7 @@ pub fn changes(old: &Value, new: &Value) -> Vec<Change> {
         .filter(|k| a.get(*k) != b.get(*k))
         .map(|k| {
             // Removing keyframes only lowers the (confirmed) count byte, so a
-            // vanished keyframe is fine. Added keyframes 2-5 are still guessed.
+            // vanished keyframe is fine.
             let confirmed = is_confirmed(k) || (k.contains(".keyframes.") && !b.contains_key(k));
             Change { path: k.clone(), old: a.get(k).cloned(), new: b.get(k).cloned(), confirmed }
         })
