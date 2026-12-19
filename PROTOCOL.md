@@ -443,6 +443,8 @@ Sent by GameSir Connect on page changes (capture 117, too) and three times in ca
 
 **Summary:** the 0xFFF0 config channel exists only in XInput mode (wired 3537:1053 and idle dongle 3537:0575). Switch and PS4 modes enumerate as genuine Nintendo/Sony IDs with standard descriptors and no config channel. The mode is remembered per connection type: wireless came up as PS4 while wired was XInput. The manual lists Home + X / Y / A instead and doesn't mention PS4 mode. Holding M shows the mode colour (confirmed: green in XInput).
 
+**Settings apply in every mode.** The pad applies its active profile (remaps, paddles, deadzones, turbo…) internally before building the report for whichever mode it presents: L4/R4 mappings work in PS4 mode (Owen, 2026-12-19). Only configuring it is XInput-only.
+
 ## Firmware 3.5.6 (2026-12-19)
 
 Owen updated the pad from 3.2.6 to **3.5.6** with GameSir Connect (wired). During the update the pad reconnected as its bootloader, `4C4A:2342` "BR23UBOOT1.00", which had to be redirected to the VM by hand. Nothing was captured during the update. Afterwards (capture 124):
