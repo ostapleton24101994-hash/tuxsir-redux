@@ -393,6 +393,11 @@ Sent constantly at the report rate (250/500/1000 Hz) on the config node, wired a
 | 7 | 0x01 Home, 0x02 Share, 0x08 L4, 0x10 R4, 0x20 M (M also set byte 39 = 0x82 while held) |
 | 8, 9 | LT, RT as sent, 0–255 |
 | 10–24 | Motion sensors (constantly jittering at rest: gyro and accelerometer, so **motion data is available in XInput mode**). Layout not decoded. |
+| 25–35 | Always 00 in every capture. Unknown. |
+| **36** | **Battery %, probably.** 0x64 = 100 in every wired capture (000–111); over the dongle it fell steadily as the session went on: 0x62 (98, capture 112) → 0x5A (90) → 0x59 → 0x58 → 0x57 (87, capture 123). `guessed` (strong): confirm against GameSir Connect's battery icon. |
+| 37 | 00 in captures 000–099 and 112–123, 01 in 100–111 (all wired). Unknown: charging state? `guessed` |
+| 38–41 | Follow the lights: 0x33 ×3 at the start, 0x7F while the speed was being changed (097), changing fast while presets and LED colours were edited (099–105), all 00 with lights off. Probably the **live LED output**. 39 = 0x82 while M is held. `guessed` |
+| 42–53 | Always 00. Unknown. |
 | 54–57 | Left X, Y, right X, Y **raw** (before deadzone; jitters slightly at rest while 1–4 stay at 0x80) |
 | 58–60 | Buttons **as physically pressed**, same bits as 5–7. Differ from 5–7 when remapped: L4 mapped to LB gave 60 = 0x08 but 6 = 0x01 |
 | 61, 62 | LT, RT raw |
@@ -408,5 +413,11 @@ Menu + Share cycles the wired mode: XInput (green) → Switch (red) → PS4 (blu
 **Summary:** the 0xFFF0 config channel exists only in XInput mode (wired 3537:1053 and idle dongle 3537:0575). Switch and PS4 modes enumerate as genuine Nintendo/Sony IDs with standard descriptors and no config channel. The mode is remembered per connection type: wireless came up as PS4 while wired was XInput. The manual lists Home + X / Y / A instead and doesn't mention PS4 mode. Holding M shows the mode colour (confirmed: green in XInput).
 
 ## Open questions
+- Input stream byte 36: battery %? Byte 37: charging? (see "Input stream")
+- Profile header bytes 0–31 (profile name?) and 34–35; the "on?" bytes in the stick, trigger and motion blocks that never changed.
+- Lighting: the fifth slot-shaped block (497–620), bytes 622–625, slot byte +1, the hidden third colour in each keyframe, slots III–IV (layout assumed).
+- Button codes 13 and 17 (probably Home and L4); target 3 (181); the 152 bytes after the L4 slot (macro, partly decoded); LT/RT remap bytes.
+- `0F 0D 01 01` (sent on page changes, no reply).
+- The motion data in input stream bytes 10–24.
 - Wireless came up in PS4 mode while wired came up in XInput. Does the pad keep a separate mode per connection type?
 - What is the dongle's 0x41 channel for?

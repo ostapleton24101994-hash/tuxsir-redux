@@ -29,6 +29,21 @@ Nothing here has a date attached. Milestones are rough groupings, and the order 
 - [ ] Flathub (maybe)
 - [ ] **Latest firmware:** back up, update the maintainer's pad through GameSir Connect, re-check the protocol with a fresh capture, and add the new version to the tested list
 
+## Unknowns to identify
+
+Bits of the protocol seen in captures but not yet understood. Some may be features GameSir Connect doesn't show. They are worked out by listening (captures), never by guessing writes.
+
+- [ ] **Battery level:** very likely byte 36 of the input stream (100 on the cable, falling steadily over the dongle). Confirm against GameSir Connect, then it unlocks the battery tray feature in v0.3
+- [ ] **Charging state:** possibly byte 37
+- [ ] **Live LED output:** bytes 38–41 seem to follow the lights as they animate (could drive a live preview in the app)
+- [ ] **Profile name:** the empty 32 bytes at the start of each profile (needed for named profiles in v0.3 and v0.4)
+- [ ] **Hidden lighting data:** a fifth animation slot, a hidden third colour in each keyframe, and a few unexplained bytes
+- [ ] **Never-changed switches:** several "on?" bytes in the stick, trigger and motion settings that the app never touches
+- [ ] **Home and L4 button codes** (13 and 17, probably), a third remap target, LT/RT remaps
+- [ ] **`0F 0D 01 01`:** a command the app sends on page changes. Probably just UI
+- [ ] **The dongle's second channel** (report 0x41): pairing or dongle settings?
+- [ ] **Motion data** in the input stream (also listed under v0.5)
+
 ## v0.3: Desktop integration
 
 Things GameSir Connect can't do:
