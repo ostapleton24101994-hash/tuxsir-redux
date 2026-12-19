@@ -1,4 +1,4 @@
-//! Talking to the pad over Linux hidraw. Wired XInput mode only for now.
+//! Talking to the pad over Linux hidraw: by cable or through the 2.4 GHz dongle, XInput mode.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write as _};
@@ -10,8 +10,11 @@ use crate::protocol::{self, Record, Write, REPORT_LEN};
 use crate::Error;
 
 pub const VID: u16 = 0x3537;
-/// Wired, XInput mode. The config channel only exists in this mode.
+/// Wired, XInput mode. The config channel only exists in XInput mode.
 pub const PID_WIRED_XINPUT: u16 = 0x1053;
+/// The 2.4 GHz dongle while the pad is connected to it in XInput mode
+/// (3537:0575 when idle). Same config channel, messages passed straight through.
+pub const PID_DONGLE_XINPUT: u16 = 0x100b;
 /// Usage page 0xFFF0 in the report descriptor marks the config interface.
 const VENDOR_PAGE: [u8; 3] = [0x06, 0xf0, 0xff];
 const TIMEOUT: Duration = Duration::from_secs(1);
@@ -20,27 +23,32 @@ const TIMEOUT: Duration = Duration::from_secs(1);
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Connection {
     WiredXInput,
+    DongleXInput,
 }
 
 impl std::fmt::Display for Connection {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Connection::WiredXInput => write!(f, "wired USB, XInput mode"),
+            Connection::DongleXInput => write!(f, "2.4 GHz dongle, XInput mode"),
         }
     }
 }
 
-/// Find the hidraw node of the pad's config interface.
+/// Find the hidraw node of the pad's config interface. A cable connection
+/// wins over the dongle if both are present.
 pub fn find() -> Option<(PathBuf, Connection)> {
-    let want = format!("HID_ID=0003:{:08X}:{:08X}", VID, PID_WIRED_XINPUT);
     let mut nodes: Vec<_> = fs::read_dir("/sys/class/hidraw").ok()?.flatten().collect();
     nodes.sort_by_key(|e| e.file_name());
-    for e in nodes {
-        let dev = e.path().join("device");
-        let uevent = fs::read_to_string(dev.join("uevent")).unwrap_or_default();
-        let desc = fs::read(dev.join("report_descriptor")).unwrap_or_default();
-        if uevent.lines().any(|l| l == want) && desc.windows(3).any(|w| w == VENDOR_PAGE) {
-            return Some((PathBuf::from("/dev").join(e.file_name()), Connection::WiredXInput));
+    for (pid, conn) in [(PID_WIRED_XINPUT, Connection::WiredXInput), (PID_DONGLE_XINPUT, Connection::DongleXInput)] {
+        let want = format!("HID_ID=0003:{:08X}:{:08X}", VID, pid);
+        for e in &nodes {
+            let dev = e.path().join("device");
+            let uevent = fs::read_to_string(dev.join("uevent")).unwrap_or_default();
+            let desc = fs::read(dev.join("report_descriptor")).unwrap_or_default();
+            if uevent.lines().any(|l| l == want) && desc.windows(3).any(|w| w == VENDOR_PAGE) {
+                return Some((PathBuf::from("/dev").join(e.file_name()), conn));
+            }
         }
     }
     None

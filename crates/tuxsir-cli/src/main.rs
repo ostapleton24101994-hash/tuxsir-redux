@@ -19,7 +19,7 @@ use tuxsir_core::{FileInfo, SettingsFile};
 /// Read and change the settings stored on a GameSir Cyclone 2 controller.
 ///
 /// Unofficial: not affiliated with or endorsed by GameSir. Works with the
-/// controller plugged in by cable, in XInput mode (green light).
+/// controller connected by cable or the 2.4 GHz dongle, in XInput mode (green light).
 #[derive(Parser)]
 #[command(name = "tuxsir", version, about, long_about)]
 pub struct Cli {

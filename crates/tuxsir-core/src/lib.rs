@@ -23,7 +23,7 @@ pub use protocol::Record;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("controller not found. Plug it in with a cable, make sure it's in XInput mode (green light; Menu + Share cycles modes), and that no virtual machine has it.")]
+    #[error("controller not found. Connect it by cable or the 2.4 GHz dongle, make sure it's in XInput mode (green light; Menu + Share cycles modes), and that no virtual machine has it.")]
     NotFound,
     #[error("no permission to open {0}. Install the udev rule (see README) or log out and back in.")]
     Permission(PathBuf),
