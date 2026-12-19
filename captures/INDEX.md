@@ -124,3 +124,10 @@ The raw files stay private. **Published copies** are in `public/` as `NNN_name.p
 | 114_lights_preset_pulse.pcapng | 2026-12-19 | usbmon1 | 1.17 (dongle) | Pulse preset at 19.4 s (2 keyframes, speed 5). Earlier: L4 pressed on the pad and the Lights tab clicked, which sent unknown `0F 0D 01 01` ×3 (5.4 s, 13.0 s). | Preset only |
 | 115_lights_preset_standoff.pcapng | 2026-12-19 | usbmon1 | 1.17 (dongle) | Standoff preset (1 keyframe, speed 10). | Yes |
 | 116_lights_preset_alarm.pcapng | 2026-12-19 | usbmon1 | 1.17 (dongle) | Alarm preset (6 keyframes, speed 18). | Yes |
+| 117_vibration_right.pcapng | 2026-12-19 | usbmon1 | 1.17 (dongle) | Right grip vibration level 3 → 2: offset 33 = 0x32. The pad dropped off the dongle ~10 s later (end of capture). | Yes |
+| 118_lt_deadzone_max.pcapng | 2026-12-19 | usbmon1 | 1.19 (dongle) | LT deadzone max 95 → 80: offset 498 (plus recomputed curve points). | Yes |
+| 119_lt_hair_trigger_max.pcapng | 2026-12-19 | usbmon1 | 1.19 (dongle) | LT hair trigger switched on (506 = 0x81, adaptive) at 66.9 s, then max 90 → 70 at 71–73.5 s: offset 508. Separable. | Yes |
+| 120_lt_curve_preset.pcapng | 2026-12-19 | usbmon1 | 1.19 (dongle) | LT curve linear → concave/convex: 510 = 01, 511 = 64, points. | Yes |
+| 121_lt_anti_deadzone.pcapng | 2026-12-19 | usbmon1 | 1.19 (dongle) | LT anti-deadzone initial 0 → 10: offset 499. | Yes |
+| 122_lt_anti_deadzone_max.pcapng | 2026-12-19 | usbmon1 | 1.19 (dongle) | LT anti-deadzone max 100 → 80: offset 500. | Yes |
+| 123_aim_deadzone.pcapng | 2026-12-19 | usbmon1 | 1.19 (dongle) | Aim deadzone initial 10 → 20: offset 618 (plus recomputed curve points). | Yes |

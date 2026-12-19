@@ -117,7 +117,7 @@ Baseline (capture 000, profile 2): bytes 0–31 all 00; 32–35 `4B 4B 00 00`; 3
 |---|---|---|---|
 | 0–31 | 00… | Profile name? (empty) | guessed |
 | **32** | **4B (75)** | **Left grip vibration %**: the app slider shows levels 0–4, stored as 0/25/50/75/100 (00/19/32/4B/64). Captures 048–049. | **confirmed by capture** |
-| 33 | 4B (75) | Right grip vibration % (same encoding) | guessed (high confidence) |
+| **33** | **4B (75)** | **Right grip vibration %**, same encoding (level 3 → 2 wrote 0x32). Capture 117. | **confirmed by capture** |
 | 34–35 | 00 00 | ? | guessed |
 | **46** | **02** | **Report rate:** 0 = 250 Hz, 1 = 500 Hz, 2 = 1000 Hz. Captures 045–047; the state stream rate changed instantly to match. | **confirmed by capture** (and by observed effect) |
 
@@ -137,7 +137,7 @@ Base offset 550 (0x0226). From the baseline read (capture 000, profile 2) and th
 | **555** | **00** | **Anti-deadzone initial, %.** Captures 007–008: 0 → 20 (0x14) → 0. | **confirmed by capture** |
 | **556** | **64 (100)** | **Anti-deadzone max, %.** Captures 009–010: 100 → 80 (0x50) → 100. | **confirmed by capture** |
 | 557 | 01 | ? (curve on?) Never changed. | guessed |
-| **558** | **00** | **Curve preset:** 0 = linear (button 1), 1 = button 2 ("accelerating", below the diagonal), 2 = button 3 (S-curve), 3 = custom (button 4). Captures 011, 013, 015, 017. | **confirmed by capture** |
+| **558** | **00** | **Curve preset:** 0 = linear, 1 = concave/convex, 2 = S-curve, 3 = custom (GameSir Connect's names, same for sticks and triggers). Captures 011, 013, 015, 017. | **confirmed by capture** |
 | **559** | **64 (100)** | **Curve strength** (the unlabelled slider under presets 2/3), 0–100; 50 = straight line. Linear keeps 100. Captures 012, 014. | **confirmed by capture** |
 | **560–569** | 00 00, 28 29, 80 80, D7 D6, FF FF | **5 curve points as (x, y) byte pairs on 0–255.** Ends are always (0,0) and (255,255). The app computes the middle three from preset + strength + deadzones and always sends them; the pad just uses the points. Custom (preset 3) lets you drag the middle three: capture 016 moved point 3 (bytes 564–565) from (128,128) to (116,176). | **confirmed by capture** |
 
@@ -218,40 +218,45 @@ Clicking a preset makes the app write the whole slot body (header + colours) in 
 
 ## Profile record: motion (gyro)
 
-Two 33-byte blocks: **Aim at 614**, **Tilt at 647**. Tilt's position is proven (activate byte, and the curve tidy in capture 094), so Tilt fields confirmed on Aim are **`confirmed by mirror`** (activate button, X axis, output). Each one = 3 motion bytes + the same 30-byte layout as a stick block *without* the stick's first two bytes (i.e. stick offsets 552–581 → motion offsets +3…+32).
+Two 33-byte blocks: **Aim at 614**, **Tilt at 647**. Tilt's position is proven (activate byte, and the curve tidy in capture 094), so Tilt fields confirmed on Aim are **`confirmed by mirror`** too. Each one = 3 motion bytes + the same 30-byte layout as a stick block *without* the stick's first two bytes (i.e. stick offsets 552–581 → motion offsets +3…+32).
 
 | Aim offset | Tilt | Baseline | Meaning | Status |
 |---|---|---|---|---|
 | **614** | **647** | 00 | **Activate method:** 0 off, 1 hold to turn on, 2 press to switch, 3 always on | **confirmed by capture** (084, 092, 094) |
 | **615** | 648 | 00 | **Activate button** (button code, e.g. 0x13 = LT; FF = none) | **confirmed by capture** (085, 093) |
 | **616** | 649 | 02 | **X-axis output mode (bit mask):** 1 = roll, 2 = yaw, 3 = yaw + roll. App cycles yaw → roll → yaw+roll. | **confirmed by capture** (087–089) |
-| 617–621 | 650–654 | 01 0A 64 00 64 | Deadzone on? / initial / max / anti initial / anti max | guessed (same as sticks) |
-| 622–634 | 655–667 | 01 00 64 + 5 points | Curve: ? / preset / strength / points | guessed (same as sticks) |
-| 635–637 | 668–670 | 01 00 00 | ? / invert X / invert Y | guessed (same as sticks) |
-| 638 | 671 | 32 | X/Y sensitivity scale | guessed (same as sticks) |
-| 639 | 672 | 32 | Mouse DPI | guessed (same as sticks) |
+| 617 | 650 | 01 | Deadzone on? | guessed |
+| **618–621** | 651–654 | 0A 64 00 64 | **Deadzone initial / max / anti initial / anti max.** Aim deadzone initial 10 → 20 wrote 618 (capture 123); the rest **confirmed by mirror** (stick layout, with the block anchored at 618 and 640). | **confirmed by capture** (618) / **by mirror** |
+| 622 | 655 | 01 | ? (curve on?) | guessed |
+| **623–634** | 656–667 | 00 64 + 5 points | **Curve:** preset / strength / points | **confirmed by mirror** |
+| 635 | 668 | 01 | ? | guessed |
+| **636–637** | 669–670 | 00 00 | **Invert X / invert Y** | **confirmed by mirror** |
+| **638** | 671 | 32 | **X/Y sensitivity scale** | **confirmed by mirror** |
+| **639** | 672 | 32 | **Mouse DPI** | **confirmed by mirror** |
 | **640** | 673 | 01 | **Output:** 1 left stick, 2 right stick, 3 direction buttons, 4 mouse | **confirmed by capture** (090–091, 093) |
-| 641–646 | 674–679 | 00… | ? / direction keys | guessed (same as sticks) |
+| 641 | 674 | 00 | ? | guessed |
+| **642–646** | 675–679 | 00… | **Direction keys** (up, down, left, right, centre) | **confirmed by mirror** |
 
 The app tidies curve points just from viewing a tab (Tilt, capture 094; also RT in 038).
 
 ## Profile record: triggers
 
-LT block at offset **494**, RT block at **522** (28 bytes each). RT's position is proven by capture 038 (the app tidied RT's curve points at 542–547, the mirror of LT's 514–519), so RT fields confirmed on LT are **`confirmed by mirror`** (deadzone initial, hair trigger mode and initial). Baseline (capture 000, profile 2), LT: `00 00 01 05 5F 00 64 00 00 00 00 00 00 0A 5A 01 00 64 00 00 39 40 80 80 C6 BF FF FF`
+LT block at offset **494**, RT block at **522** (28 bytes each). RT's position is proven by capture 038 (the app tidied RT's curve points at 542–547, the mirror of LT's 514–519), so RT fields confirmed on LT are **`confirmed by mirror`** (all of them, after captures 118–122). Baseline (capture 000, profile 2), LT: `00 00 01 05 5F 00 64 00 00 00 00 00 00 0A 5A 01 00 64 00 00 39 40 80 80 C6 BF FF FF`
 
 | LT offset | Baseline | Meaning | Status |
 |---|---|---|---|
 | 494–495 | 00 00 | ? (turbo on, turbo speed?) | guessed |
 | 496 | 01 | ? (deadzone on?) | guessed |
 | **497** | **05** | **Deadzone initial, %.** 5 → 20 → 5. Captures 038–039. | **confirmed by capture** |
-| 498 | 5F (95) | Deadzone max, % (the app shows 95) | guessed (same pattern as sticks) |
-| 499 | 00 | Anti-deadzone initial, % | guessed |
-| 500 | 64 | Anti-deadzone max, % | guessed |
+| **498** | **5F (95)** | **Deadzone max, %.** 95 → 80 (capture 118). | **confirmed by capture** |
+| **499** | **00** | **Anti-deadzone initial, %.** 0 → 10 (capture 121). | **confirmed by capture** |
+| **500** | **64** | **Anti-deadzone max, %.** 100 → 80 (capture 122). | **confirmed by capture** |
 | 501–505 | 00… | ? (mapping / toggle?) | guessed |
 | **506** | **00** | **Hair trigger mode:** 0x00 off, 0x81 adaptive, 0x82 fixed (bit 7 = on, bit 0 = adaptive, bit 1 = fixed). Captures 040, 041, 044. | **confirmed by capture** |
 | **507** | **0A (10)** | **Hair trigger initial, %.** 10 → 20 → 10. Captures 042–043. | **confirmed by capture** |
-| 508 | 5A (90) | Hair trigger max, % (the app shows 90) | guessed |
-| 509–521 | 01 00 64, 00 00 39 40 80 80 C6 BF FF FF | Curve: ? / preset / strength / 5 points (same as sticks) | guessed |
+| **508** | **5A (90)** | **Hair trigger max, %.** 90 → 70 (capture 119). | **confirmed by capture** |
+| 509 | 01 | ? (curve on?) Never changed. | guessed |
+| **510–521** | 00 64, 00 00 39 40 80 80 C6 BF FF FF | **Curve:** preset (0 linear, 1 concave/convex, 2 S-curve, 3 custom) / strength / 5 points, as for the sticks. Linear → concave/convex wrote `01 64 00 00 5F 17 B1 4F EB A1` (capture 120). | **confirmed by capture** |
 
 The app writes the deadzone together with recomputed curve points, exactly as for the sticks: `0F 03 02 01 F1 17 | 14 5F 00 64 …`.
 
@@ -377,7 +382,7 @@ In the app, picking a target closes the picker straight away, and clicking the t
 
 ## Unknown: `0F 0D 01 01`
 
-Sent by GameSir Connect three times in capture 114, around the moment L4 was pressed on the controller (the app jumped to that button's page) and the Lights tab was clicked. No reply other than the usual. Probably UI-related (page or button-detect), not a setting. **Not decoded; never send it.**
+Sent by GameSir Connect on page changes (capture 117, too) and three times in capture 114, around the moment L4 was pressed on the controller (the app jumped to that button's page) and the Lights tab was clicked. No reply other than the usual. Probably UI-related (page or button-detect), not a setting. **Not decoded; never send it.**
 
 ## Mode switching (observed)
 

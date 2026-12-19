@@ -154,10 +154,10 @@ watch(lights, () => schedule("lights", lights), { deep: true });
 
 // Same list as tuxsir-core settings.rs: settings confirmed by capture or write.
 const CONFIRMED = [
-  "report_rate", "vibration.left", "left_stick.**", "right_stick.**",
-  "lt.deadzone.initial", "lt.hair_trigger.mode", "lt.hair_trigger.initial", "rt.deadzone.initial", "rt.hair_trigger.mode", "rt.hair_trigger.initial",
+  "report_rate", "vibration.left", "vibration.right", "left_stick.**", "right_stick.**",
+  "lt.**", "rt.**",
   "buttons.*.turbo", "buttons.*.turbo_hz", "buttons.*.map", "buttons.*.continuous",
-  "macros.l4.**", "macros.r4.**", "motion.*.activate", "motion.*.activate_button", "motion.*.x_axis", "motion.*.output",
+  "macros.l4.**", "macros.r4.**", "motion.**",
   "lights.active_slot", "lights.audio_reactive", "lights.pick_up_to_wake", "lights.sleep_minutes",
   "lights.slots.*.speed", "lights.slots.*.brightness", "lights.slots.*.keyframes.*.*",
 ];

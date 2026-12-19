@@ -5,14 +5,13 @@ import { ref } from "vue";
 import type { Curve } from "../types";
 import Field from "./Field.vue";
 import Seg from "./Seg.vue";
-const props = defineProps<{ path: string }>();
+const props = defineProps<{ path: string; labels?: [string, string, string, string] }>();
 const curve = defineModel<Curve>({ required: true });
 const svg = ref<SVGSVGElement>();
 let dragging = -1;
-const presets = [
-  { v: "linear", label: "Linear" }, { v: "accelerate", label: "Accelerate" },
-  { v: "s_curve", label: "S-curve" }, { v: "custom", label: "Custom" },
-];
+// Names as GameSir Connect shows them (they differ between sticks and triggers).
+const names = props.labels ?? ["Linear", "Concave / convex", "S-curve", "Custom"];
+const presets = ["linear", "accelerate", "s_curve", "custom"].map((v, i) => ({ v, label: names[i] }));
 function move(e: PointerEvent) {
   if (dragging < 0 || !svg.value) return;
   const r = svg.value.getBoundingClientRect();
