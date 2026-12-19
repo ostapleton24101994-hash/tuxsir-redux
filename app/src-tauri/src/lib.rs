@@ -19,6 +19,8 @@ struct Session {
     pad: Pad<Hidraw>,
     info: Info,
     cache: HashMap<Record, Vec<u8>>,
+    /// When the last live input report arrived (to notice a quiet stream).
+    last_input: std::time::Instant,
 }
 
 #[derive(Default)]
@@ -83,16 +85,22 @@ fn with_session<T>(state: &State<AppState>, f: impl FnOnce(&mut Session) -> Res<
     r
 }
 
-fn take_full_backup(s: &mut Session, file: &PathBuf) -> Res<()> {
+/// Read every record and save them; returns a CLI-style report.
+fn take_full_backup(s: &mut Session, file: &PathBuf) -> Res<Vec<String>> {
+    let mut log = vec![format!("Backing up the controller (firmware {})", s.info.firmware)];
     let mut recs = Vec::new();
     for r in Record::all() {
         let b = s.pad.read(r).map_err(err)?;
+        log.push(format!("  read {:<9} {} bytes", r.name(), b.len()));
         s.cache.insert(r, b.clone());
         recs.push((r, b));
     }
     let b = Backup::new(chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(), s.info.firmware.clone(), &recs);
     fs::create_dir_all(file.parent().unwrap()).map_err(err)?;
-    fs::write(file, b.to_toml()).map_err(err)
+    fs::write(file, b.to_toml()).map_err(err)?;
+    log.push(format!("Saved to {}", file.display()));
+    log.push("Done.".into());
+    Ok(log)
 }
 
 fn to_json(v: &toml::Value) -> Res<serde_json::Value> {
@@ -130,7 +138,7 @@ fn connect(state: State<AppState>) -> Res<Info> {
     let active_profile = pad.active_profile().map_err(err)?;
     let tested = TESTED_FIRMWARE.contains(&firmware.as_str());
     let info = Info { connected: true, connection, firmware, dongle_firmware, tested, active_profile, device, first_backup: None };
-    let mut s = Session { pad, info, cache: HashMap::new() };
+    let mut s = Session { pad, info, cache: HashMap::new(), last_input: std::time::Instant::now() };
     let has_backup = fs::read_dir(backup_dir()).map(|d| d.flatten().any(|e| e.path().extension().is_some_and(|x| x == "toml"))).unwrap_or(false);
     if !has_backup {
         let f = backup_dir().join(format!("first-backup-{}.toml", stamp()));
@@ -222,7 +230,23 @@ fn apply(state: State<AppState>, rec: String, settings_json: serde_json::Value, 
 #[tauri::command]
 fn input_state(state: State<AppState>) -> Option<protocol::Input> {
     let mut g = state.session.lock().ok()?;
-    g.as_mut()?.pad.input().ok().flatten()
+    let s = g.as_mut()?;
+    match s.pad.input().ok().flatten() {
+        Some(i) => {
+            s.last_input = std::time::Instant::now();
+            Some(i)
+        }
+        None => {
+            // Quiet for 2 s: reopen the device (recovers from a stalled stream).
+            if s.last_input.elapsed() > std::time::Duration::from_secs(2) {
+                if let Ok(h) = Hidraw::open() {
+                    s.pad = Pad::new(h);
+                }
+                s.last_input = std::time::Instant::now();
+            }
+            None
+        }
+    }
 }
 
 #[tauri::command]
@@ -240,10 +264,9 @@ fn switch_profile(state: State<AppState>, n: u8) -> Res<u8> {
 }
 
 #[tauri::command]
-fn backup(state: State<AppState>) -> Res<String> {
+fn backup(state: State<AppState>) -> Res<Vec<String>> {
     let f = backup_dir().join(format!("backup-{}.toml", stamp()));
-    with_session(&state, |s| take_full_backup(s, &f))?;
-    Ok(f.display().to_string())
+    with_session(&state, |s| take_full_backup(s, &f))
 }
 
 #[derive(Serialize)]
@@ -287,24 +310,55 @@ fn list_library() -> Vec<FileEntry> {
 
 /// Restore a full backup: writes only what differs, record by record, and checks.
 #[tauri::command]
-fn restore(state: State<AppState>, path: String) -> Res<usize> {
+fn restore(state: State<AppState>, path: String) -> Res<Vec<String>> {
     read_only()?;
     let b = Backup::from_toml(&fs::read_to_string(&path).map_err(err)?).map_err(err)?;
-    with_session(&state, |s| {
-        let mut written = 0;
+    // A CLI-style report, line by line, for the app to show.
+    let mut log = vec![format!("Restoring {}", path.rsplit('/').next().unwrap_or(&path))];
+    let res = with_session(&state, |s| {
         for (r, want) in b.records().map_err(err)? {
             let have = s.pad.read(r).map_err(err)?;
-            for w in protocol::diff(r, &have, &want) {
-                s.pad.write(&w).map_err(err)?;
-                written += 1;
+            let writes = protocol::diff(r, &have, &want);
+            if writes.is_empty() {
+                log.push(format!("{}: already identical.", r.name()));
+                continue;
             }
+            match (tuxsir_core::decode(r, &have), tuxsir_core::decode(r, &want)) {
+                (Ok(o), Ok(n)) => {
+                    let ch = settings::changes(&o, &n);
+                    log.push(format!("Changes to {}:", r.name()));
+                    for c in &ch {
+                        let show = |v: &Option<toml::Value>| v.as_ref().map(|v| v.to_string()).unwrap_or_else(|| "(none)".into());
+                        log.push(format!("  {}: {} -> {}", c.path, show(&c.old), show(&c.new)));
+                    }
+                    if ch.is_empty() {
+                        log.push("  (bytes the app doesn't show by name)".into());
+                    }
+                }
+                _ => log.push(format!("Changes to {}: (raw bytes)", r.name())),
+            }
+            for w in &writes {
+                s.pad.write(w).map_err(err)?;
+            }
+            log.push(format!("  {} write(s) sent.", writes.len()));
             if s.pad.read(r).map_err(err)? != want {
                 return Err(format!("{}: read-back doesn't match the backup", r.name()));
             }
+            log.push(format!("  Checked: {} now matches the backup.", r.name()));
             s.cache.insert(r, want);
         }
-        Ok(written)
-    })
+        Ok(())
+    });
+    match res {
+        Ok(()) => {
+            log.push("Done.".into());
+            Ok(log)
+        }
+        Err(e) => {
+            log.push(format!("Stopped: {e}"));
+            Err(log.join("\n"))
+        }
+    }
 }
 
 /// Save the current settings of a record to the config library.

@@ -9,7 +9,7 @@ import { status, prefs, toast, connect, reloadProfile, flush } from "../store";
 import Toggle from "./Toggle.vue";
 import Seg from "./Seg.vue";
 
-export type Dialog = "hints" | "restore" | "library" | "settings" | null;
+export type Dialog = "hints" | "restore" | "library" | "settings" | "backup" | null;
 const dialog = defineModel<Dialog>({ required: true });
 
 interface FileEntry { name: string; path: string; kind: string; modified: string }
@@ -19,12 +19,15 @@ const version = ref("");
 const saveName = ref("");
 const saveWhat = ref<"profile" | "lights">("profile");
 const working = ref(false);
+const report = ref<string[]>([]);
 
 const STATUS: Record<string, string> = { confirmed: "tried on the pad", app: "shown in GameSir Connect", manual: "from the manual, not tried yet" };
 const profileRec = computed(() => (status.layer === "shift" ? "shift" : String(status.activeProfile)));
 
 watch(dialog, async (d) => {
   files.value = [];
+  if (d !== "backup") report.value = [];
+  if (d === "backup") runBackup();
   if (d === "restore") files.value = await invoke<FileEntry[]>("list_backups");
   if (d === "library") files.value = await invoke<FileEntry[]>("list_library");
   if (d === "settings") {
@@ -42,16 +45,31 @@ async function setAutostart(v?: boolean) {
 async function restore(f: FileEntry) {
   if (!confirm(`Restore ${f.name}?\n\nThis writes the whole backup (all 4 profiles, shift layer and lights) back to the controller.`)) return;
   working.value = true;
+  report.value = [];
   try {
     await flush();
-    const n = await invoke<number>("restore", { path: f.path });
-    toast(n ? `Restored (${n} write${n > 1 ? "s" : ""}, checked)` : "Already matched the backup: nothing to write", "ok");
+    report.value = await invoke<string[]>("restore", { path: f.path });
+    toast("Restore finished and checked", "ok");
     await invoke("disconnect");
     status.connected = false;
     await connect();
-    dialog.value = null;
-  } catch (e) { toast(`Restore failed: ${e}`, "err", 8000); }
-  finally { working.value = false; }
+  } catch (e) {
+    report.value = String(e).split("\n");
+    toast("Restore stopped: see the report", "err", 8000);
+  } finally { working.value = false; }
+}
+
+async function runBackup() {
+  working.value = true;
+  report.value = ["Backing up…"];
+  try {
+    await flush();
+    report.value = await invoke<string[]>("backup");
+    toast("Backup saved", "ok");
+  } catch (e) {
+    report.value = [...report.value, `Stopped: ${e}`];
+    toast("Backup failed: see the report", "err", 8000);
+  } finally { working.value = false; }
 }
 
 async function librarySave() {
@@ -87,7 +105,7 @@ async function libraryLoad(f: FileEntry) {
   <div v-if="dialog" class="veil" @click.self="dialog = null">
     <div class="dlg" :class="dialog">
       <div class="dh">
-        <h2>{{ { hints: "Shortcut hints", restore: "Restore a backup", library: "Config library", settings: "Settings & about" }[dialog] }}</h2>
+        <h2>{{ { hints: "Shortcut hints", restore: "Restore a backup", library: "Config library", settings: "Settings & about", backup: "Backup" }[dialog] }}</h2>
         <button class="close" @click="dialog = null">×</button>
       </div>
 
@@ -103,6 +121,12 @@ async function libraryLoad(f: FileEntry) {
         </div>
       </div>
 
+      <div class="db" v-else-if="dialog === 'backup'">
+        <p class="note">A full copy of the controller's settings (all profiles, shift layer and lights). Restore it any time from <b>Restore</b>.</p>
+        <pre class="report">{{ report.join("\n") }}</pre>
+        <div class="foot"><button class="ghost" @click="invoke('open_folder', { which: 'backups' })">Open backups folder</button></div>
+      </div>
+
       <div class="db" v-else-if="dialog === 'restore'">
         <p class="note">Backups are full copies of the controller's settings. TuxSir Redux made one automatically the first time it connected.</p>
         <p v-if="!status.connected" class="warn">Connect the controller (XInput mode) to restore.</p>
@@ -111,6 +135,7 @@ async function libraryLoad(f: FileEntry) {
           <span><b>{{ f.name }}</b><small>{{ f.modified }}</small></span>
           <button :disabled="!status.connected || working" @click="restore(f)">Restore</button>
         </div>
+        <pre v-if="report.length" class="report">{{ report.join("\n") }}</pre>
         <div class="foot"><button class="ghost" @click="invoke('open_folder', { which: 'backups' })">Open backups folder</button></div>
       </div>
 
@@ -169,6 +194,7 @@ kbd { background: #26282e; border: 1px solid #3a3d44; border-bottom-width: 2px; 
 .row small, .set small { color: #8b8f98; font-size: 12px; }
 .save { display: grid; grid-template-columns: 220px 1fr auto; gap: 8px; align-items: center; }
 .save input { background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 7px 10px; font: inherit; }
+.report { margin: 0; max-height: 260px; overflow: auto; padding: 10px 12px; background: #0c0d0f; border: 1px solid #2a2d33; border-radius: 8px; color: #b8f2c8; font: 12px/1.45 ui-monospace, "JetBrains Mono", monospace; white-space: pre-wrap; }
 .foot { display: flex; justify-content: flex-end; }
 .ghost { background: transparent; }
 .q { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #3a3d44; color: #e9b949; font: 700 9px system-ui; font-style: normal; }
