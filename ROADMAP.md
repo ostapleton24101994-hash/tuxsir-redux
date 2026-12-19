@@ -19,10 +19,10 @@ Nothing here has a date attached. Milestones are rough groupings, and the order 
 - [x] .deb, .rpm and AppImage built automatically
 - [x] All 125 captures published, sanitised
 
-## v0.2: Polish and reach
+## ✅ v0.2: Polish and reach (released as 0.2.0-alpha)
 
-- [ ] Screenshots in the README
-- [ ] In-app **"Set up controller access"** button for AppImage users (installs the udev rule via `pkexec`)
+- [x] Screenshots in the README
+- [x] In-app **"Set up controller access"** button for AppImage users (installs the udev rule via `pkexec`)
 - [x] Issue template asking for firmware version and connection mode
 - [x] **Latest firmware (3.5.6):** back up, update the maintainer's pad through GameSir Connect, re-check the protocol with a fresh capture, and add the new version to the tested list
 

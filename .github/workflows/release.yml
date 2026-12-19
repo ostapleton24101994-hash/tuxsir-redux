@@ -52,8 +52,8 @@ jobs:
           releaseBody: |
             **Alpha.** Unofficial settings app and CLI for the GameSir Cyclone 2 on Linux. Not affiliated with or endorsed by GameSir. Use at your own risk; the app backs up your controller's settings the first time it connects.
 
-            - **Ubuntu / Debian / Mint / Pop!_OS:** download the `.deb` and open it, or `sudo apt install ./TuxSir*.deb`
-            - **Fedora / openSUSE:** download the `.rpm`, then `sudo dnf install ./TuxSir*.rpm`
-            - **Anything else:** the `.AppImage` (make it executable and run it). The AppImage can't install the controller-access rule; see the README.
+            - **Ubuntu / Debian / Mint / Pop!_OS:** download the `.deb` and open it, or `sudo apt install ./tuxsir-redux*.deb`
+            - **Fedora / openSUSE:** download the `.rpm`, then `sudo dnf install ./tuxsir-redux*.rpm`
+            - **Anything else:** the `.AppImage` (make it executable and run it). The AppImage sets up controller access with a button in the app (asks for your password once).
 
             The .deb and .rpm include the `tuxsir` command-line tool (`man tuxsir`).

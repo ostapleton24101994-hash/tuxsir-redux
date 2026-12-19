@@ -12,6 +12,15 @@
 
 ---
 
+<p align="center">
+  <img src="docs/screenshots/main.png" alt="TuxSir Redux main window: a controller diagram with setting cards around it" width="800">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/sticks.png" alt="Sticks panel with live stick position, deadzone sliders and response curve" width="395">
+  <img src="docs/screenshots/buttons.png" alt="Buttons panel for remapping, turbo and continuous trigger" width="395">
+</p>
+
 ## What it does
 
 GameSir Connect is the official tool for configuring GameSir controllers. It only runs on Windows, and the settings it changes live **on the controller itself**, so they follow the pad to any device. TuxSir Redux does what GameSir Connect does, from Linux, as a desktop app and a command-line tool (`tuxsir`):
@@ -26,6 +35,7 @@ GameSir Connect is the official tool for configuring GameSir controllers. It onl
 - **Backup and restore** of the whole controller config to a file, automatically the first time it connects
 - **Config library:** save setups by name and load them into any profile
 - **Live view:** stick positions with deadzone rings, trigger travel, and a button tester that shows what you press and what games receive
+- **Battery:** level and charging shown in the app and the tray, with a desktop notification at 20% and 10%
 - **Tray icon** (KDE and other StatusNotifier desktops) with the on-controller button shortcuts on hover; starts on login, hidden in the tray
 - Works **wired** and over the **2.4 GHz dongle**, both in XInput mode
 
@@ -33,7 +43,7 @@ Planned: Bluetooth, and virtual controller modes, so that Linux can present the 
 
 ## Status
 
-**Alpha (0.1.1-alpha).** Every setting in GameSir Connect is decoded, and the app and CLI read and write them on a real controller, wired and through the dongle. Expect rough edges.
+**Alpha (0.2.0-alpha).** Every setting in GameSir Connect is decoded, and the app and CLI read and write them on a real controller, wired and through the dongle. Expect rough edges.
 
 **Tested with:** GameSir Cyclone 2, pad firmware 3.2.6 and 3.5.6, dongle firmware 1.1.6, XInput mode (USB IDs `3537:1053` wired, `3537:100B` dongle). GameSir Connect 1.14.2 was the reference. Other firmware versions get a warning before anything is written.
 
@@ -43,13 +53,13 @@ Planned: Bluetooth, and virtual controller modes, so that Linux can present the 
 
 Download from the [Releases page](https://github.com/owens2410/tuxsir-redux/releases):
 
-- **Ubuntu, Debian, Mint, Pop!_OS:** the `.deb`: `sudo apt install ./TuxSir*.deb`
-- **Fedora, openSUSE:** the `.rpm`: `sudo dnf install ./TuxSir*.rpm`
-- **Anything else:** the `.AppImage`: `chmod +x TuxSir*.AppImage` and run it
+- **Ubuntu, Debian, Mint, Pop!_OS:** the `.deb`: `sudo apt install ./tuxsir-redux*.deb`
+- **Fedora, openSUSE:** the `.rpm`: `sudo dnf install ./tuxsir-redux*.rpm`
+- **Anything else:** the `.AppImage`: `chmod +x tuxsir-redux*.AppImage` and run it
 
 The `.deb` and `.rpm` also install the `tuxsir` command-line tool (`man tuxsir`) and a udev rule so the app works without root.
 
-**AppImage users:** the AppImage can't install that rule itself. Do it once:
+**AppImage users:** the AppImage can't install that rule itself. When you plug the controller in, the app shows a **Set up controller access** button: click it and enter your password once. Or do it by hand:
 
 ```sh
 sudo tee /etc/udev/rules.d/70-tuxsir-redux.rules < packaging/linux/70-tuxsir-redux.rules

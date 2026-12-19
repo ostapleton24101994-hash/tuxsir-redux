@@ -43,7 +43,7 @@ body:
     id: version
     attributes:
       label: TuxSir Redux version and how you installed it
-      placeholder: e.g. 0.1.1-alpha, .deb
+      placeholder: e.g. 0.2.0-alpha, .deb
   - type: input
     id: distro
     attributes:
