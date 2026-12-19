@@ -457,7 +457,7 @@ Reads: **confirmed by capture** on 3.5.6. Writes: **confirmed by write** on 3.5.
 
 ## Open questions
 - Byte 35 when charging finishes: still 1 at 100% on the charger, and GameSir Connect still shows the charging symbol (2026-12-19). The old wired captures had 0 at 100%, so it probably drops after topping off. Showing the symbol whenever byte 35 = 1 matches GameSir Connect.
-- The active profile is **not** in the input stream (nothing changed at `0F 07` in captures 109–110): a profile-switch pop-up has to poll `0F 0B 00`.
+- The active profile is **not** in the input stream (captures 109–110), but the pad announces on-pad switches with `10 0F 30 …` (captures 126–127), so no polling is needed.
 - Profile header bytes 0–31 (profile name?) and 34–35; the "on?" bytes in the stick, trigger and motion blocks that never changed.
 - Lighting: the fifth slot-shaped block (497–620), bytes 622–625, slot byte +1, the hidden third colour in each keyframe, slots III–IV (layout assumed).
 - Button codes 13 and 17 (probably Home and L4); target 3 (181); the 152 bytes after the L4 slot (macro, partly decoded); LT/RT remap bytes.
