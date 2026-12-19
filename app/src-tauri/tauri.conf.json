@@ -46,7 +46,7 @@
     "shortDescription": "Settings for the GameSir Cyclone 2 on Linux (unofficial)",
     "longDescription": "Read and change the settings stored on a GameSir Cyclone 2 controller: sticks, triggers, button remaps, back paddles, macros, motion, vibration and lights. Includes the tuxsir command-line tool. Unofficial; not affiliated with GameSir.",
     "license": "GPL-3.0-or-later",
-    "homepage": "https://github.com/ostapleton24101994-hash/tuxsir-redux",
+    "homepage": "https://github.com/owens2410/tuxsir-redux",
     "linux": {
       "deb": {
         "files": {

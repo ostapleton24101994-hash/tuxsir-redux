@@ -165,7 +165,7 @@ async function libraryLoad(f: FileEntry) {
             <p>Configure the GameSir Cyclone 2 on Linux.</p>
             <p class="small">Unofficial. Not affiliated with or endorsed by GameSir. The protocol was worked out only by watching USB traffic. Use at your own risk.</p>
             <p class="small">Tux by Larry Ewing, created with The GIMP.</p>
-            <button class="ghost" @click="openUrl('https://github.com/ostapleton24101994-hash/tuxsir-redux')">Project on GitHub</button>
+            <button class="ghost" @click="openUrl('https://github.com/owens2410/tuxsir-redux')">Project on GitHub</button>
           </div>
         </div>
       </div>

@@ -1,0 +1,56 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Controller firmware version
+      description: Shown in the app's About screen, by `tuxsir info`, or in GameSir Connect → Information.
+      placeholder: e.g. 3.2.6
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - USB cable
+        - 2.4 GHz dongle
+        - Bluetooth
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Controller mode
+      options:
+        - XInput (PC)
+        - Switch
+        - PS4 / PlayStation
+        - Android
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TuxSir Redux version and how you installed it
+      placeholder: e.g. 0.1.0-alpha, .deb
+  - type: input
+    id: distro
+    attributes:
+      label: Linux distribution and desktop
+      placeholder: e.g. Kubuntu 26.04, KDE Plasma 6.6
+  - type: textarea
+    id: log
+    attributes:
+      label: Output or screenshots (optional)
+      description: Please remove your controller's serial number if it appears.

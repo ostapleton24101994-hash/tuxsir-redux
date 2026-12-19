@@ -7,7 +7,7 @@ exclude = ["experiments"]
 version = "0.1.0-alpha"
 edition = "2021"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/ostapleton24101994-hash/tuxsir-redux"
+repository = "https://github.com/owens2410/tuxsir-redux"
 
 [profile.release]
 codegen-units = 1

@@ -1,0 +1,69 @@
+# TuxSir Redux roadmap
+
+Where the project is heading. Some of this catches up with GameSir Connect, but most of it goes **beyond** it, because a Linux app running in the background can do things the official app can't.
+
+Nothing here has a date attached. Milestones are rough groupings, and the order may change. Ideas and feedback are welcome: open an issue.
+
+---
+
+## ✅ v0.1: Released (alpha)
+
+- [x] Every setting in GameSir Connect decoded and confirmed: sticks, triggers, buttons, paddles, shift layer, macros, motion, vibration, report rate, lights, profiles
+- [x] Desktop app (Tauri + Vue) and `tuxsir` CLI with a man page
+- [x] Wired and 2.4 GHz dongle support (XInput mode)
+- [x] Backup on first connect, byte-checked restore
+- [x] Config library: save setups by name and load them into any profile
+- [x] Live view: sticks, triggers, button tester
+- [x] KDE tray icon with on-controller shortcut hints on hover
+- [x] Unconfirmed settings locked by default
+- [x] .deb, .rpm and AppImage built automatically
+- [x] All 125 captures published, sanitised
+
+## v0.2: Polish and reach
+
+- [ ] Screenshots in the README
+- [ ] In-app **"Set up controller access"** button for AppImage users (installs the udev rule via `pkexec`)
+- [ ] AUR package
+- [x] Issue template asking for firmware version and connection mode
+- [ ] Offer PROTOCOL.md to padctl and InputPlumber
+- [ ] Flathub (maybe)
+
+## v0.3: Desktop integration
+
+Things GameSir Connect can't do:
+
+- [ ] **Battery in the tray:** percentage in the hover text, and a desktop notification when it's low
+- [ ] **Profile-switch pop-up:** switching on the pad (M + right stick) shows "Profile 2: Shooters" on screen
+- [ ] **Profile names:** call the onboard profiles "Racing" or "Souls" instead of 1–4 (stored in the controller itself if the protocol allows)
+- [ ] **Switch profiles from the keyboard or scripts:** KDE global shortcuts, a D-Bus interface and `tuxsir profile` commands
+- [ ] **Undo:** a short history of recent changes, since writes are live
+- [ ] **Firmware update notice (information only):** show the pad's and dongle's firmware versions, say when GameSir has released something newer, show the changelog if GameSir publishes one, say whether TuxSir Redux has been tested with the new version, and link to GameSir's own update route (GameSir Connect on Windows, or in a Windows VM)
+
+## v0.4: Per-game profiles and unlimited profiles
+
+The big one. [Design notes](FEATURE-auto-profiles.md).
+
+- [ ] **Unlimited profiles** in the app. Pin your favourites to slots 1–3, and slot 4 becomes a **dynamic slot** that the app loads profiles into
+- [ ] **Automatic per-game switching:** spots Steam games (and Heroic, Lutris and others) as they start, puts the right profile on the pad, and switches back when the game closes
+- [ ] Your choice on the pad always wins over the automatic one
+- [ ] **Games panel** to assign profiles, plus **"Assign current game"** in the tray menu
+- [ ] Only the bytes that differ are written, to keep switches fast and easy on the controller's memory
+
+## v0.5: Smarter tuning
+
+- [ ] **Automatic deadzone:** leave the sticks alone for 5 seconds, measure their resting noise, and get the smallest deadzone that hides it
+- [ ] **Stick health check:** repeat the resting-noise test over time and warn if drift is creeping in
+- [ ] **Record macros by doing them:** press record, perform the combo on the controller, done
+- [ ] **Compare two configs:** a plain list of what's different ("Left deadzone 10 → 4, L4: LB → A")
+- [ ] **Share configs in the app:** export and import TOML files from the app, so people can post setups for particular games (`tuxsir export` / `tuxsir import` already do this on the command line)
+
+## Later
+
+- [ ] **Bluetooth** support
+- [ ] **Virtual controller modes:** the pad stays in XInput, and Linux presents it to games as an Xbox, PlayStation or Switch controller (likely via InputPlumber)
+- [ ] **Lights that react:** follow the KDE accent colour, or change colour with battery level. This depends first on checking whether lights can be changed without a permanent save, to avoid wearing out the controller's flash memory
+- [ ] **More controllers and firmware versions**, with help from owners (see Contributing in the README)
+
+## Never
+
+- Installing firmware updates, or anything that touches firmware or the bootloader. TuxSir Redux will tell you an update exists, and point you to GameSir's own tools to install it.

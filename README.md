@@ -41,7 +41,7 @@ Planned: Bluetooth, and virtual controller modes, so that Linux can present the 
 
 ## Install
 
-Download from the [Releases page](https://github.com/ostapleton24101994-hash/tuxsir-redux/releases):
+Download from the [Releases page](https://github.com/owens2410/tuxsir-redux/releases):
 
 - **Ubuntu, Debian, Mint, Pop!_OS:** the `.deb`: `sudo apt install ./TuxSir*.deb`
 - **Fedora, openSUSE:** the `.rpm`: `sudo dnf install ./TuxSir*.rpm`
@@ -115,9 +115,13 @@ If your controller ever acts strangely, a paperclip in the **reset hole on the b
 - [padctl](https://github.com/BANANASJIM/padctl): input mapping for Linux that supports the Cyclone 2. Works happily alongside TuxSir Redux.
 - [InputPlumber](https://github.com/ShadowBlip/InputPlumber): virtual controller devices on Linux. Likely to be used for the virtual-modes feature.
 
+## Roadmap
+
+What's planned (battery in the tray, per-game profiles, automatic deadzones and more) is in [ROADMAP.md](ROADMAP.md).
+
 ## Contributing
 
-Owners of other GameSir controllers, or of the Cyclone 2 on other firmware versions, are especially welcome. A capture of GameSir Connect connecting to your pad, with no changes made, already shows whether the protocol matches. Please include the firmware version (shown in GameSir Connect → Information) and the connection mode.
+Owners of other GameSir controllers, or of the Cyclone 2 on other firmware versions, are especially welcome. A capture of GameSir Connect connecting to your pad, with no changes made, already shows whether the protocol matches. Please include the firmware version (shown in GameSir Connect → Information) and the connection mode. The [issue form](../../issues/new/choose) asks for both.
 
 ## Credits and licence
 

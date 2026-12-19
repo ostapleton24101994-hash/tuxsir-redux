@@ -102,7 +102,7 @@ The controller must be connected by cable or the 2.4 GHz dongle, in XInput mode 
 .SH NOTES
 Unofficial: not affiliated with or endorsed by GameSir. The protocol was worked out by observing USB traffic only. Use at your own risk.
 .SH SEE ALSO
-Project page and protocol notes: https://github.com/ostapleton24101994-hash/tuxsir-redux
+Project page and protocol notes: https://github.com/owens2410/tuxsir-redux
 "#;
 
 pub fn render() -> std::io::Result<String> {
