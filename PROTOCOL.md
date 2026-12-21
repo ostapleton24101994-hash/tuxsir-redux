@@ -76,6 +76,7 @@ c0 05 01 09 02 a1 01 85 09 09 01 a1 00 05 09 19 01 29 05 15 00 25 01 95 05 75 01
 - With the pad connected to the dongle in **XInput mode** (green light), the dongle shows up as **3537:100B** ("Xbox 360 Controller for Windows", bcdDevice 1.16). Interface 0 is vendor class (XInput), interface 1 is HID. Idle it's 3537:0575; with the pad in PS4 mode it's 054C:09CC.
 - Its interface 1 HID report descriptor is **byte-for-byte identical to the wired one** (214 bytes; reports 0x0F / 0x10 / 0x12 on usage page 0xFFF0).
 - GameSir Connect configures the pad through the dongle with **exactly the same messages** as over the cable: `0F 09`, `0F 0B`, the `0F 04` reads, `0F 0D`. No extra framing, no dongle-only commands. Every record read through the dongle was identical to the cable read. `confirmed by capture`
+- **The dongle shows the pad's serial number.** With the pad connected in XInput mode, the dongle (3537:100B) reports the same USB serial as the pad does on the cable (captures 112, 138 and 139 against 000 and 124; also seen in Linux, 2026-12-21), so the same pad can be recognised either way. The idle dongle (3537:0575) reports none. Only one pad has been checked, so that the number is unique per pad is still an assumption.
 - So the dongle passes config messages straight through. **`confirmed by write`** (2026-12-19: `tuxsir` read all records and wrote lights slot I brightness through the dongle from Linux; read-back matched).
 - **Firmware answer through the dongle has 8 digits:** pad `0326` (3.2.6) then the dongle's own `0116` (1.1.6, matching its USB bcdDevice 1.16).
 - **Answers get lost now and then over the dongle.** GameSir Connect resends after ~200 ms (capture 112, 42.497 → 42.709), which is probably also why it sends every write twice. `tuxsir` waits 250 ms and resends up to 5 times. Resending is safe: reads change nothing, and a repeated write puts the same bytes in the same place.
@@ -416,7 +417,7 @@ In the app, picking a target closes the picker straight away, and clicking the t
 
 ## Input stream (report 0x12)
 
-Sent constantly at the report rate (250/500/1000 Hz) on the config node, wired and over the dongle (about 200/s seen over the dongle). **Only while something reads the gamepad interface (interface 0: xpad, padctl, Windows):** with padctl stopped and no driver bound, the stream stopped completely; restarting padctl brought it straight back (2026-12-19). Config commands work either way. Reading it is passive: nothing is sent. Decoded 2026-12-19 by reading the dongle from Linux while Owen moved one control at a time. **confirmed by observation**
+Sent constantly at the report rate (250/500/1000 Hz) on the config node, wired and over the dongle (about 200/s seen over the dongle). **Only while something reads the gamepad interface (interface 0: xpad, padctl, Windows):** with padctl stopped and no driver bound, the stream stopped completely; restarting padctl brought it straight back (2026-12-19). Config commands work either way. Reading it is passive: nothing is sent. **All-zero reports** (only the last byte set) come from the dongle while it has no pad to pass on (captures 117, 138, 140): not real input, ignore them. Decoded 2026-12-19 by reading the dongle from Linux while Owen moved one control at a time. **confirmed by observation**
 
 | Byte | Meaning |
 |---|---|

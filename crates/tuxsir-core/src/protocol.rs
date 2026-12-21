@@ -330,9 +330,16 @@ fn buttons(b: &[u8]) -> Vec<&'static str> {
     v
 }
 
+/// The dongle sends all-zero input reports while it has no pad to pass on
+/// (captures 117, 138, 140). They aren't real input: taken literally they'd
+/// mean a 0% battery and both sticks held up-left.
+pub fn is_blank_input(r: &[u8]) -> bool {
+    r.len() >= 63 && r[0] == INPUT_REPORT && r[1..63].iter().all(|b| *b == 0)
+}
+
 impl Input {
     pub fn parse(r: &[u8]) -> Option<Input> {
-        if r.len() < 63 || r[0] != INPUT_REPORT {
+        if r.len() < 63 || r[0] != INPUT_REPORT || is_blank_input(r) {
             return None;
         }
         Some(Input {
@@ -374,6 +381,20 @@ mod input_tests {
         assert_eq!(i.sent, vec!["lb"]);
         r[58] = 0x22; // A + D-pad right
         assert_eq!(Input::parse(&r).unwrap().pressed, vec!["right", "a", "l4"]);
+    }
+
+    #[test]
+    fn ignores_blank_dongle_reports() {
+        // Capture 117, just after the pad dropped off the dongle: all zero
+        // except the last byte.
+        let mut r = vec![0u8; 64];
+        r[0] = 0x12;
+        r[63] = 0xee;
+        assert!(is_blank_input(&r));
+        assert!(Input::parse(&r).is_none());
+        // A real report with a truly empty battery still counts.
+        r[1..5].copy_from_slice(&[0x80; 4]);
+        assert_eq!(Input::parse(&r).unwrap().battery, 0);
     }
 
     #[test]

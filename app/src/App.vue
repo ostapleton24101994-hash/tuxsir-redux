@@ -3,7 +3,7 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import Controller from "./components/Controller.vue";
-import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery, watchPad, loadProfileNames, renameProfile, history, undo, redo, setupAccess, MODE_NAME } from "./store";
+import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery, watchPad, watchUpdates, update, loadProfileNames, renameProfile, history, undo, redo, setupAccess, MODE_NAME } from "./store";
 import BatteryIcon from "./components/BatteryIcon.vue";
 import Dialogs, { type Dialog } from "./components/Dialogs.vue";
 import type { SectionId, Zone } from "./types";
@@ -62,6 +62,7 @@ onMounted(async () => {
   startPolling();
   watchBattery();
   watchPad();
+  watchUpdates();
   loadProfileNames();
   unlisten = await listen("show-hints", () => (dialog.value = "hints"));
   window.addEventListener("keydown", onKey);
@@ -119,7 +120,7 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
               @click="switchProfile(n)" @dblclick="startRename(n)"><span v-if="status.profileNames[n - 1]" class="pn">{{ n }}</span>{{ status.profileNames[n - 1] || `Profile ${n}` }}</button>
           </template>
         </div>
-        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (hold View + Menu until the light is green)'"><span class="dot" :class="{ off: !status.connected && !locked, busy: status.saving }" :style="status.wrongMode ? { background: MODE_COLOUR[status.wrongMode.mode], boxShadow: `0 0 6px ${MODE_COLOUR[status.wrongMode.mode]}` } : undefined"></span>{{ connLabel }}<BatteryIcon v-if="status.connected" /><button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
+        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (hold View + Menu until the light is green)'"><span class="dot" :class="{ off: !status.connected && !locked, busy: status.saving }" :style="status.wrongMode ? { background: MODE_COLOUR[status.wrongMode.mode], boxShadow: `0 0 6px ${MODE_COLOUR[status.wrongMode.mode]}` } : undefined"></span>{{ connLabel }}<BatteryIcon v-if="status.connected" /><button v-if="update" class="upd" :title="`TuxSir Redux ${update.version} is out`" @click="dialog = 'settings'">Update available</button><button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
       </header>
 
       <main :inert="locked">
@@ -203,6 +204,7 @@ header, footer { display: flex; align-items: center; gap: 12px; padding: 10px 20
 .dot.off { background: #6b6f78; box-shadow: none; }
 .dot.busy { background: #e9b949; box-shadow: 0 0 6px #e9b949; }
 .gear { background: none; border: 0; font-size: 17px; padding: 0 4px; color: #aeb2ba; }
+.upd { padding: 2px 10px; font-size: 12px; border-color: #3ecf6e; color: #3ecf6e; background: #3ecf6e1a; }
 .sample.live { color: #6fcf8e; }
 .access { font-size: 13px; color: #e9b949; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .access small { color: #8b8f98; flex-basis: 100%; }
@@ -244,5 +246,5 @@ aside { background: #17181bf5; border-left: 1px solid #2a2d33; display: grid; gr
 .phead { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 8px; }
 .phead h2 { margin: 0; font-size: 19px; }
 .close { background: none; border: 0; color: #aaa; font-size: 24px; padding: 0 6px; }
-.pbody { overflow-y: auto; padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+.pbody { overflow-x: hidden; overflow-y: auto; padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 14px; }
 </style>

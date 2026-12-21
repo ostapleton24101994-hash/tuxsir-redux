@@ -57,35 +57,60 @@ Things GameSir Connect can't do:
 - [x] **A/B and X/Y swap switch** (Switch mode; the pad's hold M + A, not offered by GameSir Connect)
 - [ ] ⏸ *Parked 2026-12-19: GameSir publishes no firmware list or changelog on its website; GameSir Connect asks one encrypted server (pc-connect-update.gamesir-cdn.com) at startup, before it reads the pad's version, and its only log file has nothing on updates. Next try, if ever: a proxy in the VM.* **Firmware update notice (information only):** show the pad's and dongle's firmware versions, say when GameSir has released something newer, show the changelog if GameSir publishes one (GameSir Connect shows a short "update explanation" before updating; find where it fetches it by recording only the addresses the app contacts during its update check, never the firmware download), say whether TuxSir Redux has been tested with the new version, and link to GameSir's own update route (GameSir Connect on Windows, or in a Windows VM)
 
+## ✅ v0.3.2: Safety and tidy-ups (released as 0.3.2-alpha)
+
+- [x] **Safer loading:** loading a setup from the library can be undone, and the settings it replaces are backed up first (restoring a backup does the same)
+- [x] **A first backup for every controller,** not only the first one ever connected
+- [x] **Firmware warning** when restoring a backup made on a different firmware version
+- [x] **No false low-battery warning** when the pad drops off the dongle
+- [x] **Copy to…:** left stick ↔ right stick, LT ↔ RT, one profile to another
+- [x] **Pick where to load:** each setup in the Config library has a dropdown for profile 1–4 or the shift layer
+- [x] **App update notice:** says when a new TuxSir Redux is out, with a link to the download page. Can be turned off
+- [x] Tests run on every change, not only at release time; a CONTRIBUTING guide
+
+## Tools and presets
+
+- [ ] **Tools section in Settings:**
+  - [ ] **Controller health page:** stick drift at rest, circularity, trigger travel and the real report rate. Repeating it over time shows whether drift is creeping in
+  - [ ] **Automatic deadzone:** leave the sticks alone for 5 seconds and get the smallest deadzone that hides their resting noise
+  - [ ] **Guided calibration:** walks through the pad's own calibration combos with live stick readings (sends nothing itself)
+  - [ ] **Copy diagnostic report:** versions, firmware, connection and system details for bug reports, never the serial number
+- [ ] **Named controllers:** give each pad a name ("Black Cyclone", "White Cyclone"), shown in the app and on its backups in the Restore list, with a warning before restoring one pad's backup onto another. A pad is recognised by its serial number, on the cable and through the dongle
+- [ ] **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim
+- [ ] **Community presets:** a `presets/` folder in this repo with a form for sharing a setup; later, a list inside the app
+- [ ] **Battery time left:** a rough "about 8 hours left", shown only after watching the level drop for a while (about 8% an hour was seen in captures 112–123)
+- [ ] **Install updates from the app:** an **Install update** button that downloads the right package, checks it's genuine, and installs it after asking for the password. Needs signed releases first, because it installs as administrator
+
 ## v0.4: Per-game profiles and unlimited profiles
 
 The big one. [Design notes](FEATURE-auto-profiles.md).
 
+- [ ] **First: connect in the background.** Today the window starts the connection. Move it into the background part of the app, with a "controller connected" notification (can be turned off), so switching works with the window closed
 - [ ] **Unlimited profiles** in the app. Pin your favourites to slots 1–3, and slot 4 becomes a **dynamic slot** that the app loads profiles into
+- [ ] **Full game setups:** a setup can hold a profile, the shift layer and the lights together. The pad shares one shift layer and one set of lights between all four profiles, so without this a game couldn't have its own
 - [ ] **Automatic per-game switching:** spots Steam games (and Heroic, Lutris and others) as they start, puts the right profile on the pad, and switches back when the game closes
 - [ ] Your choice on the pad always wins over the automatic one
 - [ ] **Games panel** to assign profiles, plus **"Assign current game"** in the tray menu
 - [ ] Only the bytes that differ are written, to keep switches fast and easy on the controller's memory
 
-## v0.5: Virtual controller modes
+## v0.5: Motion and virtual controller modes
 
 Builds on v0.4. The pad's own mode switch (View + Menu) works, but the settings channel only exists in XInput mode: in Switch or PS4 mode the pad pretends to be a genuine Nintendo or Sony controller and can't be configured. Instead, the pad stays in XInput and Linux presents it to games as a different controller.
 
-- [ ] **Present the pad as an Xbox, PlayStation or Switch controller** (likely via InputPlumber), for the right button prompts, while TuxSir Redux keeps full control of settings
+- [ ] **Decode the motion data** in the pad's input stream (it's there in XInput mode, layout not worked out yet)
+- [ ] **Motion server for emulators (DSU):** gives gyro to emulators such as Cemu and Dolphin while buttons and sticks work as usual. An addition to the virtual controllers, not a replacement: normal games don't use it
+- [ ] **Present the pad as an Xbox, PlayStation or Switch controller** (likely via InputPlumber), for the right button prompts, while TuxSir Redux keeps full control of settings, and **pass gyro through** to games
 - [ ] **Per-game controller type:** a game rule can say "slot 4, and appear as a PlayStation controller"
-- [ ] **Decode the motion data** in the pad's input stream (it's there in XInput mode, layout not worked out yet) and **pass gyro through** to games and emulators
 
 ## v0.6: Smarter tuning
 
-- [ ] **Automatic deadzone:** leave the sticks alone for 5 seconds, measure their resting noise, and get the smallest deadzone that hides it
-- [ ] **Stick health check:** repeat the resting-noise test over time and warn if drift is creeping in
 - [ ] **Record macros by doing them:** press record, perform the combo on the controller, done
 - [ ] **Compare two configs:** a plain list of what's different ("Left deadzone 10 → 4, L4: LB → A")
 - [ ] **Share configs in the app:** export and import TOML files from the app, so people can post setups for particular games (`tuxsir export` / `tuxsir import` already do this on the command line)
 
 ## Later
 
-- [ ] **Bluetooth** support
+- [ ] **Bluetooth, for completeness:** listen to what the pad does differently over Bluetooth and write it down. Settings almost certainly can't be changed that way: the manual only lists PS4, Switch and Android modes over Bluetooth, and PS4 and Switch have no settings channel on the cable. Needs a Bluetooth adapter
 - [ ] **AUR package** (`tuxsir-redux-bin`, from the .deb) and **Flathub** (maybe)
 - [ ] **Lights that react:** follow the KDE accent colour, or change colour with battery level. This depends first on checking whether lights can be changed without a permanent save, to avoid wearing out the controller's flash memory
 - [ ] **Other GameSir controllers:** contributions welcome from owners (see Contributing in the README). The maintainer only has a Cyclone 2

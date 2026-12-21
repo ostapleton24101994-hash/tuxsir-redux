@@ -1,19 +1,26 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import { profile, live } from "../store";
+import { profile, live, toast } from "../store";
 import Field from "../components/Field.vue";
 import LiveHint from "../components/LiveHint.vue";
 import Seg from "../components/Seg.vue";
 import DualRange from "../components/DualRange.vue";
 import CurveEditor from "../components/CurveEditor.vue";
+import CopySide from "../components/CopySide.vue";
 const side = ref<"lt" | "rt">("lt");
 const raw = computed(() => live.value ? (side.value === "lt" ? live.value.raw_lt : live.value.raw_rt) : null);
 const out = computed(() => live.value ? (side.value === "lt" ? live.value.lt : live.value.rt) : null);
 const pc = (v: number | null) => v === null ? 0 : Math.round((v / 255) * 100);
 const modes = [{ v: "off", label: "Off" }, { v: "adaptive", label: "Adaptive" }, { v: "fixed", label: "Fixed" }];
+const other = computed(() => (side.value === "lt" ? "rt" : "lt"));
+function copyAcross() {
+  profile[other.value] = JSON.parse(JSON.stringify(profile[side.value]));
+  toast(`Copied ${side.value.toUpperCase()} to ${other.value.toUpperCase()} (Ctrl+Z to undo)`, "ok");
+}
 </script>
 <template>
   <Seg v-model="side" :options="[{ v: 'lt', label: 'LT' }, { v: 'rt', label: 'RT' }]" />
+  <CopySide :from="side.toUpperCase()" :to="other.toUpperCase()" @copy="copyAcross" />
   <div :key="side" class="stack">
     <LiveHint />
     <Field label="Live position" :value="raw === null ? 'no controller' : `pressed ${pc(raw)}% · sends ${pc(out)}%`">

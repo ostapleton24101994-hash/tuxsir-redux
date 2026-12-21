@@ -81,6 +81,14 @@ export async function watchBattery() {
   await listen<Battery>("battery", (e) => Object.assign(battery, e.payload));
 }
 
+// A newer version of the app, found by the Rust side (null = none known).
+export interface Update { version: string; url: string }
+export const update = ref<Update | null>(null);
+export async function watchUpdates() {
+  update.value = await invoke<Update | null>("update_state").catch(() => null);
+  await listen<Update | null>("update", (e) => (update.value = e.payload));
+}
+
 // Toasts (bottom of the window).
 export const toasts = ref<{ id: number; text: string; kind: "ok" | "err" | "info" }[]>([]);
 let tid = 0;
@@ -124,7 +132,7 @@ export async function connect() {
     await loadRec("lights", lights);
     status.connected = true;
     status.lastRead = false;
-    if (info.first_backup) toast(`First connect: full backup saved to ${info.first_backup}`, "ok", 8000);
+    if (info.first_backup) toast(`First time with this controller: full backup saved to ${info.first_backup}`, "ok", 8000);
     if (!info.tested) toast(`Firmware ${info.firmware} hasn't been tested with TuxSir Redux. Changes may not behave as expected.`, "err", 10000);
   } catch (e) {
     status.connected = false;
@@ -289,6 +297,14 @@ function remember(rec: string, before: string | undefined, after: string) {
 }
 
 export function clearHistory() { history.undo = []; history.redo = []; }
+
+/** Re-read a record after a whole setup was loaded into it. The load becomes
+ * one undo step (reading alone would clear the history). */
+export async function reloadAfterLoad(rec: string) {
+  const before = sent[rec];
+  await loadRec(rec, rec === "lights" ? lights : profile);
+  if (before !== undefined && before !== sent[rec]) history.undo.push({ rec, before, after: sent[rec], at: 0 });
+}
 
 /** First setting that differs, in words: "left stick › deadzone › initial". */
 function whatChanged(a: string, b: string): string {

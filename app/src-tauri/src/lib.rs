@@ -1,6 +1,8 @@
 //! TuxSir Redux desktop app: Tauri commands on top of tuxsir-core, plus the
 //! KDE tray icon (ksni), close-to-tray and autostart.
 
+mod update;
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
@@ -27,6 +29,8 @@ struct Session {
 struct AppState {
     session: Mutex<Option<Session>>,
     battery: Mutex<BatteryWatch>,
+    /// A newer version of the app, once the update check has found one.
+    update: Mutex<Option<update::Update>>,
 }
 
 /// What the window and the tray show. `level` is None when unknown
@@ -128,6 +132,22 @@ fn take_full_backup(s: &mut Session, file: &PathBuf) -> Res<Vec<String>> {
     Ok(log)
 }
 
+/// Keep a copy of settings about to be overwritten, as a normal backup file
+/// holding just those records. `what` ends up in the file name.
+fn save_before(s: &Session, what: &str, recs: &[(Record, Vec<u8>)]) -> Res<PathBuf> {
+    let f = backup_dir().join(format!("before-{what}-{}.toml", stamp()));
+    let b = Backup::new(chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(), s.info.firmware.clone(), recs);
+    fs::create_dir_all(backup_dir()).map_err(err)?;
+    fs::write(&f, b.to_toml()).map_err(err)?;
+    Ok(f)
+}
+
+/// Controllers that already had their first-connect backup (hashed codes, one
+/// per line; never the serial number itself).
+fn known_controllers_path() -> PathBuf {
+    data_dir().join(".known-controllers")
+}
+
 fn to_json(v: &toml::Value) -> Res<serde_json::Value> {
     serde_json::to_value(v).map_err(err)
 }
@@ -145,7 +165,7 @@ fn present() -> bool {
 }
 
 /// Open the controller, read firmware + active profile. Makes a full backup
-/// the first time ever (safety net for live writes).
+/// the first time it sees each controller (safety net for live writes).
 #[tauri::command]
 fn connect(state: State<AppState>) -> Res<Info> {
     if std::env::var_os("TUXSIR_DEMO").is_some() {
@@ -158,17 +178,21 @@ fn connect(state: State<AppState>) -> Res<Info> {
     let hid = Hidraw::open().map_err(err)?;
     let connection = hid.connection.to_string();
     let device = hid.path.display().to_string();
+    let identity = hid.identity();
     let mut pad = Pad::new(hid);
     let (firmware, dongle_firmware) = pad.firmware().map_err(err)?;
     let active_profile = pad.active_profile().map_err(err)?;
     let tested = TESTED_FIRMWARE.contains(&firmware.as_str());
     let info = Info { connected: true, connection, firmware, dongle_firmware, tested, active_profile, device, first_backup: None };
     let mut s = Session { pad, info, cache: HashMap::new(), last_input: std::time::Instant::now() };
-    let has_backup = fs::read_dir(backup_dir()).map(|d| d.flatten().any(|e| e.path().extension().is_some_and(|x| x == "toml"))).unwrap_or(false);
-    if !has_backup {
+    let mut known = fs::read_to_string(known_controllers_path()).unwrap_or_default();
+    if !known.lines().any(|l| l == identity) {
         let f = backup_dir().join(format!("first-backup-{}.toml", stamp()));
         take_full_backup(&mut s, &f)?;
         s.info.first_backup = Some(f.display().to_string());
+        known.push_str(&identity);
+        known.push('\n');
+        fs::write(known_controllers_path(), known).map_err(err)?;
     }
     let info = s.info.clone();
     *g = Some(s);
@@ -213,41 +237,71 @@ fn apply(state: State<AppState>, rec: String, settings_json: serde_json::Value, 
     read_only()?;
     let r = record(&rec)?;
     let new_v = from_json(settings_json)?;
+    with_session(&state, |s| apply_to(s, r, &new_v, allow_guessed))
+}
+
+fn apply_to(s: &mut Session, r: Record, new_v: &toml::Value, allow_guessed: bool) -> Res<Applied> {
+    let old = match s.cache.get(&r) {
+        Some(b) => b.clone(),
+        None => s.pad.read(r).map_err(err)?,
+    };
+    let new = tuxsir_core::encode(r, &old, new_v).map_err(err)?;
+    let ch = settings::changes(&tuxsir_core::decode(r, &old).map_err(err)?, &tuxsir_core::decode(r, &new).map_err(err)?);
+    if !allow_guessed {
+        if let Some(c) = ch.iter().find(|c| !c.confirmed) {
+            return Err(format!("'{}' isn't confirmed yet. Turn on 'Allow unconfirmed settings' to change it.", c.path));
+        }
+    }
+    let writes = protocol::diff(r, &old, &new);
+    let packets = writes.iter().map(|w| w.packets().len()).sum();
+    for w in &writes {
+        s.pad.write(w).map_err(err)?;
+    }
+    if !writes.is_empty() {
+        let check = s.pad.read(r).map_err(err)?;
+        if check != new {
+            s.cache.insert(r, check);
+            return Err("The controller didn't keep that change (read-back differs). Reloaded its real settings.".into());
+        }
+    }
+    s.cache.insert(r, new);
+    let changes = ch
+        .into_iter()
+        .map(|c| Change {
+            path: c.path,
+            old: c.old.as_ref().and_then(|v| to_json(v).ok()),
+            new: c.new.as_ref().and_then(|v| to_json(v).ok()),
+            confirmed: c.confirmed,
+        })
+        .collect();
+    Ok(Applied { changes, packets })
+}
+
+/// Replace a whole record, keeping a copy of what was there first (when
+/// anything would change). Returns the copy's path.
+fn replace_record(s: &mut Session, r: Record, new_v: &toml::Value, allow_guessed: bool, what: &str) -> Res<Option<String>> {
+    let have = s.pad.read(r).map_err(err)?;
+    s.cache.insert(r, have.clone());
+    let saved = if tuxsir_core::encode(r, &have, new_v).map_err(err)? != have {
+        Some(save_before(s, what, &[(r, have)])?.display().to_string())
+    } else {
+        None
+    };
+    apply_to(s, r, new_v, allow_guessed)?;
+    Ok(saved)
+}
+
+/// Copy every setting of one onboard profile over another one.
+#[tauri::command]
+fn copy_profile(state: State<AppState>, from: u8, to: u8, allow_guessed: bool) -> Res<Option<String>> {
+    read_only()?;
+    if !(1..=4).contains(&from) || !(1..=4).contains(&to) || from == to {
+        return Err("pick two different profiles, 1-4".into());
+    }
     with_session(&state, |s| {
-        let old = match s.cache.get(&r) {
-            Some(b) => b.clone(),
-            None => s.pad.read(r).map_err(err)?,
-        };
-        let new = tuxsir_core::encode(r, &old, &new_v).map_err(err)?;
-        let ch = settings::changes(&tuxsir_core::decode(r, &old).map_err(err)?, &tuxsir_core::decode(r, &new).map_err(err)?);
-        if !allow_guessed {
-            if let Some(c) = ch.iter().find(|c| !c.confirmed) {
-                return Err(format!("'{}' isn't confirmed yet. Turn on 'Allow unconfirmed settings' to change it.", c.path));
-            }
-        }
-        let writes = protocol::diff(r, &old, &new);
-        let packets = writes.iter().map(|w| w.packets().len()).sum();
-        for w in &writes {
-            s.pad.write(w).map_err(err)?;
-        }
-        if !writes.is_empty() {
-            let check = s.pad.read(r).map_err(err)?;
-            if check != new {
-                s.cache.insert(r, check);
-                return Err("The controller didn't keep that change (read-back differs). Reloaded its real settings.".into());
-            }
-        }
-        s.cache.insert(r, new);
-        let changes = ch
-            .into_iter()
-            .map(|c| Change {
-                path: c.path,
-                old: c.old.as_ref().and_then(|v| to_json(v).ok()),
-                new: c.new.as_ref().and_then(|v| to_json(v).ok()),
-                confirmed: c.confirmed,
-            })
-            .collect();
-        Ok(Applied { changes, packets })
+        let src = s.pad.read(Record::Profile(from)).map_err(err)?;
+        let v = tuxsir_core::decode(Record::Profile(from), &src).map_err(err)?;
+        replace_record(s, Record::Profile(to), &v, allow_guessed, &format!("copy-to-profile{to}"))
     })
 }
 
@@ -595,9 +649,12 @@ struct FileEntry {
     path: String,
     kind: String,
     modified: String,
+    /// Firmware the file was made on ("" when unknown).
+    firmware: String,
 }
 
-fn list(dir: PathBuf, kind_of: impl Fn(&str) -> String) -> Vec<FileEntry> {
+/// `about` gives a file's kind and firmware.
+fn list(dir: PathBuf, about: impl Fn(&str) -> (String, String)) -> Vec<FileEntry> {
     let mut v: Vec<FileEntry> = fs::read_dir(dir)
         .map(|d| {
             d.flatten()
@@ -609,7 +666,8 @@ fn list(dir: PathBuf, kind_of: impl Fn(&str) -> String) -> Vec<FileEntry> {
                         .and_then(|m| m.modified())
                         .map(|t| chrono::DateTime::<chrono::Local>::from(t).format("%Y-%m-%d %H:%M").to_string())
                         .unwrap_or_default();
-                    FileEntry { name: e.file_name().to_string_lossy().trim_end_matches(".toml").to_string(), path: e.path().display().to_string(), kind: kind_of(&text), modified }
+                    let (kind, firmware) = about(&text);
+                    FileEntry { name: e.file_name().to_string_lossy().trim_end_matches(".toml").to_string(), path: e.path().display().to_string(), kind, modified, firmware }
                 })
                 .collect()
         })
@@ -620,15 +678,21 @@ fn list(dir: PathBuf, kind_of: impl Fn(&str) -> String) -> Vec<FileEntry> {
 
 #[tauri::command]
 fn list_backups() -> Vec<FileEntry> {
-    list(backup_dir(), |_| "backup".into())
+    list(backup_dir(), |t| match Backup::from_toml(t) {
+        // "all", or what a partial one holds ("profile2", "lights").
+        Ok(b) if b.records.len() == Record::all().len() => ("all".into(), b.firmware),
+        Ok(b) => (b.records.keys().cloned().collect::<Vec<_>>().join(", "), b.firmware),
+        Err(_) => ("?".into(), String::new()),
+    })
 }
 
 #[tauri::command]
 fn list_library() -> Vec<FileEntry> {
-    list(library_dir(), |t| SettingsFile::from_toml(t).map(|f| f.tuxsir.kind).unwrap_or_else(|_| "?".into()))
+    list(library_dir(), |t| SettingsFile::from_toml(t).map(|f| (f.tuxsir.kind, f.tuxsir.firmware)).unwrap_or_else(|_| ("?".into(), String::new())))
 }
 
-/// Restore a full backup: writes only what differs, record by record, and checks.
+/// Restore a backup: writes only what differs, record by record, and checks.
+/// Whatever it's about to overwrite is saved to a backup of its own first.
 #[tauri::command]
 fn restore(state: State<AppState>, path: String) -> Res<Vec<String>> {
     read_only()?;
@@ -636,8 +700,16 @@ fn restore(state: State<AppState>, path: String) -> Res<Vec<String>> {
     // A CLI-style report, line by line, for the app to show.
     let mut log = vec![format!("Restoring {}", path.rsplit('/').next().unwrap_or(&path))];
     let res = with_session(&state, |s| {
+        let mut todo = Vec::new();
         for (r, want) in b.records().map_err(err)? {
-            let have = s.pad.read(r).map_err(err)?;
+            todo.push((r, s.pad.read(r).map_err(err)?, want));
+        }
+        let differs: Vec<_> = todo.iter().filter(|(_, have, want)| have != want).map(|(r, have, _)| (*r, have.clone())).collect();
+        if !differs.is_empty() {
+            let f = save_before(s, "restore", &differs)?;
+            log.push(format!("Current settings saved first, to {}", f.file_name().unwrap_or_default().to_string_lossy()));
+        }
+        for (r, have, want) in todo {
             let writes = protocol::diff(r, &have, &want);
             if writes.is_empty() {
                 log.push(format!("{}: already identical.", r.name()));
@@ -702,15 +774,17 @@ fn library_save(state: State<AppState>, rec: String, name: String) -> Res<String
     Ok(f.display().to_string())
 }
 
-/// Load a library file onto the controller (into `rec`), live.
+/// Load a library file onto the controller (into `rec`), live. Returns where
+/// the settings it replaced were saved (None when nothing changed).
 #[tauri::command]
-fn library_load(state: State<AppState>, path: String, rec: String, allow_guessed: bool) -> Res<Applied> {
+fn library_load(state: State<AppState>, path: String, rec: String, allow_guessed: bool) -> Res<Option<String>> {
+    read_only()?;
     let f = SettingsFile::from_toml(&fs::read_to_string(&path).map_err(err)?).map_err(err)?;
     let r = record(&rec)?;
     if SettingsFile::kind_of(r) != f.tuxsir.kind {
         return Err(format!("that's a {} file", f.tuxsir.kind));
     }
-    apply(state, rec, to_json(&f.settings)?, allow_guessed)
+    with_session(&state, |s| replace_record(s, r, &f.settings, allow_guessed, &format!("load-{}", r.name())))
 }
 
 #[tauri::command]
@@ -737,6 +811,30 @@ fn autostart_set(app: AppHandle, on: bool) -> Res<()> {
     }
     let a = app.autolaunch();
     if on { a.enable() } else { a.disable() }.map_err(err)
+}
+
+// ------------------------------------------------------------------ app updates
+
+/// The newer version found by the last check, if any.
+#[tauri::command]
+fn update_state(state: State<AppState>) -> Option<update::Update> {
+    state.update.lock().ok()?.clone()
+}
+
+/// Look now ("Check now" in Settings).
+#[tauri::command]
+async fn update_check(app: AppHandle) -> Res<Option<update::Update>> {
+    tauri::async_runtime::spawn_blocking(move || update::check(&app)).await.map_err(err)?
+}
+
+#[tauri::command]
+fn update_auto_get() -> bool {
+    update::auto()
+}
+
+#[tauri::command]
+fn update_auto_set(on: bool) -> Res<()> {
+    update::set_auto(on)
 }
 
 #[tauri::command]
@@ -971,6 +1069,11 @@ pub fn run() {
             std::thread::spawn(move || battery_loop(h));
             let h = handle.clone();
             std::thread::spawn(move || changes_loop(h));
+            // Development builds don't go looking for updates by themselves.
+            if !cfg!(debug_assertions) {
+                let h = handle.clone();
+                std::thread::spawn(move || update::daily_loop(h));
+            }
             if started_hidden {
                 if let Some(w) = app.get_webview_window("main") {
                     let _ = w.hide();
@@ -987,7 +1090,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             present, connect, disconnect, load, apply, input_state, switch_profile, backup, list_backups, list_library,
-            restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, notify_profile_get, notify_profile_set, profile_names_get, profile_names_set, wrong_mode, show_window
+            restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, notify_profile_get, notify_profile_set, profile_names_get, profile_names_set, wrong_mode, show_window,
+            copy_profile, update_state, update_check, update_auto_get, update_auto_set
         ])
         .run(tauri::generate_context!())
         .expect("error while running TuxSir Redux");

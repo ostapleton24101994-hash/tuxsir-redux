@@ -59,6 +59,36 @@ pub fn find() -> Option<(PathBuf, Connection)> {
     None
 }
 
+/// FNV-1a hash of the serial number, as hex. Without a serial number, all
+/// that can be told apart is how the pad is connected.
+fn identity_code(connection: Connection, serial: &str) -> String {
+    if serial.is_empty() {
+        return match connection {
+            Connection::WiredXInput => "unknown-wired".into(),
+            Connection::DongleXInput => "unknown-dongle".into(),
+        };
+    }
+    let h = serial.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+    format!("pad-{h:016x}")
+}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::*;
+    use Connection::*;
+    #[test]
+    fn same_pad_either_way_and_hides_the_serial() {
+        let a = identity_code(WiredXInput, "0123456789ABCDEF");
+        assert_eq!(a, identity_code(DongleXInput, "0123456789ABCDEF"));
+        assert_ne!(a, identity_code(WiredXInput, "0123456789ABCDE0"));
+        assert!(!a.contains("0123456789ABCDEF"));
+    }
+    #[test]
+    fn without_a_serial_only_the_connection_counts() {
+        assert_ne!(identity_code(WiredXInput, ""), identity_code(DongleXInput, ""));
+    }
+}
+
 /// Something that sends packets: the real pad, or a recorder for dry runs and tests.
 pub trait Transport {
     /// Send one 64-byte packet. If `answer` is set, wait for the `10 <answer>` reply.
@@ -102,6 +132,16 @@ impl Hidraw {
         Ok(Hidraw { file, path, connection, log: None, input: None, changes: Vec::new() })
     }
 
+    /// A code that tells this controller apart from others, without revealing
+    /// its serial number. The same pad gives the same code on the cable and
+    /// through the dongle: in XInput mode the dongle shows the pad's serial.
+    pub fn identity(&self) -> String {
+        let name = self.path.file_name().unwrap_or_default();
+        let uevent = fs::read_to_string(PathBuf::from("/sys/class/hidraw").join(name).join("device/uevent")).unwrap_or_default();
+        let serial = uevent.lines().find_map(|l| l.strip_prefix("HID_UNIQ=")).unwrap_or("");
+        identity_code(self.connection, serial)
+    }
+
     fn wait_readable(&self, left: Duration) -> Result<bool, Error> {
         let mut pfd = libc::pollfd { fd: self.file.as_raw_fd(), events: libc::POLLIN, revents: 0 };
         let ms = left.as_millis().min(i32::MAX as u128) as i32;
@@ -119,7 +159,10 @@ impl Hidraw {
     /// the newest input report and any change note.
     fn keep(&mut self, r: &[u8]) {
         if r.first() == Some(&protocol::INPUT_REPORT) {
-            self.input = Some(r.to_vec());
+            // A blank one (pad briefly off the dongle) mustn't replace a real one.
+            if !protocol::is_blank_input(r) {
+                self.input = Some(r.to_vec());
+            }
         } else if let Some(c) = protocol::Changed::parse(r) {
             if let Some(log) = &mut self.log {
                 log("pad->PC (changed on pad)", r);

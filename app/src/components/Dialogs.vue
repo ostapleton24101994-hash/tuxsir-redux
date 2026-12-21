@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import shortcuts from "../../../data/shortcuts.json";
-import { status, prefs, toast, connect, reloadProfile, flush, profileLabel } from "../store";
+import { status, prefs, toast, connect, reloadAfterLoad, flush, profileLabel, update, type Update } from "../store";
 import Toggle from "./Toggle.vue";
 import Seg from "./Seg.vue";
 import KeyGlyph from "./KeyGlyph.vue";
@@ -14,11 +14,13 @@ import MiniPad from "./MiniPad.vue";
 export type Dialog = "hints" | "restore" | "library" | "settings" | "backup" | null;
 const dialog = defineModel<Dialog>({ required: true });
 
-interface FileEntry { name: string; path: string; kind: string; modified: string }
+interface FileEntry { name: string; path: string; kind: string; modified: string; firmware: string }
 const files = ref<FileEntry[]>([]);
 const autostart = ref(false);
 const trayColour = ref("theme");
 const notifyProfile = ref(true);
+const updateAuto = ref(true);
+const checking = ref(false);
 const trayChoice = computed(() => (["theme", "#ffffff", "#000000"].includes(trayColour.value) ? trayColour.value : "custom"));
 const version = ref("");
 const saveName = ref("");
@@ -58,6 +60,7 @@ watch(dialog, async (d) => {
     autostart.value = await invoke<boolean>("autostart_get");
     trayColour.value = await invoke<string>("tray_colour_get");
     notifyProfile.value = await invoke<boolean>("notify_profile_get");
+    updateAuto.value = await invoke<boolean>("update_auto_get");
     version.value = await getVersion();
   }
 });
@@ -74,6 +77,21 @@ async function setNotifyProfile(v?: boolean) {
   catch (e) { toast(`Couldn't change that: ${e}`, "err"); }
 }
 
+async function setUpdateAuto(v?: boolean) {
+  const on = !!v;
+  try { await invoke("update_auto_set", { on }); updateAuto.value = on; }
+  catch (e) { toast(`Couldn't change that: ${e}`, "err"); }
+}
+
+async function checkUpdate() {
+  checking.value = true;
+  try {
+    update.value = await invoke<Update | null>("update_check");
+    if (!update.value) toast("You have the newest version", "ok");
+  } catch (e) { toast(`Update check: ${e}`, "err"); }
+  finally { checking.value = false; }
+}
+
 async function setTrayColour(c: string) {
   if (c === "custom") c = trayChoice.value === "custom" ? trayColour.value : "#3ecf6e";
   try { await invoke("tray_colour_set", { colour: c }); trayColour.value = c; }
@@ -81,7 +99,10 @@ async function setTrayColour(c: string) {
 }
 
 async function restore(f: FileEntry) {
-  if (!confirm(`Restore ${f.name}?\n\nThis writes the whole backup (all 4 profiles, shift layer and lights) back to the controller.`)) return;
+  const what = f.kind === "all" ? "the whole backup (all 4 profiles, shift layer and lights)" : `the saved settings (${contents(f)})`;
+  const fw = status.info?.firmware;
+  const warn = f.firmware && fw && f.firmware !== fw ? `\n\nCareful: this backup was made on firmware ${f.firmware}, and the controller now has ${fw}. It will probably work, but it hasn't been checked for every version.` : "";
+  if (!confirm(`Restore ${f.name}?\n\nThis writes ${what} back to the controller. Its current settings are saved to a new backup first.${warn}`)) return;
   working.value = true;
   report.value = [];
   try {
@@ -96,6 +117,9 @@ async function restore(f: FileEntry) {
     toast("Restore stopped: see the report", "err", 8000);
   } finally { working.value = false; }
 }
+
+/** What a backup holds: "everything", or "profile 2, lights". */
+const contents = (f: FileEntry) => (f.kind === "all" ? "everything" : f.kind.replace(/profile(\d)/g, "profile $1").replace("shift", "shift layer"));
 
 async function runBackup() {
   working.value = true;
@@ -121,19 +145,40 @@ async function librarySave() {
   } catch (e) { toast(String(e), "err"); }
 }
 
+// Where each library file goes: what's on screen, unless picked in its dropdown.
+const target = ref<Record<string, string>>({});
+const targetOf = (f: FileEntry) => (f.kind === "lights" ? "lights" : target.value[f.path] ?? profileRec.value);
+
 async function libraryLoad(f: FileEntry) {
-  const into = f.kind === "lights" ? "lights" : profileRec.value;
-  const where = f.kind === "lights" ? "the lights" : status.layer === "shift" ? "the shift layer" : profileLabel(status.activeProfile);
-  if (!confirm(`Load "${f.name}" into ${where}? This replaces its current settings on the controller.`)) return;
+  const into = targetOf(f);
+  const where = into === "lights" ? "the lights" : into === "shift" ? "the shift layer" : profileLabel(Number(into));
+  // Undo only covers what's on screen; anything else comes back through Restore.
+  const shown = into === "lights" || into === profileRec.value;
+  if (!confirm(`Load "${f.name}" into ${where}?\n\nThis replaces its current settings on the controller. They're saved to a backup first${shown ? ", and Undo brings them back" : " (see Restore)"}.`)) return;
   working.value = true;
   try {
     await flush();
-    await invoke("library_load", { path: f.path, rec: into, allowGuessed: prefs.allowUnconfirmed });
-    await invoke("disconnect");
-    status.connected = false;
-    await connect();
-    if (status.layer === "shift") await reloadProfile();
-    toast(`Loaded "${f.name}" into ${where}`, "ok");
+    const saved = await invoke<string | null>("library_load", { path: f.path, rec: into, allowGuessed: prefs.allowUnconfirmed });
+    if (shown) await reloadAfterLoad(into);
+    if (!saved) toast(`"${f.name}" already matches ${where}`, "ok");
+    else toast(`Loaded "${f.name}" into ${where}${shown ? " (Ctrl+Z to undo)" : ". Its old settings are in Restore."}`, "ok", 6000);
+  } catch (e) {
+    toast(String(e), "err", 8000);
+    // It may have stopped halfway: show what's really on the controller.
+    if (shown && status.connected) await reloadAfterLoad(into).catch(() => {});
+  }
+  finally { working.value = false; }
+}
+
+// Copy the profile on screen over another onboard profile.
+async function copyProfile(to: number) {
+  const from = status.activeProfile;
+  if (!confirm(`Copy ${profileLabel(from)} over ${profileLabel(to)}?\n\nThis replaces the settings in ${profileLabel(to)}. They're saved to a backup first (see Restore).`)) return;
+  working.value = true;
+  try {
+    await flush();
+    const saved = await invoke<string | null>("copy_profile", { from, to, allowGuessed: prefs.allowUnconfirmed });
+    toast(saved ? `Copied to ${profileLabel(to)}. Its old settings are in Restore.` : `${profileLabel(to)} was already the same`, "ok", 6000);
   } catch (e) { toast(String(e), "err", 8000); }
   finally { working.value = false; }
 }
@@ -195,11 +240,11 @@ async function libraryLoad(f: FileEntry) {
       </div>
 
       <div class="db" v-else-if="dialog === 'restore'">
-        <p class="note">Backups are full copies of the controller's settings. TuxSir Redux made one automatically the first time it connected.</p>
+        <p class="note">TuxSir Redux backs up each controller the first time it connects, and saves the old settings (files starting with "before-") whenever you load, copy or restore over them.</p>
         <p v-if="!status.connected" class="warn">Connect the controller (XInput mode) to restore.</p>
         <p v-if="!files.length" class="note">No backups yet. Use <b>Backup</b> in the footer to make one.</p>
         <div v-for="f in files" :key="f.path" class="row">
-          <span><b>{{ f.name }}</b><small>{{ f.modified }}</small></span>
+          <span><b>{{ f.name }}</b><small>{{ f.modified }} · {{ contents(f) }}<template v-if="f.firmware"> · firmware {{ f.firmware }}</template></small></span>
           <button :disabled="!status.connected || working" @click="restore(f)">Restore</button>
         </div>
         <pre v-if="report.length" class="report">{{ report.join("\n") }}</pre>
@@ -213,10 +258,22 @@ async function libraryLoad(f: FileEntry) {
           <input v-model="saveName" placeholder="Name, e.g. Helldivers" @keyup.enter="librarySave" />
           <button :disabled="!status.connected || !saveName.trim()" @click="librarySave">Save</button>
         </div>
+        <div class="copy">
+          <span>Copy {{ profileLabel(status.activeProfile) }} to</span>
+          <template v-for="n in 4" :key="n"><button v-if="n !== status.activeProfile" :disabled="!status.connected || working" @click="copyProfile(n)">{{ profileLabel(n) }}</button></template>
+        </div>
         <p v-if="!files.length" class="note">Nothing saved yet.</p>
         <div v-for="f in files" :key="f.path" class="row">
           <span><b>{{ f.name }}</b><small>{{ f.kind }} · {{ f.modified }}</small></span>
-          <button :disabled="!status.connected || working" @click="libraryLoad(f)">Load into {{ f.kind === 'lights' ? 'lights' : status.layer === 'shift' ? 'shift layer' : `profile ${status.activeProfile}` }}</button>
+          <span class="tc load">
+            <template v-if="f.kind === 'profile'">
+              <small>into</small>
+              <select :value="targetOf(f)" :disabled="working" title="Where to load it" @change="target[f.path] = ($event.target as HTMLSelectElement).value">
+                <option v-for="n in 4" :key="n" :value="String(n)">{{ profileLabel(n) }}</option><option value="shift">Shift layer</option>
+              </select>
+            </template>
+            <button :disabled="!status.connected || working" @click="libraryLoad(f)">{{ f.kind === "lights" ? "Load into lights" : "Load" }}</button>
+          </span>
         </div>
         <div class="foot"><button class="ghost" @click="invoke('open_folder', { which: 'library' })">Open library folder</button></div>
       </div>
@@ -224,6 +281,9 @@ async function libraryLoad(f: FileEntry) {
       <div class="db" v-else-if="dialog === 'settings'">
         <div class="set"><span><b>Start on login</b><small>Starts hidden in the system tray.</small></span><Toggle :model-value="autostart" @update:model-value="setAutostart" /></div>
         <div class="set"><span><b>Profile pop-up</b><small>Show a desktop notification when you switch profile on the controller (M + right stick).</small></span><Toggle :model-value="notifyProfile" @update:model-value="setNotifyProfile" /></div>
+        <div class="set"><span><b>App updates</b><small v-if="update" class="new">TuxSir Redux {{ update.version }} is out (you have {{ version }}).</small><small v-else>Asks GitHub for new versions when the app starts and once a day. Nothing is installed by itself.</small></span>
+          <span class="tc"><button v-if="update" @click="openUrl(update.url)">Open download page</button><button v-else :disabled="checking" @click="checkUpdate">{{ checking ? "Checking…" : "Check now" }}</button><Toggle :model-value="updateAuto" @update:model-value="setUpdateAuto" /></span>
+        </div>
         <div class="set"><span><b>Tray icon colour</b><small>Match system theme follows your Plasma colours (white on a dark panel).</small></span>
           <span class="tc">
             <select :value="trayChoice" @change="setTrayColour(($event.target as HTMLSelectElement).value)">
@@ -283,9 +343,14 @@ kbd { background: #26282e; border: 1px solid #3a3d44; border-bottom-width: 2px; 
 .row small, .set small { color: #8b8f98; font-size: 12px; }
 .save { display: grid; grid-template-columns: 220px 1fr auto; gap: 8px; align-items: center; }
 .save input { background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 7px 10px; font: inherit; }
+.copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #c9ccd3; }
+.copy button { padding: 5px 12px; font-size: 13px; }
+.set small.new { color: #3ecf6e; }
 .report { margin: 0; max-height: 260px; overflow: auto; padding: 10px 12px; background: #0c0d0f; border: 1px solid #2a2d33; border-radius: 8px; color: #b8f2c8; font: 12px/1.45 ui-monospace, "JetBrains Mono", monospace; white-space: pre-wrap; }
 .foot { display: flex; justify-content: flex-end; }
 .set .tc { flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
+.row .tc.load { flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
+.tc.load select { max-width: 190px; }
 .tc select { background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 6px 8px; font: inherit; }
 .tc input[type="color"] { width: 34px; height: 30px; padding: 0; border: 1px solid #353841; border-radius: 6px; background: none; cursor: pointer; }
 .ghost { background: transparent; }

@@ -1,7 +1,11 @@
 # Progress
 
 ## Current phase
-**Phase 4 (decoding settings) in progress** (2026-12-18). Done: sticks, triggers (deadzone and hair trigger), report rate, vibration, buttons, shift layer, all key codes, macros. Motion done (2026-12-18). Lights done (2026-12-18): slots, keyframes, per-LED colours, brightness, speed, audio reactive, pick up to wake, sleep timer. Profiles and reset done (2026-12-18). **Phase 4 essentially complete.** **Phase 8 started (2026-12-19):** the 2.4 GHz dongle (3537:100B in XInput mode) carries identical config messages (capture 112); **tuxsir reads and writes through it (confirmed by write)**, with resend-on-silence like the app. Bluetooth parked (no adapter). **Phase 6 in progress (2026-12-19):** Rust workspace (crates/tuxsir-core, crates/tuxsir-cli), `tuxsir` CLI with info/backup/restore/export/import/get/set/profile/keys, man page in man/tuxsir.1, 18 offline tests from capture 000. Not yet tried on the pad. **Phase 5 done (2026-12-18/19):** first write from Linux (brightness, confirmed on the pad and in GameSir Connect), backup and restore of profile 2 and lights verified byte for byte. padctl paused during writes, restarted after. **v0.1.0-alpha RELEASED (2026-12-19, ~03:00):** repo made public, history scrubbed (serial, Gmail), .deb/.rpm/AppImage built by GitHub Actions on tag push. Next: in-app "Set up controller access" (pkexec) for AppImage, AUR package, screenshots in README, Bluetooth, virtual modes, offer PROTOCOL.md upstream (padctl / InputPlumber). The dongle's live input stream needs something reading interface 0 (xpad/padctl). **2026-12-19 late:** all light presets captured (113–116; slots hold 8 keyframes); right vibration, every trigger field and Aim deadzone captured (117–123); right stick, RT, Tilt, R4 macro and the rest of the motion block confirmed by mirror. **Every setting the app shows is now confirmed** (only never-changed "on?" bytes and a possible profile name remain guessed). Pad state after these captures: lights slot I = Alarm at brightness 51; LT deadzone max 80, hair trigger adaptive 10–70, anti-deadzone 10–80, curve concave/convex; right vibration level 2; Aim deadzone 20. Restore from backup when Owen wants.
+**Alpha is public; working on 0.3.2** (2026-12-21). Every setting GameSir Connect shows is decoded and confirmed (Phases 0–5), the library and CLI (6), the app (7), the dongle (8) and the public release (9) are done. [ROADMAP.md](ROADMAP.md) is the plan from here.
+
+Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → Tools (health, calibration, diagnostics), presets, battery time → v0.4 background connection and per-game setups → v0.5 motion → Bluetooth someday.
+
+**0.3.2 is done and tested by Owen** (2026-12-21). Next: the Tools and presets round. After tagging a release, **press Publish on the draft GitHub makes** (0.3.0 and 0.3.1 sat unpublished until 2026-12-21).
 
 ## Next (agreed 2026-12-19 evening)
 
@@ -18,6 +22,9 @@
 - Offer PROTOCOL.md upstream to padctl and InputPlumber when Owen is ready (posts under his name).
 
 ## Done
+- 2026-12-21: **v0.3.2-alpha** tested by Owen on the pad (cable, firmware 3.5.6): first backup per controller, copy LT → RT, undo/redo, library load + undo, load into a profile not on screen (profile 4), restore, false low-battery fix, update check. After the tests all six records matched the starting backup byte for byte. Copying a whole profile to another slot not tried on the pad yet (same writing code).
+- 2026-12-21: **v0.3.1-alpha published**; the unused v0.3.0-alpha draft release deleted (its git tag stays).
+- 2026-12-21: Found in captures 117, 138 and 140: the dongle sends all-zero input reports while it has no pad, which the app read as 0% battery. Ignored from 0.3.2.
 - 2026-12-19 night: **v0.3.1-alpha** tagged: profile names, undo/redo, A/B swap switch, short tray hover, captures 124–140.
 - 2026-12-19 night: **Profile names** (local, profile-names.json; buttons, tray, pop-up), **undo/redo** (30 steps, cleared on profile switch or pad change), **A/B X/Y swap switch** built and tested by Owen. Swap: first write approved by Owen (`0f 03 01 00 2c 01 01`), backup before-abxy-swap-test.toml; works in **Switch mode only** (evtest), no effect in XInput. Left off. Captures 124–140 published (sanitiser takes several device numbers). Keyboard profile shortcuts **parked** (Owen: pad combos and app buttons are enough).
 - 2026-12-19 night: **v0.3.0-alpha** tagged: live-following, wrong-mode lock screen, profile pop-up, tray icon colour, visual shortcut hints.
@@ -37,6 +44,8 @@
 - Tray icon colour setting (2026-12-19): Match system theme (default; reads Plasma's [Colors:Window] ForegroundNormal, rechecked every 5 s), White, Black, Custom. Icon is drawn by the app (resvg → pixmap): Plasma ignored our IconThemePath and preferred the untagged system-installed icon. Confirmed by Owen.
 ## Decisions
 
+- 2026-12-21 (Owen): Named controllers go on the roadmap (Tools and presets round), not in 0.3.2.
+- 2026-12-21 (Owen): Background connection gets a notification. Health page, calibration and diagnostic report go under Settings. Update notice first (link only); an in-app **Install update** button later, which means revisiting package signing.
 - 2026-12-19 (Owen): **No package signing for now.** The apt message he saw was the harmless "Download is performed unsandboxed as root" notice (installing a .deb from the home folder). Revisit later as signed repositories (apt repo on GitHub Pages + Fedora COPR), which also give automatic updates.
 - 2026-12-19 (Owen): Roadmap: **virtual controller modes are v0.5**, straight after per-game profiles (v0.4), adding a per-game controller type and gyro pass-through. **No padctl management** in the app. Logo stays as it is (clean-up dropped). Other controllers left to contributors. Owen will update his pad's firmware through GameSir Connect after some housekeeping: back up first, then re-check the protocol with a fresh connect capture.
 - 2026-12-19 (Owen): **Phase 9 release decisions:** licence GPL-3.0 (as GPL-3.0-or-later); first release ships .deb + .rpm + AppImage via GitHub Actions (AUR later); name stays **TuxSir Redux**; rewrite git history to scrub the controller serial (and the one Gmail-authored commit) before making the repo public; version **0.1.0-alpha**. (Owen)
@@ -53,6 +62,7 @@
 - 2026-12-18: Install padctl (v0.1.33 .deb). Install it *after* the Phase 0 baseline readings. Not yet installed.
 
 ## Open issues
+- Is the pad's serial number really different on every pad? Only one pad has been seen. If GameSir gives them all the same one, a second pad won't get its own first backup, and named controllers won't work. Ask someone with another Cyclone 2.
 - Bluetooth recon blocked: this PC has no Bluetooth adapter (2026-12-19). Needs a USB Bluetooth adapter. Plan: pair (Home + A = Android per manual; Home + X / Y other modes), check the BT HID descriptor for usage page 0xFFF0, listen first.
 - Lights currently differ from the original (capture 000): brightness 50 (was 0), slot I overwritten with Flow at speed 5 (original slot I body is in capture 000), active slot II (was I); slot II keyframe 1 LEDs set to white/pale, keyframes 5 → 4; pick up to wake off (was on); sleep timer 20 (was 10); audio reactive on (was off). Profile 2 and lights were then reset to app defaults (capture 111); profile 3 filled with app defaults (109). Restore from backups/ in Phase 5.
 - Profile 2 motion: Aim activate button is FF (none) instead of baseline 00; Tilt curve points were tidied by the app on view (094). No functional change.
