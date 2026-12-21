@@ -1,20 +1,20 @@
 <script setup lang="ts">
 // Footer dialogs: shortcut hints, restore a backup, config library, settings/about.
-import { ref, watch, computed } from "vue";
+import { ref, watch, computed, nextTick } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import shortcuts from "../../../data/shortcuts.json";
-import { status, prefs, toast, connect, reloadAfterLoad, flush, profileLabel, update, type Update } from "../store";
+import { status, prefs, toast, connect, reloadAfterLoad, flush, profileLabel, nameController, whitePad, update, type Update } from "../store";
 import Toggle from "./Toggle.vue";
 import Seg from "./Seg.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import MiniPad from "./MiniPad.vue";
 
-export type Dialog = "hints" | "restore" | "library" | "settings" | "backup" | null;
+export type Dialog = "hints" | "backups" | "library" | "settings" | null;
 const dialog = defineModel<Dialog>({ required: true });
 
-interface FileEntry { name: string; path: string; kind: string; modified: string; firmware: string }
+interface FileEntry { name: string; path: string; kind: string; modified: string; firmware: string; pad: string; pad_name: string }
 const files = ref<FileEntry[]>([]);
 const autostart = ref(false);
 const trayColour = ref("theme");
@@ -52,9 +52,8 @@ const profileRec = computed(() => (status.layer === "shift" ? "shift" : String(s
 
 watch(dialog, async (d) => {
   files.value = [];
-  if (d !== "backup") report.value = [];
-  if (d === "backup") runBackup();
-  if (d === "restore") files.value = await invoke<FileEntry[]>("list_backups");
+  report.value = [];
+  if (d === "backups") await listBackups();
   if (d === "library") files.value = await invoke<FileEntry[]>("list_library");
   if (d === "settings") {
     autostart.value = await invoke<boolean>("autostart_get");
@@ -98,17 +97,42 @@ async function setTrayColour(c: string) {
   catch (e) { toast(`Couldn't change the tray icon colour: ${e}`, "err"); }
 }
 
+// The backup picked in the dropdown (the newest, until another is chosen).
+const chosen = ref("");
+const picked = computed(() => files.value.find((f) => f.path === chosen.value));
+async function listBackups() {
+  files.value = await invoke<FileEntry[]>("list_backups");
+  chosen.value = files.value[0]?.path ?? "";
+}
+/** Why a backup was made, from the name the app gave it; otherwise its own name. */
+function backupTitle(f: FileEntry): string {
+  const n = f.name.replace(/-\d{8}-\d{6}$/, "");
+  const rec = (x: string) => x.replace(/^profile(\d)$/, "profile $1").replace(/^shift$/, "the shift layer").replace(/^lights$/, "the lights");
+  if (n === f.name) return n; // renamed, or made by hand
+  if (n === "backup") return "Backup";
+  if (n === "first-backup") return "First backup";
+  if (n === "before-restore") return "Before a restore";
+  const m = n.match(/^before-(load|copy-to)-(.+)$/);
+  return m ? `Before ${m[1] === "load" ? "loading into" : "copying to"} ${rec(m[2])}` : n;
+}
+// Keep the end of the log in view.
+const logBox = ref<HTMLElement | null>(null);
+watch(report, () => nextTick(() => logBox.value?.scrollTo(0, logBox.value.scrollHeight)));
+
 async function restore(f: FileEntry) {
   const what = f.kind === "all" ? "the whole backup (all 4 profiles, shift layer and lights)" : `the saved settings (${contents(f)})`;
   const fw = status.info?.firmware;
   const warn = f.firmware && fw && f.firmware !== fw ? `\n\nCareful: this backup was made on firmware ${f.firmware}, and the controller now has ${fw}. It will probably work, but it hasn't been checked for every version.` : "";
-  if (!confirm(`Restore ${f.name}?\n\nThis writes ${what} back to the controller. Its current settings are saved to a new backup first.${warn}`)) return;
+  const here = status.info?.pad;
+  const other = f.pad && here && f.pad !== here.id ? `\n\nThis backup is from another controller: "${f.pad_name || "unnamed"}". You're about to put its settings on "${here.name}".` : "";
+  if (!confirm(`Restore "${backupTitle(f)}" from ${f.modified}?\n\nThis writes ${what} back to the controller. Its current settings are saved to a new backup first.${other}${warn}`)) return;
   working.value = true;
   report.value = [];
   try {
     await flush();
     report.value = await invoke<string[]>("restore", { path: f.path });
     toast("Restore finished and checked", "ok");
+    files.value = await invoke<FileEntry[]>("list_backups");
     await invoke("disconnect");
     status.connected = false;
     await connect();
@@ -128,6 +152,7 @@ async function runBackup() {
     await flush();
     report.value = await invoke<string[]>("backup");
     toast("Backup saved", "ok");
+    await listBackups();
   } catch (e) {
     report.value = [...report.value, `Stopped: ${e}`];
     toast("Backup failed: see the report", "err", 8000);
@@ -154,14 +179,14 @@ async function libraryLoad(f: FileEntry) {
   const where = into === "lights" ? "the lights" : into === "shift" ? "the shift layer" : profileLabel(Number(into));
   // Undo only covers what's on screen; anything else comes back through Restore.
   const shown = into === "lights" || into === profileRec.value;
-  if (!confirm(`Load "${f.name}" into ${where}?\n\nThis replaces its current settings on the controller. They're saved to a backup first${shown ? ", and Undo brings them back" : " (see Restore)"}.`)) return;
+  if (!confirm(`Load "${f.name}" into ${where}?\n\nThis replaces its current settings on the controller. They're saved to a backup first${shown ? ", and Undo brings them back" : " (see Backups)"}.`)) return;
   working.value = true;
   try {
     await flush();
     const saved = await invoke<string | null>("library_load", { path: f.path, rec: into, allowGuessed: prefs.allowUnconfirmed });
     if (shown) await reloadAfterLoad(into);
     if (!saved) toast(`"${f.name}" already matches ${where}`, "ok");
-    else toast(`Loaded "${f.name}" into ${where}${shown ? " (Ctrl+Z to undo)" : ". Its old settings are in Restore."}`, "ok", 6000);
+    else toast(`Loaded "${f.name}" into ${where}${shown ? " (Ctrl+Z to undo)" : ". Its old settings are in Backups."}`, "ok", 6000);
   } catch (e) {
     toast(String(e), "err", 8000);
     // It may have stopped halfway: show what's really on the controller.
@@ -170,15 +195,22 @@ async function libraryLoad(f: FileEntry) {
   finally { working.value = false; }
 }
 
+// Controller name and colour (Settings).
+const padDraft = ref("");
+watch(() => [dialog.value, status.info?.pad.name], () => { padDraft.value = status.info?.pad.custom ? status.info.pad.name : ""; });
+const colourOptions = computed(() => [{ v: "", label: "Not set" }, ...(status.info?.pad.colours ?? []).map((c) => ({ v: c, label: c }))]);
+const saveColour = (c?: string | number) => { const p = status.info?.pad; if (p) nameController(String(c ?? ""), p.custom ? p.name : ""); };
+const savePadName = () => { const p = status.info?.pad; if (p && padDraft.value.trim() !== (p.custom ? p.name : "")) nameController(p.colour, padDraft.value); };
+
 // Copy the profile on screen over another onboard profile.
 async function copyProfile(to: number) {
   const from = status.activeProfile;
-  if (!confirm(`Copy ${profileLabel(from)} over ${profileLabel(to)}?\n\nThis replaces the settings in ${profileLabel(to)}. They're saved to a backup first (see Restore).`)) return;
+  if (!confirm(`Copy ${profileLabel(from)} over ${profileLabel(to)}?\n\nThis replaces the settings in ${profileLabel(to)}. They're saved to a backup first (see Backups).`)) return;
   working.value = true;
   try {
     await flush();
     const saved = await invoke<string | null>("copy_profile", { from, to, allowGuessed: prefs.allowUnconfirmed });
-    toast(saved ? `Copied to ${profileLabel(to)}. Its old settings are in Restore.` : `${profileLabel(to)} was already the same`, "ok", 6000);
+    toast(saved ? `Copied to ${profileLabel(to)}. Its old settings are in Backups.` : `${profileLabel(to)} was already the same`, "ok", 6000);
   } catch (e) { toast(String(e), "err", 8000); }
   finally { working.value = false; }
 }
@@ -188,7 +220,7 @@ async function copyProfile(to: number) {
   <div v-if="dialog" class="veil" @click.self="dialog = null">
     <div class="dlg" :class="dialog">
       <div class="dh">
-        <h2>{{ { hints: "Shortcut hints", restore: "Restore a backup", library: "Config library", settings: "Settings & about", backup: "Backup" }[dialog] }}</h2>
+        <h2>{{ { hints: "Shortcut hints", backups: "Backups", library: "Config library", settings: "Settings & about" }[dialog] }}</h2>
         <button class="close" @click="dialog = null">×</button>
       </div>
 
@@ -226,28 +258,31 @@ async function copyProfile(to: number) {
             </section>
           </div>
           <aside class="diagram">
-            <MiniPad :keys="litKeys" />
+            <MiniPad :white="whitePad" :keys="litKeys" />
             <p class="cap" v-if="hovered">{{ hovered.combo }}</p>
             <p class="cap dim" v-else>Point at a shortcut</p>
           </aside>
         </div>
       </div>
 
-      <div class="db" v-else-if="dialog === 'backup'">
-        <p class="note">A full copy of the controller's settings (all profiles, shift layer and lights). Restore it any time from <b>Restore</b>.</p>
-        <pre class="report">{{ report.join("\n") }}</pre>
-        <div class="foot"><button class="ghost" @click="invoke('open_folder', { which: 'backups' })">Open backups folder</button></div>
-      </div>
-
-      <div class="db" v-else-if="dialog === 'restore'">
-        <p class="note">TuxSir Redux backs up each controller the first time it connects, and saves the old settings (files starting with "before-") whenever you load, copy or restore over them.</p>
-        <p v-if="!status.connected" class="warn">Connect the controller (XInput mode) to restore.</p>
-        <p v-if="!files.length" class="note">No backups yet. Use <b>Backup</b> in the footer to make one.</p>
-        <div v-for="f in files" :key="f.path" class="row">
-          <span><b>{{ f.name }}</b><small>{{ f.modified }} · {{ contents(f) }}<template v-if="f.firmware"> · firmware {{ f.firmware }}</template></small></span>
-          <button :disabled="!status.connected || working" @click="restore(f)">Restore</button>
+      <div class="db" v-else-if="dialog === 'backups'">
+        <p class="note">TuxSir Redux backs up each controller the first time it connects, and saves the old settings whenever you load, copy or restore over them.</p>
+        <p v-if="!status.connected" class="warn">Connect the controller (XInput mode) to back up or restore.</p>
+        <div class="row"><span><b>Back up now</b><small>A full copy of the controller's settings: all profiles, shift layer and lights.</small></span><button :disabled="!status.connected || working" @click="runBackup">Back up now</button></div>
+        <div class="row pick">
+          <b>Restore a backup</b>
+          <p v-if="!files.length" class="note">No backups yet.</p>
+          <template v-else>
+            <div class="pickline">
+              <select v-model="chosen" :disabled="working" aria-label="Backup to restore">
+                <option v-for="f in files" :key="f.path" :value="f.path">{{ f.modified }} · {{ backupTitle(f) }}</option>
+              </select>
+              <button :disabled="!status.connected || working || !picked" @click="picked && restore(picked)">Restore</button>
+            </div>
+            <small v-if="picked"><b v-if="picked.pad_name" class="from" :class="{ other: status.info && picked.pad !== status.info.pad.id }">{{ picked.pad_name }}</b>Holds {{ contents(picked) }}<template v-if="picked.firmware"> · firmware {{ picked.firmware }}</template> · {{ picked.name }}</small>
+          </template>
         </div>
-        <pre v-if="report.length" class="report">{{ report.join("\n") }}</pre>
+        <pre v-if="report.length" ref="logBox" class="report">{{ report.join("\n") }}</pre>
         <div class="foot"><button class="ghost" @click="invoke('open_folder', { which: 'backups' })">Open backups folder</button></div>
       </div>
 
@@ -293,7 +328,10 @@ async function copyProfile(to: number) {
           </span>
         </div>
         <div class="set"><span><b>Allow unconfirmed settings</b><small>Settings marked <i class="q">?</i> are decoded but not yet checked by a capture. Changing them is probably fine, but not proven.</small></span><Toggle v-model="prefs.allowUnconfirmed" /></div>
-        <div v-if="status.info" class="set"><span><b>Controller</b><small>{{ status.info.connection }} · firmware {{ status.info.firmware }}<template v-if="status.info.dongle_firmware"> · dongle {{ status.info.dongle_firmware }}</template><template v-if="!status.info.tested"> · untested firmware</template></small></span></div>
+        <div v-if="status.info" class="set"><span><b>{{ status.info.pad.name }}</b><small>{{ status.info.connection }} · firmware {{ status.info.firmware }}<template v-if="status.info.dongle_firmware"> · dongle {{ status.info.dongle_firmware }}</template><template v-if="!status.info.tested"> · untested firmware</template></small></span>
+          <span class="tc"><Seg class="cseg" :model-value="status.info.pad.colour" :options="colourOptions" small @update:model-value="saveColour" />
+            <input v-model="padDraft" class="pn" maxlength="32" :placeholder="status.info.pad.custom ? 'Name' : status.info.pad.name" title="Controller name (empty = made from its colour)" @keydown.enter="savePadName" @blur="savePadName" /></span>
+        </div>
         <div class="about">
           <img src="/logo.png" alt="" />
           <div>
@@ -345,13 +383,21 @@ kbd { background: #26282e; border: 1px solid #3a3d44; border-bottom-width: 2px; 
 .save input { background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 7px 10px; font: inherit; }
 .copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #c9ccd3; }
 .copy button { padding: 5px 12px; font-size: 13px; }
+.row small .from { margin-right: 6px; color: #c9ccd3; }
+.row small .from.other { color: #e9b949; }
 .set small.new { color: #3ecf6e; }
-.report { margin: 0; max-height: 260px; overflow: auto; padding: 10px 12px; background: #0c0d0f; border: 1px solid #2a2d33; border-radius: 8px; color: #b8f2c8; font: 12px/1.45 ui-monospace, "JetBrains Mono", monospace; white-space: pre-wrap; }
+.row.pick { flex-direction: column; align-items: stretch; gap: 8px; }
+.pickline { display: flex; gap: 8px; }
+.pickline select { flex: 1; min-width: 0; background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 7px 10px; font: inherit; }
+.pick small { word-break: break-word; }
+.report { flex-shrink: 0; margin: 0; max-height: 260px; overflow: auto; padding: 10px 12px; background: #0c0d0f; border: 1px solid #2a2d33; border-radius: 8px; color: #b8f2c8; font: 12px/1.45 ui-monospace, "JetBrains Mono", monospace; white-space: pre-wrap; }
 .foot { display: flex; justify-content: flex-end; }
 .set .tc { flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
 .row .tc.load { flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
 .tc.load select { max-width: 190px; }
 .tc select { background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 6px 8px; font: inherit; }
+.tc .cseg { width: 190px; }
+.tc .pn { width: 150px; background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 6px 8px; font: inherit; }
 .tc input[type="color"] { width: 34px; height: 30px; padding: 0; border: 1px solid #353841; border-radius: 6px; background: none; cursor: pointer; }
 .ghost { background: transparent; }
 .q { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #3a3d44; color: #e9b949; font: 700 9px system-ui; font-style: normal; }

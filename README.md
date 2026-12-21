@@ -34,6 +34,7 @@ GameSir Connect is the official tool for configuring GameSir controllers. It onl
 - **Lights:** four animation slots, all six presets, up to 8 keyframes, a colour for each LED, brightness, speed, audio reactive, pick up to wake, sleep timer, with an animated preview
 - **Profiles:** four onboard profiles, switching, reset to default, and names of your own ("Racing", "Souls")
 - **Backup and restore** of the whole controller config to a file, automatically the first time it sees each controller, and again before anything is loaded or restored over your settings
+- **Named controllers:** pick your pad's colour or give it a name the first time it connects. Backups say which controller they came from, and the drawing matches a white pad
 - **Config library:** save setups by name and load them into any profile or the shift layer
 - **Copy** one stick or trigger to the other side, or a whole profile to another slot
 - **Update notice:** tells you when a new version of the app is out (it never installs anything, and can be turned off)
@@ -49,7 +50,7 @@ Planned: per-game profiles, and virtual controller modes, so that Linux can pres
 
 ## Status
 
-**Alpha (0.3.2-alpha).** Every setting in GameSir Connect is decoded, and the app and CLI read and write them on a real controller, wired and through the dongle. Expect rough edges.
+**Alpha (0.3.3-alpha).** Every setting in GameSir Connect is decoded, and the app and CLI read and write them on a real controller, wired and through the dongle. Expect rough edges.
 
 **Tested with:** GameSir Cyclone 2, pad firmware 3.2.6 and 3.5.6, dongle firmware 1.1.6 and 1.2.1, XInput mode (USB IDs `3537:1053` wired, `3537:100B` dongle). GameSir Connect 1.14.2 was the reference. Other firmware versions get a warning before anything is written.
 
@@ -120,7 +121,7 @@ So: the reverse engineering is real and reproducible (the captures are all here,
 These rules apply to everything in this project:
 
 - **No firmware.** No firmware or bootloader commands are captured, replayed or sent, ever. If GameSir Connect offers you a firmware update while you're helping with captures, decline it.
-- **Back up first.** The app saves the controller's full config the first time it sees it, and **Restore** puts it back, checking every byte.
+- **Back up first.** The app saves the controller's full config the first time it sees it, and **Backups → Restore** puts it back, checking every byte.
 - **Only confirmed settings are unlocked.** Everything the app shows is confirmed by a capture (or by its mirror twin, see PROTOCOL.md). Anything still guessed is locked unless you turn on *Allow unconfirmed settings*.
 - **No root needed** for normal use: access goes through a udev rule.
 - **Private.** The app's only internet use is asking GitHub for the list of releases (at start and once a day) to tell you about updates. No controller data or settings are sent. Turn it off in Settings.

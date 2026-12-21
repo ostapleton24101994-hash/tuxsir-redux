@@ -3,8 +3,9 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import Controller from "./components/Controller.vue";
-import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery, watchPad, watchUpdates, update, loadProfileNames, renameProfile, history, undo, redo, setupAccess, MODE_NAME } from "./store";
+import { profile, lights, status, open, lightsView, toasts, startPolling, switchProfile, watchBattery, watchPad, watchUpdates, update, loadProfileNames, renameProfile, nameController, whitePad, history, undo, redo, setupAccess, MODE_NAME } from "./store";
 import BatteryIcon from "./components/BatteryIcon.vue";
+import NewController from "./components/NewController.vue";
 import Dialogs, { type Dialog } from "./components/Dialogs.vue";
 import type { SectionId, Zone } from "./types";
 import SticksPanel from "./panels/SticksPanel.vue";
@@ -36,7 +37,7 @@ const hex = (c: number[]) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(
 const LEDS = ["led1", "led2", "led3", "led4"] as const;
 const leds = computed<[string, string, string, string]>(() => {
   const s = slot.value, kfs = s.keyframes;
-  if (!s.brightness || !kfs.length) return ["#3a3d44", "#3a3d44", "#3a3d44", "#3a3d44"];
+  if (!s.brightness || !kfs.length) { const off = whitePad.value ? "#b3b7bf" : "#3a3d44"; return [off, off, off, off]; }
   let a = 0, b = 0, t = 0;
   if (open.value === "lights" && !lightsView.play) a = b = Math.min(lightsView.kf, kfs.length - 1);
   else if (kfs.length > 1) {
@@ -56,6 +57,14 @@ const naming = ref(0);
 const nameDraft = ref("");
 function startRename(n: number) { naming.value = n; nameDraft.value = status.profileNames[n - 1]; nextTick(() => (document.querySelector(".profiles input") as HTMLInputElement | null)?.select()); }
 function endRename(save: boolean) { if (naming.value && save) renameProfile(naming.value, nameDraft.value); naming.value = 0; }
+// Same for the controller's own name. Emptying it goes back to the made-up one.
+const padDraft = ref<string | null>(null);
+function startPadRename() { padDraft.value = status.info!.pad.custom ? status.info!.pad.name : ""; nextTick(() => (document.querySelector("input.cname") as HTMLInputElement | null)?.select()); }
+function endPadRename(save: boolean) {
+  const d = padDraft.value, p = status.info?.pad;
+  padDraft.value = null;
+  if (save && d !== null && p && d.trim() !== (p.custom ? p.name : "")) nameController(p.colour, d);
+}
 let unlisten: (() => void) | undefined;
 onMounted(async () => {
   raf = requestAnimationFrame(frame);
@@ -120,7 +129,7 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
               @click="switchProfile(n)" @dblclick="startRename(n)"><span v-if="status.profileNames[n - 1]" class="pn">{{ n }}</span>{{ status.profileNames[n - 1] || `Profile ${n}` }}</button>
           </template>
         </div>
-        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (hold View + Menu until the light is green)'"><span class="dot" :class="{ off: !status.connected && !locked, busy: status.saving }" :style="status.wrongMode ? { background: MODE_COLOUR[status.wrongMode.mode], boxShadow: `0 0 6px ${MODE_COLOUR[status.wrongMode.mode]}` } : undefined"></span>{{ connLabel }}<BatteryIcon v-if="status.connected" /><button v-if="update" class="upd" :title="`TuxSir Redux ${update.version} is out`" @click="dialog = 'settings'">Update available</button><button class="gear" title="Settings & about" @click="dialog = 'settings'">⚙</button></div>
+        <div class="status" :title="status.info ? status.info.device : 'Plug the controller in by USB or turn it on with the dongle, in XInput mode (hold View + Menu until the light is green)'"><span class="dot" :class="{ off: !status.connected && !locked, busy: status.saving }" :style="status.wrongMode ? { background: MODE_COLOUR[status.wrongMode.mode], boxShadow: `0 0 6px ${MODE_COLOUR[status.wrongMode.mode]}` } : undefined"></span><template v-if="status.connected && status.info"><input v-if="padDraft !== null" v-model="padDraft" class="pname cname" maxlength="32" :placeholder="status.info.pad.name" @keydown.enter="endPadRename(true)" @keydown.esc="endPadRename(false)" @blur="endPadRename(true)" /><b v-else class="padname" :title="`Firmware ${status.info.firmware}${status.info.dongle_firmware ? `, dongle ${status.info.dongle_firmware}` : ''}\nDouble-click to rename`" @dblclick="startPadRename">{{ status.info.pad.name }}</b> ·</template> {{ connLabel }}<BatteryIcon v-if="status.connected" /><button v-if="update" class="upd" :title="`TuxSir Redux ${update.version} is out`" @click="dialog = 'settings'">Update available</button><button class="gear" title="Settings & about" aria-label="Settings" @click="dialog = 'settings'">⚙</button></div>
       </header>
 
       <main :inert="locked">
@@ -144,7 +153,7 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
             </div>
             <p class="small">Your settings still work in every mode. {{ status.lastRead ? "Shown below: the settings last read from the controller." : "" }}</p>
           </div>
-          <Controller :highlight="highlight" :leds="leds" @pick="(z) => (open = z)" @hover="(z) => (hovered = z)" />
+          <Controller :white="whitePad" :highlight="highlight" :leds="leds" @pick="(z) => (open = z)" @hover="(z) => (hovered = z)" />
         </div>
         <div class="col">
           <section v-for="id in right" :key="id" class="card" :class="{ on: open === id }"
@@ -156,13 +165,12 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
 
       <footer>
         <span class="rr">Report rate <Seg v-model="profile.report_rate" :options="rates" small /></span>
-        <span v-if="status.info" class="fw">Firmware {{ status.info.firmware }}<template v-if="status.info.dongle_firmware"> · dongle {{ status.info.dongle_firmware }}</template></span>
         <span class="spacer"></span>
         <span v-if="status.needsAccess" class="access">Controller found, but TuxSir Redux isn't allowed to open it yet. <button @click="setupAccess">Set up controller access</button><small>Installs a small rule (the same one the .deb and .rpm include) so your user can open the controller. Asks for your password once.</small></span>
         <span v-else-if="locked" class="sample">{{ status.lastRead ? "Last-read settings · locked until XInput mode" : "Locked until XInput mode" }}</span>
         <span v-else-if="!status.connected" class="sample">No controller · showing sample data, changes aren't sent</span>
-        <span v-else class="sample live">{{ status.saving ? "Saving…" : "Live · changes are saved to the controller" }}</span>
-        <button :disabled="!history.undo.length || locked" title="Undo the last change (Ctrl+Z)" @click="undo()">↶ Undo</button><button :disabled="!history.redo.length || locked" title="Redo (Ctrl+Shift+Z)" @click="redo()">↷ Redo</button><button @click="dialog = 'hints'">Shortcut hints</button><button :disabled="!status.connected" @click="dialog = 'backup'">Backup</button><button @click="dialog = 'restore'">Restore</button><button @click="dialog = 'library'">Config library</button><button @click="dialog = 'settings'">Settings</button>
+        <span v-else class="sample live">{{ status.saving ? "Saving…" : "Live · changes save to the controller" }}</span>
+        <button :disabled="!history.undo.length || locked" class="ic" title="Undo the last change (Ctrl+Z)" aria-label="Undo" @click="undo()">↶</button><button :disabled="!history.redo.length || locked" class="ic" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" @click="redo()">↷</button><button @click="dialog = 'hints'">Shortcut hints</button><button @click="dialog = 'library'">Config library</button><button @click="dialog = 'backups'">Backups</button>
       </footer>
     </div>
 
@@ -173,6 +181,7 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
       </div>
       <div class="pbody"><component :is="sections[open].panel" :key="open" /></div>
     </aside>
+    <NewController v-if="status.connected && status.info && !status.info.pad.asked && !locked && !dialog" :key="status.info.pad.id" />
     <Dialogs v-model="dialog" />
     <div class="toasts"><div v-for="t in toasts" :key="t.id" class="toast" :class="t.kind">{{ t.text }}</div></div>
   </div>
@@ -200,10 +209,11 @@ header, footer { display: flex; align-items: center; gap: 12px; padding: 10px 20
 .pn { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-right: 6px; border-radius: 50%; background: #0006; font-size: 11px; font-weight: 700; }
 .pname { width: 130px; background: #24262c; color: #e6e7ea; border: 1px solid var(--accent, #e0463f); border-radius: 8px; padding: 0 10px; font: inherit; }
 .status { font-size: 13px; opacity: 0.85; display: flex; align-items: center; gap: 6px; }
+.padname { font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ecf6e; box-shadow: 0 0 6px #3ecf6e; transition: background 0.2s; }
 .dot.off { background: #6b6f78; box-shadow: none; }
 .dot.busy { background: #e9b949; box-shadow: 0 0 6px #e9b949; }
-.gear { background: none; border: 0; font-size: 17px; padding: 0 4px; color: #aeb2ba; }
+.gear { display: grid; place-items: center; width: 38px; height: 36px; margin-left: 6px; padding: 0; font-size: 23px; line-height: 1; color: #e6e7ea; }
 .upd { padding: 2px 10px; font-size: 12px; border-color: #3ecf6e; color: #3ecf6e; background: #3ecf6e1a; }
 .sample.live { color: #6fcf8e; }
 .access { font-size: 13px; color: #e9b949; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -238,6 +248,8 @@ main { display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1fr)
 .card h3 { margin: 0 0 5px; font-size: 15px; }
 .card p { margin: 0; font-size: 12.5px; opacity: 0.75; line-height: 1.35; }
 footer { font-size: 13px; }
+footer .ic { font-size: 17px; line-height: 1; padding: 7px 11px; }
+footer .ic:disabled { opacity: 0.4; cursor: default; }
 .rr { display: flex; align-items: center; gap: 8px; }
 .rr :deep(.seg) { width: 240px; }
 .spacer { flex: 1; }

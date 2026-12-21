@@ -1,11 +1,11 @@
 # Progress
 
 ## Current phase
-**Alpha is public; working on 0.3.2** (2026-12-21). Every setting GameSir Connect shows is decoded and confirmed (Phases 0–5), the library and CLI (6), the app (7), the dongle (8) and the public release (9) are done. [ROADMAP.md](ROADMAP.md) is the plan from here.
+**Alpha is public; 0.3.3 is the newest** (2026-12-21). Every setting GameSir Connect shows is decoded and confirmed (Phases 0–5), the library and CLI (6), the app (7), the dongle (8) and the public release (9) are done. [ROADMAP.md](ROADMAP.md) is the plan from here.
 
 Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → Tools (health, calibration, diagnostics), presets, battery time → v0.4 background connection and per-game setups → v0.5 motion → Bluetooth someday.
 
-**0.3.2 is done and tested by Owen** (2026-12-21). Next: the Tools and presets round. After tagging a release, **press Publish on the draft GitHub makes** (0.3.0 and 0.3.1 sat unpublished until 2026-12-21).
+**0.3.3 is done and tested by Owen** (2026-12-21). Next: the Tools and presets round, starting with the Controller health page (show Owen a mock-up first). After tagging a release, **press Publish on the draft GitHub makes** (0.3.0 and 0.3.1 sat unpublished until 2026-12-21).
 
 ## Next (agreed 2026-12-19 evening)
 
@@ -22,6 +22,7 @@ Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → 
 - Offer PROTOCOL.md upstream to padctl and InputPlumber when Owen is ready (posts under his name).
 
 ## Done
+- 2026-12-21: **v0.3.3-alpha**: named controllers (welcome box, colour, rename, name on backups and in the tray), white and black drawings matched to Owen's photo and description, one Backups window with a dropdown, tidier bottom bar, bigger settings cog. Tested by Owen on the dongle and the cable: same name both ways, no repeat welcome box or backup. The backup dropdown was only tried with a pretend controller. All per-model details are in crates/tuxsir-core/src/model.rs.
 - 2026-12-21: **v0.3.2-alpha** tested by Owen on the pad (cable, firmware 3.5.6): first backup per controller, copy LT → RT, undo/redo, library load + undo, load into a profile not on screen (profile 4), restore, false low-battery fix, update check. After the tests all six records matched the starting backup byte for byte. Copying a whole profile to another slot not tried on the pad yet (same writing code).
 - 2026-12-21: **v0.3.1-alpha published**; the unused v0.3.0-alpha draft release deleted (its git tag stays).
 - 2026-12-21: Found in captures 117, 138 and 140: the dongle sends all-zero input reports while it has no pad, which the app read as 0% battery. Ignored from 0.3.2.
@@ -45,6 +46,7 @@ Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → 
 ## Decisions
 
 - 2026-12-21 (Owen): Named controllers go on the roadmap (Tools and presets round), not in 0.3.2.
+- 2026-12-21 (Owen): Naming design: ask for the colour or a custom name in a window on first connect; dismissing it gives "Cyclone 2", "Cyclone 2 (1)"… Lay it out so other controllers could be added, but don't build support for them (Owen only has a Cyclone 2 and won't buy others).
 - 2026-12-21 (Owen): Background connection gets a notification. Health page, calibration and diagnostic report go under Settings. Update notice first (link only); an in-app **Install update** button later, which means revisiting package signing.
 - 2026-12-19 (Owen): **No package signing for now.** The apt message he saw was the harmless "Download is performed unsandboxed as root" notice (installing a .deb from the home folder). Revisit later as signed repositories (apt repo on GitHub Pages + Fedora COPR), which also give automatic updates.
 - 2026-12-19 (Owen): Roadmap: **virtual controller modes are v0.5**, straight after per-game profiles (v0.4), adding a per-game controller type and gyro pass-through. **No padctl management** in the app. Logo stays as it is (clean-up dropped). Other controllers left to contributors. Owen will update his pad's firmware through GameSir Connect after some housekeeping: back up first, then re-check the protocol with a fresh connect capture.

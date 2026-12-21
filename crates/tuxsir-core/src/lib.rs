@@ -8,6 +8,7 @@ pub mod backup;
 pub mod device;
 pub mod keys;
 pub mod lights;
+pub mod model;
 pub mod profile;
 pub mod protocol;
 pub mod settings;

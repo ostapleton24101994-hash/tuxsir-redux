@@ -68,6 +68,17 @@ Things GameSir Connect can't do:
 - [x] **App update notice:** says when a new TuxSir Redux is out, with a link to the download page. Can be turned off
 - [x] Tests run on every change, not only at release time; a CONTRIBUTING guide
 
+## ✅ v0.3.3: Named controllers (released as 0.3.3-alpha)
+
+- [x] **Named controllers:**
+  - [x] A small welcome window the first time a pad connects: says its settings were backed up, and offers a colour ("Cyclone 2 (Black)") or a name of your own. Dismiss it and the pad is simply "Cyclone 2", the next one "Cyclone 2 (1)", and so on. Rename any time
+  - [x] The name shows in the app and on that pad's backups in the Restore list, with a warning before restoring one pad's backup onto another
+  - [x] A pad is recognised by its serial number, on the cable and through the dongle
+  - [x] The drawing matches the pad: white with gold and orange accents, or black with dark silver
+  - [x] Model name, colours, USB IDs and tested firmware kept together in one list, so a contributor could add another GameSir pad later. Only the Cyclone 2 is supported and tested
+- [x] **Tidier bottom bar:** Backup and Restore are one Backups window, Undo and Redo are arrows, and what was there twice is gone
+- [x] **Backups window:** pick a backup from a dropdown with readable names ("Before loading into profile 4"), with the log always in view
+
 ## Tools and presets
 
 - [ ] **Tools section in Settings:**
@@ -75,7 +86,6 @@ Things GameSir Connect can't do:
   - [ ] **Automatic deadzone:** leave the sticks alone for 5 seconds and get the smallest deadzone that hides their resting noise
   - [ ] **Guided calibration:** walks through the pad's own calibration combos with live stick readings (sends nothing itself)
   - [ ] **Copy diagnostic report:** versions, firmware, connection and system details for bug reports, never the serial number
-- [ ] **Named controllers:** give each pad a name ("Black Cyclone", "White Cyclone"), shown in the app and on its backups in the Restore list, with a warning before restoring one pad's backup onto another. A pad is recognised by its serial number, on the cable and through the dongle
 - [ ] **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim
 - [ ] **Community presets:** a `presets/` folder in this repo with a form for sharing a setup; later, a list inside the app
 - [ ] **Battery time left:** a rough "about 8 hours left", shown only after watching the level drop for a while (about 8% an hour was seen in captures 112–123)

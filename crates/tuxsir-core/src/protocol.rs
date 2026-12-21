@@ -54,9 +54,6 @@ impl Changed {
     }
 }
 
-/// The firmware versions this tool has been tested against.
-pub const TESTED_FIRMWARE: &[&str] = &["3.2.6", "3.5.6"];
-
 /// A config record on the pad.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Record {

@@ -4403,7 +4403,7 @@ dependencies = [
 
 [[package]]
 name = "tuxsir"
-version = "0.3.2-alpha"
+version = "0.3.3-alpha"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4416,7 +4416,7 @@ dependencies = [
 
 [[package]]
 name = "tuxsir-core"
-version = "0.3.2-alpha"
+version = "0.3.3-alpha"
 dependencies = [
  "libc",
  "serde",
@@ -4426,7 +4426,7 @@ dependencies = [
 
 [[package]]
 name = "tuxsir-redux"
-version = "0.3.2-alpha"
+version = "0.3.3-alpha"
 dependencies = [
  "chrono",
  "dirs 6.0.0",

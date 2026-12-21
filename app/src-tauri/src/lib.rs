@@ -1,6 +1,7 @@
 //! TuxSir Redux desktop app: Tauri commands on top of tuxsir-core, plus the
 //! KDE tray icon (ksni), close-to-tray and autostart.
 
+mod controllers;
 mod update;
 
 use std::collections::HashMap;
@@ -12,7 +13,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State, WindowEvent};
 use tuxsir_core::backup::Backup;
 use tuxsir_core::device::{self, Hidraw, Pad};
-use tuxsir_core::protocol::{self, Record, TESTED_FIRMWARE};
+use tuxsir_core::protocol::{self, Record};
 use tuxsir_core::{settings, FileInfo, SettingsFile};
 
 // ------------------------------------------------------------------ state
@@ -67,6 +68,19 @@ struct Info {
     active_profile: u8,
     device: String,
     first_backup: Option<String>,
+    pad: PadInfo,
+}
+
+/// Which controller this is, and what it's called.
+#[derive(Serialize, Clone)]
+struct PadInfo {
+    /// Hashed code, the same on the cable and through the dongle.
+    id: String,
+    model: &'static str,
+    /// The colours this model comes in.
+    colours: &'static [&'static str],
+    #[serde(flatten)]
+    entry: controllers::Controller,
 }
 
 type Res<T> = Result<T, String>;
@@ -124,7 +138,8 @@ fn take_full_backup(s: &mut Session, file: &PathBuf) -> Res<Vec<String>> {
         s.cache.insert(r, b.clone());
         recs.push((r, b));
     }
-    let b = Backup::new(chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(), s.info.firmware.clone(), &recs);
+    let b = Backup::new(chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(), s.info.firmware.clone(), &recs)
+        .from_pad(s.info.pad.id.clone(), Some(s.info.pad.entry.name.clone()));
     fs::create_dir_all(file.parent().unwrap()).map_err(err)?;
     fs::write(file, b.to_toml()).map_err(err)?;
     log.push(format!("Saved to {}", file.display()));
@@ -136,16 +151,11 @@ fn take_full_backup(s: &mut Session, file: &PathBuf) -> Res<Vec<String>> {
 /// holding just those records. `what` ends up in the file name.
 fn save_before(s: &Session, what: &str, recs: &[(Record, Vec<u8>)]) -> Res<PathBuf> {
     let f = backup_dir().join(format!("before-{what}-{}.toml", stamp()));
-    let b = Backup::new(chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(), s.info.firmware.clone(), recs);
+    let b = Backup::new(chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(), s.info.firmware.clone(), recs)
+        .from_pad(s.info.pad.id.clone(), Some(s.info.pad.entry.name.clone()));
     fs::create_dir_all(backup_dir()).map_err(err)?;
     fs::write(&f, b.to_toml()).map_err(err)?;
     Ok(f)
-}
-
-/// Controllers that already had their first-connect backup (hashed codes, one
-/// per line; never the serial number itself).
-fn known_controllers_path() -> PathBuf {
-    data_dir().join(".known-controllers")
 }
 
 fn to_json(v: &toml::Value) -> Res<serde_json::Value> {
@@ -178,25 +188,44 @@ fn connect(state: State<AppState>) -> Res<Info> {
     let hid = Hidraw::open().map_err(err)?;
     let connection = hid.connection.to_string();
     let device = hid.path.display().to_string();
-    let identity = hid.identity();
+    let (id, model) = (hid.identity(), hid.model);
     let mut pad = Pad::new(hid);
     let (firmware, dongle_firmware) = pad.firmware().map_err(err)?;
     let active_profile = pad.active_profile().map_err(err)?;
-    let tested = TESTED_FIRMWARE.contains(&firmware.as_str());
-    let info = Info { connected: true, connection, firmware, dongle_firmware, tested, active_profile, device, first_backup: None };
+    let tested = model.tested(&firmware);
+    let new_pad = !controllers::known(&id);
+    let backup_file = backup_dir().join(format!("first-backup-{}.toml", stamp()));
+    let entry = if new_pad {
+        // Remembered only once its backup is safely saved, below.
+        controllers::Controller { name: model.name.into(), ..Default::default() }
+    } else {
+        controllers::get_or_add(&id, model.name)?
+    };
+    let pad_info = PadInfo { id: id.clone(), model: model.name, colours: model.colours, entry };
+    let info = Info { connected: true, connection, firmware, dongle_firmware, tested, active_profile, device, first_backup: None, pad: pad_info };
     let mut s = Session { pad, info, cache: HashMap::new(), last_input: std::time::Instant::now() };
-    let mut known = fs::read_to_string(known_controllers_path()).unwrap_or_default();
-    if !known.lines().any(|l| l == identity) {
-        let f = backup_dir().join(format!("first-backup-{}.toml", stamp()));
-        take_full_backup(&mut s, &f)?;
-        s.info.first_backup = Some(f.display().to_string());
-        known.push_str(&identity);
-        known.push('\n');
-        fs::write(known_controllers_path(), known).map_err(err)?;
+    if new_pad {
+        take_full_backup(&mut s, &backup_file)?;
+        s.info.first_backup = Some(backup_file.display().to_string());
+        s.info.pad.entry = controllers::get_or_add(&id, model.name)?;
     }
     let info = s.info.clone();
     *g = Some(s);
     Ok(info)
+}
+
+/// Name the connected pad: a colour ("" = none) and a typed name ("" = make
+/// one from the model and colour). Both empty is what "Skip" sends.
+#[tauri::command]
+fn name_controller(state: State<AppState>, colour: String, name: String) -> Res<PadInfo> {
+    with_session(&state, |s| {
+        let p = &mut s.info.pad;
+        if !colour.is_empty() && !p.colours.contains(&colour.as_str()) {
+            return Err(format!("no such colour: {colour}"));
+        }
+        p.entry = controllers::set(&p.id, p.model, &colour, &name)?;
+        Ok(p.clone())
+    })
 }
 
 #[tauri::command]
@@ -336,7 +365,7 @@ const UDEV_RULE_PATH: &str = "/etc/udev/rules.d/70-tuxsir-redux.rules";
 /// typically the AppImage, which can't install one).
 #[tauri::command]
 fn needs_access() -> bool {
-    let Some((path, _)) = device::find() else { return false };
+    let Some((path, ..)) = device::find() else { return false };
     // TUXSIR_TEST_SETUP=1: pretend access is missing (to test the setup button).
     if std::env::var_os("TUXSIR_TEST_SETUP").is_some() && !std::env::temp_dir().join("tuxsir-setup-done").exists() {
         return true;
@@ -556,6 +585,11 @@ fn wrong_mode() -> Option<WrongMode> {
     None
 }
 
+/// What the connected pad is called, if that can be told without waiting.
+fn pad_name(app: &AppHandle) -> Option<String> {
+    app.state::<AppState>().session.try_lock().ok()?.as_ref().map(|s| s.info.pad.entry.name.clone())
+}
+
 const LOW_BATTERY: [u8; 2] = [10, 20];
 
 /// Every 5 s: read the newest input report (passive, nothing is sent), update
@@ -606,7 +640,7 @@ fn battery_loop(app: AppHandle) {
             let _ = notify_rust::Notification::new()
                 .appname("TuxSir Redux")
                 .summary(&format!("Controller battery low: {l}%"))
-                .body("Plug the Cyclone 2 in to charge it.")
+                .body(&format!("Plug {} in to charge it.", pad_name(&app).unwrap_or_else(|| "it".into())))
                 .icon("tuxsir-redux")
                 .show();
         }
@@ -651,10 +685,21 @@ struct FileEntry {
     modified: String,
     /// Firmware the file was made on ("" when unknown).
     firmware: String,
+    /// The pad a backup came from: its code and name ("" when unknown).
+    pad: String,
+    pad_name: String,
 }
 
-/// `about` gives a file's kind and firmware.
-fn list(dir: PathBuf, about: impl Fn(&str) -> (String, String)) -> Vec<FileEntry> {
+/// What a file says about itself.
+#[derive(Default)]
+struct About {
+    kind: String,
+    firmware: String,
+    pad: String,
+    pad_name: String,
+}
+
+fn list(dir: PathBuf, about: impl Fn(&str) -> Option<About>) -> Vec<FileEntry> {
     let mut v: Vec<FileEntry> = fs::read_dir(dir)
         .map(|d| {
             d.flatten()
@@ -666,8 +711,8 @@ fn list(dir: PathBuf, about: impl Fn(&str) -> (String, String)) -> Vec<FileEntry
                         .and_then(|m| m.modified())
                         .map(|t| chrono::DateTime::<chrono::Local>::from(t).format("%Y-%m-%d %H:%M").to_string())
                         .unwrap_or_default();
-                    let (kind, firmware) = about(&text);
-                    FileEntry { name: e.file_name().to_string_lossy().trim_end_matches(".toml").to_string(), path: e.path().display().to_string(), kind, modified, firmware }
+                    let a = about(&text).unwrap_or_else(|| About { kind: "?".into(), ..Default::default() });
+                    FileEntry { name: e.file_name().to_string_lossy().trim_end_matches(".toml").to_string(), path: e.path().display().to_string(), kind: a.kind, modified, firmware: a.firmware, pad: a.pad, pad_name: a.pad_name }
                 })
                 .collect()
         })
@@ -678,17 +723,25 @@ fn list(dir: PathBuf, about: impl Fn(&str) -> (String, String)) -> Vec<FileEntry
 
 #[tauri::command]
 fn list_backups() -> Vec<FileEntry> {
-    list(backup_dir(), |t| match Backup::from_toml(t) {
+    let pads = controllers::load();
+    list(backup_dir(), |t| {
+        let b = Backup::from_toml(t).ok()?;
         // "all", or what a partial one holds ("profile2", "lights").
-        Ok(b) if b.records.len() == Record::all().len() => ("all".into(), b.firmware),
-        Ok(b) => (b.records.keys().cloned().collect::<Vec<_>>().join(", "), b.firmware),
-        Err(_) => ("?".into(), String::new()),
+        let all = b.records.len() == Record::all().len();
+        let kind = if all { "all".into() } else { b.records.keys().cloned().collect::<Vec<_>>().join(", ") };
+        let pad = b.controller.unwrap_or_default();
+        // Its name now, or the one it had when the backup was made.
+        let pad_name = pads.get(&pad).map(|c| c.name.clone()).or(b.controller_name).unwrap_or_default();
+        Some(About { kind, firmware: b.firmware, pad, pad_name })
     })
 }
 
 #[tauri::command]
 fn list_library() -> Vec<FileEntry> {
-    list(library_dir(), |t| SettingsFile::from_toml(t).map(|f| (f.tuxsir.kind, f.tuxsir.firmware)).unwrap_or_else(|_| ("?".into(), String::new())))
+    list(library_dir(), |t| {
+        let f = SettingsFile::from_toml(t).ok()?.tuxsir;
+        Some(About { kind: f.kind, firmware: f.firmware, ..Default::default() })
+    })
 }
 
 /// Restore a backup: writes only what differs, record by record, and checks.
@@ -989,10 +1042,11 @@ impl ksni::Tray for Tray {
     }
     fn tool_tip(&self) -> ksni::ToolTip {
         let b = self.app.state::<AppState>().battery.lock().map(|b| b.now.clone()).unwrap_or_default();
-        let state = match (device::find().is_some(), b.level) {
-            (false, _) => "No controller (connect it in XInput mode)".to_string(),
-            (true, Some(l)) => format!("Cyclone 2 · battery {l}%{}", if b.charging { " (charging)" } else { "" }),
-            (true, None) => "Cyclone 2 connected".to_string(),
+        let found = device::find().map(|(_, _, m)| pad_name(&self.app).unwrap_or_else(|| m.name.into()));
+        let state = match (found, b.level) {
+            (None, _) => "No controller (connect it in XInput mode)".to_string(),
+            (Some(p), Some(l)) => format!("{p} · battery {l}%{}", if b.charging { " (charging)" } else { "" }),
+            (Some(p), None) => format!("{p} connected"),
         };
         // Active profile, if the window's session knows it (never wait for the lock here).
         let prof = self.app.state::<AppState>().session.try_lock().ok()
@@ -1091,7 +1145,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             present, connect, disconnect, load, apply, input_state, switch_profile, backup, list_backups, list_library,
             restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, notify_profile_get, notify_profile_set, profile_names_get, profile_names_set, wrong_mode, show_window,
-            copy_profile, update_state, update_check, update_auto_get, update_auto_set
+            copy_profile, name_controller, update_state, update_check, update_auto_get, update_auto_set
         ])
         .run(tauri::generate_context!())
         .expect("error while running TuxSir Redux");

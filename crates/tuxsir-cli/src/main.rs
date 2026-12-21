@@ -12,7 +12,7 @@ use toml::Value;
 
 use tuxsir_core::backup::Backup;
 use tuxsir_core::device::{Hidraw, Pad};
-use tuxsir_core::protocol::{self, Record, TESTED_FIRMWARE};
+use tuxsir_core::protocol::{self, Record};
 use tuxsir_core::settings;
 use tuxsir_core::{FileInfo, SettingsFile};
 
@@ -128,8 +128,9 @@ fn open(cli: &Cli) -> Result<Ctx> {
     }
     let mut pad = Pad::new(hid);
     let (firmware, dongle_firmware) = pad.firmware()?;
-    if !TESTED_FIRMWARE.contains(&firmware.as_str()) {
-        eprintln!("warning: firmware {firmware} hasn't been tested with TuxSir Redux (tested: {}). Reading is fine; writes will ask first.", TESTED_FIRMWARE.join(", "));
+    let model = pad.t.model;
+    if !model.tested(&firmware) {
+        eprintln!("warning: firmware {firmware} hasn't been tested with TuxSir Redux (tested: {}). Reading is fine; writes will ask first.", model.tested_firmware.join(", "));
     }
     Ok(Ctx { pad, dry_run: cli.dry_run, yes: cli.yes, allow_guessed: cli.allow_guessed, firmware, dongle_firmware })
 }
@@ -184,7 +185,7 @@ fn take_backup(ctx: &mut Ctx, file: &Path) -> Result<()> {
     for r in Record::all() {
         recs.push((r, ctx.pad.read(r)?));
     }
-    let b = Backup::new(now(), ctx.firmware.clone(), &recs);
+    let b = Backup::new(now(), ctx.firmware.clone(), &recs).from_pad(ctx.pad.t.identity(), None);
     if let Some(dir) = file.parent() {
         fs::create_dir_all(dir)?;
     }
@@ -237,7 +238,7 @@ fn apply(ctx: &mut Ctx, rec: Record, old: &[u8], new_settings: &Value) -> Result
         eprintln!("Dry run: nothing sent.");
         return Ok(());
     }
-    let tested = TESTED_FIRMWARE.contains(&ctx.firmware.as_str());
+    let tested = ctx.pad.t.model.tested(&ctx.firmware);
     if !ctx.yes || !tested {
         let q = if tested { "Send these to the controller?".to_string() } else { format!("Firmware {} is untested. Send anyway?", ctx.firmware) };
         if !ask(&q)? {
@@ -292,10 +293,10 @@ fn run(cli: Cli) -> Result<()> {
     match &cli.command {
         Command::Info => {
             let active = ctx.pad.active_profile()?;
-            println!("Controller:     GameSir Cyclone 2");
+            println!("Controller:     GameSir {}", ctx.pad.t.model.name);
             println!("Connection:     {}", ctx.pad.t.connection);
             println!("Device:         {}", ctx.pad.t.path.display());
-            let tested = if TESTED_FIRMWARE.contains(&ctx.firmware.as_str()) { "tested" } else { "NOT tested" };
+            let tested = if ctx.pad.t.model.tested(&ctx.firmware) { "tested" } else { "NOT tested" };
             println!("Firmware:       {} ({tested})", ctx.firmware);
             if let Some(d) = &ctx.dongle_firmware {
                 println!("Dongle:         firmware {d}");

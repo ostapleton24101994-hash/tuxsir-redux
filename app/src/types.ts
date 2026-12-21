@@ -27,6 +27,9 @@ export interface Keyframe { led1: string; led2: string; led3: string; led4: stri
 export interface Slot { speed: number; brightness: number; keyframes: Keyframe[] }
 export interface Lights { active_slot: number; audio_reactive: boolean; pick_up_to_wake: boolean; sleep_minutes: number; slots: Slot[] }
 
+/** Colours a controller can come in, as shown on buttons. */
+export const SWATCH: Record<string, string> = { Black: "#1b1c20", White: "#f1f2f5" };
+
 export type Zone = "sticks" | "triggers" | "buttons" | "paddles" | "lights";
 export type SectionId = Zone | "motion" | "vibration";
 

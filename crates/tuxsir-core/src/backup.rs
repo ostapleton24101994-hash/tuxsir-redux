@@ -14,6 +14,12 @@ pub struct Backup {
     pub tuxsir_backup: u32,
     pub created: String,
     pub firmware: String,
+    /// Which pad it came from (`Hidraw::identity`, a hashed code), and what it
+    /// was called then. Missing in backups made before 0.3.3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub controller: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub controller_name: Option<String>,
     /// Record name (profile1..4, shift, lights) -> hex bytes.
     pub records: BTreeMap<String, String>,
 }
@@ -36,8 +42,17 @@ impl Backup {
             tuxsir_backup: FORMAT,
             created,
             firmware,
+            controller: None,
+            controller_name: None,
             records: records.iter().map(|(r, b)| (r.name(), hex(b))).collect(),
         }
+    }
+
+    /// Say which pad this backup is from.
+    pub fn from_pad(mut self, id: String, name: Option<String>) -> Backup {
+        self.controller = Some(id);
+        self.controller_name = name;
+        self
     }
 
     pub fn to_toml(&self) -> String {
@@ -83,6 +98,9 @@ mod tests {
         let p2 = include_bytes!("../tests/fixtures/profile2_capture000.bin").to_vec();
         let l = include_bytes!("../tests/fixtures/lights_capture000.bin").to_vec();
         let b = Backup::new("now".into(), "3.2.6".into(), &[(Record::Profile(2), p2.clone()), (Record::Lights, l.clone())]);
+        assert!(!b.to_toml().contains("controller ="));
+        let named = b.clone().from_pad("pad-1".into(), Some("Cyclone 2 (Black)".into()));
+        assert_eq!(Backup::from_toml(&named.to_toml()).unwrap(), named);
         let back = Backup::from_toml(&b.to_toml()).unwrap();
         assert_eq!(back.records().unwrap(), vec![(Record::Profile(2), p2), (Record::Lights, l)]);
     }

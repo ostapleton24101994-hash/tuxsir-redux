@@ -1,6 +1,6 @@
 // App state. Filled from the controller through the Rust side (tuxsir-core);
 // falls back to sample data when no controller is connected.
-import { reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import sample from "./sample.json";
@@ -10,9 +10,12 @@ export const profile = reactive<Profile>(structuredClone(sample.profile) as unkn
 export const lights = reactive<Lights>(structuredClone(sample.lights) as unknown as Lights);
 export const open = ref<SectionId | null>(null);
 
+/** Which controller is connected, and what it's called (see controllers.rs). */
+export interface PadInfo { id: string; model: string; colours: string[]; name: string; custom: boolean; colour: string; asked: boolean }
 export interface Info {
   connected: boolean; connection: string; firmware: string; dongle_firmware: string | null;
   tested: boolean; active_profile: number; device: string; first_backup: string | null;
+  pad: PadInfo;
 }
 export const status = reactive({
   connected: false, busy: false, info: null as Info | null,
@@ -26,6 +29,26 @@ export const status = reactive({
   /** Names for profiles 1–4, kept on the PC ("" = no name). */
   profileNames: ["", "", "", ""] as string[],
 });
+
+/** Colour being tried in the welcome window (null = none being tried). */
+export const colourPreview = ref<string | null>(null);
+// Remembered, so the drawing doesn't flip while no controller is connected.
+const lastColour = ref(localStorage.getItem("padColour") ?? "");
+watch(() => status.info?.pad.colour, (c) => { if (c !== undefined) { lastColour.value = c; localStorage.setItem("padColour", c); } });
+/** Is the controller on screen a white one? */
+export const whitePad = computed(() => (colourPreview.value ?? status.info?.pad.colour ?? lastColour.value) === "White");
+
+/** Set the connected controller's colour and name; "" as name makes one. */
+export async function nameController(colour: string, name: string) {
+  try {
+    const pad = await invoke<PadInfo>("name_controller", { colour, name });
+    if (status.info) status.info.pad = pad;
+  } catch (e) {
+    toast(`Couldn't save the name: ${e}`, "err");
+    // Don't keep asking this time round.
+    if (status.info) status.info.pad.asked = true;
+  }
+}
 
 /** "Profile 2: Racing", or "Profile 2". */
 export const profileLabel = (n: number) => (status.profileNames[n - 1] ? `Profile ${n}: ${status.profileNames[n - 1]}` : `Profile ${n}`);
@@ -132,7 +155,6 @@ export async function connect() {
     await loadRec("lights", lights);
     status.connected = true;
     status.lastRead = false;
-    if (info.first_backup) toast(`First time with this controller: full backup saved to ${info.first_backup}`, "ok", 8000);
     if (!info.tested) toast(`Firmware ${info.firmware} hasn't been tested with TuxSir Redux. Changes may not behave as expected.`, "err", 10000);
   } catch (e) {
     status.connected = false;
