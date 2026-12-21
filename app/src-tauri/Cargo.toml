@@ -34,4 +34,6 @@ resvg = "0.45"
 semver = "1"
 ureq = "3"
 
-
+# The same WebKit crate Tauri uses, for ending its page process on quit.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "3", features = ["v2_38"] }

@@ -1079,12 +1079,31 @@ impl ksni::Tray for Tray {
             }
             .into(),
             MenuItem::Separator,
-            StandardItem { label: "Quit".into(), activate: Box::new(|t: &mut Self| t.app.exit(0)), ..Default::default() }.into(),
+            StandardItem { label: "Quit".into(), activate: Box::new(|t: &mut Self| quit(&t.app)), ..Default::default() }.into(),
         ]
     }
 }
 
 // ------------------------------------------------------------------ run
+
+/// Quit, ending WebKit's page process outright first. Left to shut down by
+/// itself it sometimes crashes in the graphics library's clean-up (libEGL),
+/// after its work is done, and the desktop shows a crash message for it.
+fn quit(app: &AppHandle) {
+    let a = app.clone();
+    let queued = app.run_on_main_thread(move || {
+        for w in a.webview_windows().values() {
+            let _ = w.with_webview(|v| {
+                use webkit2gtk::WebViewExt;
+                v.inner().terminate_web_process();
+            });
+        }
+        a.exit(0);
+    });
+    if queued.is_err() {
+        app.exit(0);
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {

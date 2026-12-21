@@ -4443,6 +4443,7 @@ dependencies = [
  "toml 0.8.23",
  "tuxsir-core",
  "ureq",
+ "webkit2gtk",
 ]
 
 [[package]]
