@@ -82,8 +82,8 @@ Things GameSir Connect can't do:
 ## Tools and presets
 
 - [ ] **Tools section in Settings:**
-  - [ ] **Controller health page:** stick drift at rest, circularity, trigger travel and the real report rate. Repeating it over time shows whether drift is creeping in
-  - [ ] **Automatic deadzone:** leave the sticks alone for 5 seconds and get the smallest deadzone that hides their resting noise
+  - [x] **Controller health page:** stick drift at rest, circularity, trigger travel and the real report rate. Repeating it over time shows whether drift is creeping in
+  - [x] **Automatic deadzone:** leave the sticks alone for 5 seconds and get the smallest deadzone that hides their resting noise (built into the health page)
   - [ ] **Guided calibration:** walks through the pad's own calibration combos with live stick readings (sends nothing itself)
   - [ ] **Copy diagnostic report:** versions, firmware, connection and system details for bug reports, never the serial number
 - [ ] **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim
@@ -117,6 +117,10 @@ Builds on v0.4. The pad's own mode switch (View + Menu) works, but the settings 
 - [ ] **Record macros by doing them:** press record, perform the combo on the controller, done
 - [ ] **Compare two configs:** a plain list of what's different ("Left deadzone 10 → 4, L4: LB → A")
 - [ ] **Share configs in the app:** export and import TOML files from the app, so people can post setups for particular games (`tuxsir export` / `tuxsir import` already do this on the command line)
+
+## Once the planned versions are done
+
+- [ ] **Fresh README screenshots,** taken from the last planned version (the current ones are from before 0.3.3)
 
 ## Later
 

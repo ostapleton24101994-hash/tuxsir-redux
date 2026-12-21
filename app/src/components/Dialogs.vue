@@ -11,7 +11,7 @@ import Seg from "./Seg.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import MiniPad from "./MiniPad.vue";
 
-export type Dialog = "hints" | "backups" | "library" | "settings" | null;
+export type Dialog = "hints" | "backups" | "library" | "settings" | "health" | null;
 const dialog = defineModel<Dialog>({ required: true });
 
 interface FileEntry { name: string; path: string; kind: string; modified: string; firmware: string; pad: string; pad_name: string }
@@ -217,7 +217,7 @@ async function copyProfile(to: number) {
 </script>
 
 <template>
-  <div v-if="dialog" class="veil" @click.self="dialog = null">
+  <div v-if="dialog && dialog !== 'health'" class="veil" @click.self="dialog = null">
     <div class="dlg" :class="dialog">
       <div class="dh">
         <h2>{{ { hints: "Shortcut hints", backups: "Backups", library: "Config library", settings: "Settings & about" }[dialog] }}</h2>
@@ -332,6 +332,8 @@ async function copyProfile(to: number) {
           <span class="tc"><Seg class="cseg" :model-value="status.info.pad.colour" :options="colourOptions" small @update:model-value="saveColour" />
             <input v-model="padDraft" class="pn" maxlength="32" :placeholder="status.info.pad.custom ? 'Name' : status.info.pad.name" title="Controller name (empty = made from its colour)" @keydown.enter="savePadName" @blur="savePadName" /></span>
         </div>
+        <h3 class="sec">Tools</h3>
+        <div class="set"><span><b>Controller health</b><small>Check for stick drift, worn triggers and the right deadzones. Takes about 30 seconds and only listens to the controller.</small></span><button :disabled="!status.connected" :title="status.connected ? '' : 'Connect the controller in XInput mode first'" @click="dialog = 'health'">Check now</button></div>
         <div class="about">
           <img src="/logo.png" alt="" />
           <div>
@@ -401,6 +403,8 @@ kbd { background: #26282e; border: 1px solid #3a3d44; border-bottom-width: 2px; 
 .tc input[type="color"] { width: 34px; height: 30px; padding: 0; border: 1px solid #353841; border-radius: 6px; background: none; cursor: pointer; }
 .ghost { background: transparent; }
 .q { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #3a3d44; color: #e9b949; font: 700 9px system-ui; font-style: normal; }
+.sec { margin: 6px 0 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #8b8f98; }
+.set > button { flex-shrink: 0; }
 .about { display: flex; gap: 16px; align-items: flex-start; margin-top: 6px; padding-top: 14px; border-top: 1px solid #2c2f37; }
 .about img { width: 96px; }
 .about h3 { margin: 0 0 4px; }

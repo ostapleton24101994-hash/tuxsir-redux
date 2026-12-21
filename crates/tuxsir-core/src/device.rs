@@ -117,6 +117,18 @@ pub struct Hidraw {
     changes: Vec<protocol::Changed>,
 }
 
+/// Wait until there's something to read.
+fn readable(file: &File, left: Duration) -> Result<bool, Error> {
+    let mut pfd = libc::pollfd { fd: file.as_raw_fd(), events: libc::POLLIN, revents: 0 };
+    let ms = left.as_millis().min(i32::MAX as u128) as i32;
+    // SAFETY: one valid pollfd for an fd we own.
+    let n = unsafe { libc::poll(&mut pfd, 1, ms) };
+    if n < 0 {
+        return Err(Error::Io(std::io::Error::last_os_error()));
+    }
+    Ok(n > 0)
+}
+
 impl Hidraw {
     pub fn open() -> Result<Hidraw, Error> {
         let (path, connection, model) = find().ok_or(Error::NotFound)?;
@@ -141,14 +153,7 @@ impl Hidraw {
     }
 
     fn wait_readable(&self, left: Duration) -> Result<bool, Error> {
-        let mut pfd = libc::pollfd { fd: self.file.as_raw_fd(), events: libc::POLLIN, revents: 0 };
-        let ms = left.as_millis().min(i32::MAX as u128) as i32;
-        // SAFETY: one valid pollfd for an fd we own.
-        let n = unsafe { libc::poll(&mut pfd, 1, ms) };
-        if n < 0 {
-            return Err(Error::Io(std::io::Error::last_os_error()));
-        }
-        Ok(n > 0)
+        readable(&self.file, left)
     }
 }
 
@@ -213,6 +218,37 @@ impl Hidraw {
     /// resend), keeping input and change notes.
     fn drain(&mut self) -> Result<(), Error> {
         self.pump().map(|_| ())
+    }
+}
+
+/// Every input report, one by one, on a handle of its own that can only read.
+/// The kernel gives each open handle its own copy, so this doesn't take
+/// anything away from a `Hidraw` that's open at the same time.
+pub struct Listener {
+    file: File,
+    pub connection: Connection,
+}
+
+impl Listener {
+    pub fn open() -> Result<Listener, Error> {
+        let (path, connection, _) = find().ok_or(Error::NotFound)?;
+        Ok(Listener { file: File::open(path)?, connection })
+    }
+
+    /// The next input report, or None if none came in time.
+    pub fn next(&mut self, wait: Duration) -> Result<Option<protocol::Input>, Error> {
+        let start = Instant::now();
+        let mut buf = [0u8; 128];
+        while let Some(left) = wait.checked_sub(start.elapsed()) {
+            if !readable(&self.file, left)? {
+                break;
+            }
+            let n = self.file.read(&mut buf)?;
+            if let Some(i) = protocol::Input::parse(&buf[..n]) {
+                return Ok(Some(i));
+            }
+        }
+        Ok(None)
     }
 }
 

@@ -5,7 +5,9 @@
 
 Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → Tools (health, calibration, diagnostics), presets, battery time → v0.4 background connection and per-game setups → v0.5 motion → Bluetooth someday.
 
-**0.3.3 is done and tested by Owen** (2026-12-21). Next: the Tools and presets round, starting with the Controller health page (show Owen a mock-up first). After tagging a release, **press Publish on the draft GitHub makes** (0.3.0 and 0.3.1 sat unpublished until 2026-12-21).
+**0.3.3 is published** (2026-12-21). Now: the Tools and presets round. The **Controller health page** is built to the mock-up Owen approved (Settings → Tools; `crates/tuxsir-core/src/health.rs` measures, `app/src/health.ts` words it, history in `~/Documents/TuxSir/health.json`) and was tested by Owen on the real pad on the cable (2026-12-21); not tried over the dongle yet. The hands-off step was checked on the real pad: left 1.7% and right 6.3% off centre, 1000 reports/s on the cable. Suggested deadzone = furthest rest position rounded up + 3, because the right stick's resting place differed by about 2% between recordings.
+
+**To look at before the next release:** quitting the app sometimes shows a "WebKitWebProcess has encountered a fatal error" pop-up. It's a crash inside libEGL's cleanup while WebKit's process exits (`_dl_fini`, seen since 2026-12-19, also in the installed versions), after the app has finished. No sign that it loses anything, but others may see it. After tagging a release, **press Publish on the draft GitHub makes** (0.3.0 and 0.3.1 sat unpublished until 2026-12-21).
 
 ## Next (agreed 2026-12-19 evening)
 

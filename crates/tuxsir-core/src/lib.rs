@@ -6,6 +6,7 @@
 
 pub mod backup;
 pub mod device;
+pub mod health;
 pub mod keys;
 pub mod lights;
 pub mod model;
