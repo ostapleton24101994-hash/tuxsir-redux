@@ -36,13 +36,15 @@ GameSir Connect is the official tool for configuring GameSir controllers. It onl
 - **Backup and restore** of the whole controller config to a file, automatically the first time it sees each controller, and again before anything is loaded or restored over your settings
 - **Named controllers:** pick your pad's colour or give it a name the first time it connects. Backups say which controller they came from, and the drawing matches a white pad
 - **Config library:** save setups by name and load them into any profile or the shift layer
+- **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro and Gyro aim. Tick which parts to load; the rest of your profile stays as it is
+- **Community presets:** share a setup through a form on GitHub. Accepted ones are built into the next release
 - **Copy** one stick or trigger to the other side, or a whole profile to another slot
 - **Update notice:** tells you when a new version of the app is out (it never installs anything, and can be turned off)
 - **Live view:** stick positions with deadzone rings, trigger travel, and a button tester that shows what you press and what games receive
 - **Controller health check:** measures stick drift, stick reach, trigger travel and the real report rate, suggests a deadzone, and keeps a history so you can see drift creeping in
 - **Guided calibration:** walks you through the controller's own stick, trigger and gyro calibration, then shows how it went
 - **Diagnostic report** for bug reports, shown in full before you share it and without your controller's serial number
-- **Battery:** level and charging shown in the app and the tray, with a desktop notification at 20% and 10%
+- **Battery:** level, charging and a rough time left (learned as you play) in the app and the tray, with a desktop notification at 20% and 10%
 - **Tray icon** (KDE and other StatusNotifier desktops) with the on-controller button shortcuts on hover; matches your system theme (or pick a colour); starts on login, hidden in the tray
 - **Shortcut hints:** every on-controller button combo, drawn with button glyphs, on a controller diagram that lights up the buttons
 - **Follows the controller live:** change something with a combo on the pad (profile, vibration, hair trigger, turbo…) and the window updates, with an optional pop-up for profile switches
@@ -53,7 +55,7 @@ Planned: per-game profiles, and virtual controller modes, so that Linux can pres
 
 ## Status
 
-**Alpha (0.3.4-alpha).** Every setting in GameSir Connect is decoded, and the app and CLI read and write them on a real controller, wired and through the dongle. Expect rough edges.
+**Alpha (0.3.5-alpha).** Every setting in GameSir Connect is decoded, and the app and CLI read and write them on a real controller, wired and through the dongle. Expect rough edges.
 
 **Tested with:** GameSir Cyclone 2, pad firmware 3.2.6 and 3.5.6, dongle firmware 1.1.6 and 1.2.1, XInput mode (USB IDs `3537:1053` wired, `3537:100B` dongle). GameSir Connect 1.14.2 was the reference. Other firmware versions get a warning before anything is written.
 

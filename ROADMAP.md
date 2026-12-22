@@ -81,14 +81,16 @@ Things GameSir Connect can't do:
 
 ## Tools and presets
 
+- [x] **Live input fixed** (released as 0.3.5-alpha): the app now keeps the controller's live input running by itself, instead of only getting it while padctl was running
+- [x] **padctl warning** (0.3.5-alpha) on the button pages, because games miss the pad's remaps while it runs
 - [x] **Tools section in Settings** (released as 0.3.4-alpha):
   - [x] **Controller health page:** stick drift at rest, circularity, trigger travel and the real report rate. Repeating it over time shows whether drift is creeping in
   - [x] **Automatic deadzone:** leave the sticks alone for 5 seconds and get the smallest deadzone that hides their resting noise (built into the health page)
-  - [x] **Guided calibration:** walks through the pad's own calibration combos with live stick readings (sends nothing itself), and shows before and after
+  - [x] **Guided calibration:** walks through the pad's own calibration combos with live stick readings (changes nothing itself), and shows before and after
   - [x] **Diagnostic report:** versions, firmware, connection and system details for bug reports, never the serial number. Shown in full first, then copied or saved
-- [x] **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim. Tick which parts to load (sticks, triggers, gyro, back paddles, a light colour); the rest of the profile stays as it is
-- [x] **Community presets:** share a profile from the Config library through a form here. Accepted ones are built into the next release. Controller buttons only, no keyboard keys or macros
-- [x] **Battery time left:** a rough "about 8 hours left" when you hover over the battery, in the tray and in the low battery notification. Shown only after watching the level drop by about 5%, and remembered for each controller
+- [x] **Starter presets** (0.3.5-alpha)**:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim. Tick which parts to load (sticks, triggers, gyro, back paddles, a light colour); the rest of the profile stays as it is
+- [x] **Community presets** (0.3.5-alpha)**:** share a profile from the Config library through a form here. Accepted ones are built into the next release. Controller buttons only, no keyboard keys or macros
+- [x] **Battery time left** (0.3.5-alpha)**:** a rough "about 8 hours left" when you hover over the battery, in the tray and in the low battery notification. Shown only after watching the level drop by about 5%, and remembered for each controller
 - [ ] **Install updates from the app:** an **Install update** button that downloads the right package, checks it's genuine, and installs it after asking for the password. Needs signed releases first, because it installs as administrator
 
 ## v0.4: Per-game profiles and unlimited profiles
