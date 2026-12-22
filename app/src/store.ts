@@ -97,10 +97,11 @@ watch(open, (o) => {
 });
 
 // Battery (from the Rust side's 5 s check of the input stream; null = unknown).
-export const battery = reactive({ level: null as number | null, charging: false });
-type Battery = { level: number | null; charging: boolean };
+/** `left`: "about 8 hours", once the Rust side has seen enough. */
+type Battery = { level: number | null; charging: boolean; left: string | null };
+export const battery = reactive<Battery>({ level: null, charging: false, left: null });
 export async function watchBattery() {
-  Object.assign(battery, await invoke<Battery>("battery_state").catch(() => ({ level: null, charging: false })));
+  Object.assign(battery, await invoke<Battery>("battery_state").catch(() => ({ level: null, charging: false, left: null })));
   await listen<Battery>("battery", (e) => Object.assign(battery, e.payload));
 }
 

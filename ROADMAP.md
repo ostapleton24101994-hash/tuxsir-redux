@@ -88,7 +88,7 @@ Things GameSir Connect can't do:
   - [x] **Diagnostic report:** versions, firmware, connection and system details for bug reports, never the serial number. Shown in full first, then copied or saved
 - [x] **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim. Tick which parts to load (sticks, triggers, gyro, back paddles, a light colour); the rest of the profile stays as it is
 - [x] **Community presets:** share a profile from the Config library through a form here. Accepted ones are built into the next release. Controller buttons only, no keyboard keys or macros
-- [ ] **Battery time left:** a rough "about 8 hours left", shown only after watching the level drop for a while (about 8% an hour was seen in captures 112–123)
+- [x] **Battery time left:** a rough "about 8 hours left" when you hover over the battery, in the tray and in the low battery notification. Shown only after watching the level drop by about 5%, and remembered for each controller
 - [ ] **Install updates from the app:** an **Install update** button that downloads the right package, checks it's genuine, and installs it after asking for the password. Needs signed releases first, because it installs as administrator
 
 ## v0.4: Per-game profiles and unlimited profiles

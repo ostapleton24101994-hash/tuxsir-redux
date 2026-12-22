@@ -7,7 +7,7 @@ const level = computed(() => battery.level ?? 0);
 const colour = computed(() => (level.value > 50 ? "#3ecf6e" : level.value >= 20 ? "#e9b949" : "#e0463f"));
 // Inner fill: 2..20 px wide inside a 24 px body.
 const fill = computed(() => Math.max(1.5, (level.value / 100) * 18));
-const title = computed(() => `Controller battery ${level.value}%${battery.charging ? ", charging" : ""}`);
+const title = computed(() => `Controller battery ${level.value}%${battery.charging ? ", charging" : battery.left ? `, ${battery.left} left` : ""}`);
 </script>
 
 <template>

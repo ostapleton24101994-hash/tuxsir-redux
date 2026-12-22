@@ -14,6 +14,7 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State, WindowEvent};
+use tuxsir_core::battery;
 use tuxsir_core::backup::Backup;
 use tuxsir_core::device::{self, Hidraw, Pad};
 use tuxsir_core::protocol::{self, Record};
@@ -45,6 +46,8 @@ struct AppState {
 struct Battery {
     level: Option<u8>,
     charging: bool,
+    /// "about 8 hours", on battery and once enough has been seen.
+    left: Option<String>,
 }
 
 #[derive(Default)]
@@ -53,12 +56,15 @@ struct BatteryWatch {
     seen: Option<std::time::Instant>,
     /// Lowest low-battery threshold already notified (reset when charging).
     warned: Option<u8>,
+    /// How fast the connected pad (by its id) uses its battery.
+    meter: Option<(String, battery::Meter)>,
 }
 
 /// Battery and charging come with every input report (bytes 36 and 35).
 fn note_battery(state: &AppState, i: &protocol::Input) {
     if let Ok(mut b) = state.battery.lock() {
-        b.now = Battery { level: Some(i.battery), charging: i.charging };
+        b.now.level = Some(i.battery);
+        b.now.charging = i.charging;
         b.seen = Some(std::time::Instant::now());
     }
 }
@@ -596,6 +602,38 @@ fn pad_name(app: &AppHandle) -> Option<String> {
 }
 
 const LOW_BATTERY: [u8; 2] = [10, 20];
+fn low_battery_text(left: Option<&str>, pad: &str) -> String {
+    let left = left.map(|l| format!("{}{} left. ", l[..1].to_uppercase(), &l[1..])).unwrap_or_default();
+    format!("{left}Plug {pad} in to charge it.")
+}
+
+/// What's been learned about each pad's battery, by pad id.
+type Drains = std::collections::BTreeMap<String, battery::Drain>;
+fn drains_path() -> PathBuf {
+    data_dir().join("battery.json")
+}
+fn drains() -> Drains {
+    fs::read_to_string(drains_path()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+
+/// Work out how long the battery will last. `dongle`: not on the cable, where
+/// a full battery says it isn't charging.
+fn time_left(b: &mut BatteryWatch, pad: &str, dongle: bool) {
+    let Some(level) = b.now.level else { return };
+    let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs_f64();
+    if b.meter.as_ref().is_none_or(|(id, _)| id != pad) {
+        b.meter = Some((pad.into(), battery::Meter::new(drains().get(pad).copied().unwrap_or_default())));
+    }
+    let Some((_, m)) = &mut b.meter else { return };
+    let on_battery = dongle && !b.now.charging;
+    if m.note(level, on_battery, at) {
+        let mut all = drains();
+        all.insert(pad.into(), m.drain);
+        let _ = fs::create_dir_all(data_dir());
+        let _ = serde_json::to_string(&all).map(|t| fs::write(drains_path(), t));
+    }
+    b.now.left = if on_battery { m.hours(level).map(battery::words) } else { None };
+}
 
 /// Every 5 s: read the newest input report (passive, nothing is sent), update
 /// the window and the tray, and notify once at 20% and once at 10%.
@@ -605,6 +643,7 @@ fn battery_loop(app: AppHandle) {
         std::thread::sleep(std::time::Duration::from_secs(5));
         refresh_tray_colour(&app);
         let state = app.state::<AppState>();
+        // The connected pad, and whether it's on the dongle.
         let connected = match state.session.lock() {
             Ok(mut g) => match g.as_mut() {
                 Some(s) => {
@@ -612,18 +651,19 @@ fn battery_loop(app: AppHandle) {
                         s.last_input = std::time::Instant::now();
                         note_battery(&state, &i);
                     }
-                    true
+                    Some((s.info.pad.id.clone(), s.info.connection.contains("dongle")))
                 }
-                None => false,
+                None => None,
             },
-            Err(_) => false,
+            Err(_) => None,
         };
         let mut warn = None;
         let now = {
             let Ok(mut b) = state.battery.lock() else { continue };
             let fresh = b.seen.is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(15));
-            if !connected || !fresh {
-                b.now = Battery::default();
+            match connected {
+                Some((pad, dongle)) if fresh => time_left(&mut b, &pad, dongle),
+                _ => b.now = Battery::default(),
             }
             match (b.now.level, b.now.charging) {
                 (Some(l), false) => {
@@ -645,7 +685,7 @@ fn battery_loop(app: AppHandle) {
             let _ = notify_rust::Notification::new()
                 .appname("TuxSir Redux")
                 .summary(&format!("Controller battery low: {l}%"))
-                .body(&format!("Plug {} in to charge it.", pad_name(&app).unwrap_or_else(|| "it".into())))
+                .body(&low_battery_text(now.left.as_deref(), &pad_name(&app).unwrap_or_else(|| "it".into())))
                 .icon("tuxsir-redux")
                 .show();
         }
@@ -1050,7 +1090,7 @@ impl ksni::Tray for Tray {
         let found = device::find().map(|(_, _, m)| pad_name(&self.app).unwrap_or_else(|| m.name.into()));
         let state = match (found, b.level) {
             (None, _) => "No controller (connect it in XInput mode)".to_string(),
-            (Some(p), Some(l)) => format!("{p} · battery {l}%{}", if b.charging { " (charging)" } else { "" }),
+            (Some(p), Some(l)) => format!("{p} · battery {l}%{}", if b.charging { " (charging)".into() } else { b.left.map(|t| format!(", {t} left")).unwrap_or_default() }),
             (Some(p), None) => format!("{p} connected"),
         };
         // Active profile, if the window's session knows it (never wait for the lock here).
@@ -1174,4 +1214,29 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running TuxSir Redux");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn low_battery_says_how_long_when_it_knows() {
+        assert_eq!(low_battery_text(Some("about 2 hours"), "Cyclone 2"), "About 2 hours left. Plug Cyclone 2 in to charge it.");
+        assert_eq!(low_battery_text(None, "it"), "Plug it in to charge it.");
+    }
+
+    #[test]
+    fn time_left_only_shows_on_battery() {
+        // Already learned: 10% in 75 minutes is 8% an hour.
+        let learned = || Some(("test-pad".to_string(), battery::Meter::new(battery::Drain { drop: 10.0, secs: 4500.0 })));
+        let shown = |charging, dongle| {
+            let mut b = BatteryWatch { now: Battery { level: Some(80), charging, left: None }, meter: learned(), ..Default::default() };
+            time_left(&mut b, "test-pad", dongle);
+            b.now.left
+        };
+        assert_eq!(shown(false, true).as_deref(), Some("about 10 hours"));
+        assert_eq!(shown(true, true), None); // dongle with a wall charger
+        assert_eq!(shown(false, false), None); // full, on the cable
+    }
 }

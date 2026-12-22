@@ -5,7 +5,9 @@
 
 Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → Tools (health, calibration, diagnostics), presets, battery time → v0.4 background connection and per-game setups → v0.5 motion → Bluetooth someday.
 
-**0.3.4 is published** (2026-12-22) with the Tools section. Next: battery time left, in-app updates.
+**0.3.4 is published** (2026-12-22) with the Tools section. Next: in-app updates.
+
+**Battery time left** is built (`crates/tuxsir-core/src/battery.rs`, `time_left` in `app/src-tauri/src/lib.rs`, learned rate in `~/Documents/TuxSir/battery.json`). Owen's decision (2026-12-22): on hover and in the tray, not in the top bar. Goes mostly by the last 15% used; the first 2 minutes after switching on or unplugging don't count. Checked with made-up drains and the levels from captures 113–123; a real play session on the dongle is still to come. Not released yet.
 
 **Community presets** are built (`presets/community/`, `crates/tuxsir-core/src/share.rs` and `build.rs`, `app/src/components/SharePreset.vue`, form in `.github/ISSUE_TEMPLATE/share_preset.yml`). Owen's decisions (2026-12-22): built into each release rather than downloaded; controller buttons only. The app writes each part's description from its settings. How to add one: `presets/community/README.md`. Not released yet.
 
