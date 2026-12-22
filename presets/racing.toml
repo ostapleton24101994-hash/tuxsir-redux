@@ -1,0 +1,52 @@
+# A TuxSir Redux preset. It only changes what's listed here; everything else on
+# the controller (inverted sticks, for example) stays as it is.
+# LEDs: 1 left grip, 2 ring round Home, 3 right grip, 4 under Home.
+name = "Racing"
+about = "Smooth steering, full pedal travel"
+
+[sticks]
+text = "Left stick even all the way, for steering. Right stick unchanged"
+extra_deadzone = 0
+
+[sticks.set.left_stick]
+deadzone = { max = 100 }
+anti_deadzone = { initial = 0, max = 100 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[triggers]
+text = "Full travel for throttle and brake, no hair trigger"
+
+[triggers.set.lt]
+deadzone = { initial = 3, max = 98 }
+anti_deadzone = { initial = 0, max = 100 }
+hair_trigger = { mode = "off", initial = 10, max = 90 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[triggers.set.rt]
+deadzone = { initial = 3, max = 98 }
+anti_deadzone = { initial = 0, max = 100 }
+hair_trigger = { mode = "off", initial = 10, max = 90 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[gyro]
+text = "Off"
+
+[gyro.set.motion]
+aim = { activate = "off" }
+tilt = { activate = "off" }
+
+[paddles]
+text = "L4 shifts down (X), R4 shifts up (B)"
+
+[paddles.set.buttons]
+l4 = { map = ["x"], turbo = false, continuous = false }
+r4 = { map = ["b"], turbo = false, continuous = false }
+
+[paddles.set.macros]
+l4 = { enabled = false }
+r4 = { enabled = false }
+
+[lights]
+text = "Steady green, like a start light"
+speed = 10
+keyframes = [{ led1 = "#00ff00", led2 = "#00ff00", led3 = "#00ff00", led4 = "#00ff00" }]

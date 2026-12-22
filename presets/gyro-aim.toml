@@ -1,0 +1,65 @@
+# A TuxSir Redux preset. It only changes what's listed here; everything else on
+# the controller (inverted sticks, for example) stays as it is.
+# LEDs: 1 left grip, 2 ring round Home, 3 right grip, 4 under Home.
+name = "Gyro aim"
+about = "Shooter, plus aiming by moving the controller"
+
+[sticks]
+text = "Small deadzone, gentle near the centre for fine aim"
+extra_deadzone = 0
+
+[sticks.set.left_stick]
+deadzone = { max = 100 }
+anti_deadzone = { initial = 0, max = 100 }
+curve = { preset = "accelerate", strength = 70, points = [[0, 0], [94, 66], [176, 137], [232, 204], [255, 255]] }
+
+[sticks.set.right_stick]
+deadzone = { max = 100 }
+anti_deadzone = { initial = 0, max = 100 }
+curve = { preset = "accelerate", strength = 70, points = [[0, 0], [94, 66], [176, 137], [232, 204], [255, 255]] }
+
+[triggers]
+text = "Hair trigger on both"
+
+[triggers.set.lt]
+deadzone = { initial = 5, max = 95 }
+anti_deadzone = { initial = 0, max = 100 }
+hair_trigger = { mode = "adaptive", initial = 10, max = 90 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[triggers.set.rt]
+deadzone = { initial = 5, max = 95 }
+anti_deadzone = { initial = 0, max = 100 }
+hair_trigger = { mode = "adaptive", initial = 10, max = 90 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[gyro]
+text = "Turning the controller aims (as the right stick) while you hold LT"
+
+[gyro.set.motion.aim]
+activate = "hold"
+activate_button = "lt"
+x_axis = "yaw"
+output = "right_stick"
+deadzone = { initial = 3, max = 100 }
+anti_deadzone = { initial = 10, max = 100 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[gyro.set.motion.tilt]
+activate = "off"
+
+[paddles]
+text = "L4 jumps (A), R4 crouches (B)"
+
+[paddles.set.buttons]
+l4 = { map = ["a"], turbo = false, continuous = false }
+r4 = { map = ["b"], turbo = false, continuous = false }
+
+[paddles.set.macros]
+l4 = { enabled = false }
+r4 = { enabled = false }
+
+[lights]
+text = "Steady blue"
+speed = 10
+keyframes = [{ led1 = "#0040ff", led2 = "#0040ff", led3 = "#0040ff", led4 = "#0040ff" }]

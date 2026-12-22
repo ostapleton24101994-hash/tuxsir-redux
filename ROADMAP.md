@@ -86,7 +86,7 @@ Things GameSir Connect can't do:
   - [x] **Automatic deadzone:** leave the sticks alone for 5 seconds and get the smallest deadzone that hides their resting noise (built into the health page)
   - [x] **Guided calibration:** walks through the pad's own calibration combos with live stick readings (sends nothing itself), and shows before and after
   - [x] **Diagnostic report:** versions, firmware, connection and system details for bug reports, never the serial number. Shown in full first, then copied or saved
-- [ ] **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim
+- [x] **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim. Tick which parts to load (sticks, triggers, gyro, back paddles, a light colour); the rest of the profile stays as it is
 - [ ] **Community presets:** a `presets/` folder in this repo with a form for sharing a setup; later, a list inside the app
 - [ ] **Battery time left:** a rough "about 8 hours left", shown only after watching the level drop for a while (about 8% an hour was seen in captures 112–123)
 - [ ] **Install updates from the app:** an **Install update** button that downloads the right package, checks it's genuine, and installs it after asking for the password. Needs signed releases first, because it installs as administrator
@@ -97,7 +97,7 @@ The big one. [Design notes](FEATURE-auto-profiles.md).
 
 - [ ] **First: connect in the background.** Today the window starts the connection. Move it into the background part of the app, with a "controller connected" notification (can be turned off), so switching works with the window closed
 - [ ] **Unlimited profiles** in the app. Pin your favourites to slots 1–3, and slot 4 becomes a **dynamic slot** that the app loads profiles into
-- [ ] **Full game setups:** a setup can hold a profile, the shift layer and the lights together. The pad shares one shift layer and one set of lights between all four profiles, so without this a game couldn't have its own
+- [ ] **Full game setups:** a setup can hold a profile, the shift layer and the lights together. The pad shares one shift layer and one set of lights between all four profiles, so without this a game couldn't have its own. A preset's light colour would then follow the profile
 - [ ] **Automatic per-game switching:** spots Steam games (and Heroic, Lutris and others) as they start, puts the right profile on the pad, and switches back when the game closes
 - [ ] Your choice on the pad always wins over the automatic one
 - [ ] **Games panel** to assign profiles, plus **"Assign current game"** in the tray menu

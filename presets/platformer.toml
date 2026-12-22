@@ -1,0 +1,46 @@
+# A TuxSir Redux preset. It only changes what's listed here; everything else on
+# the controller (inverted sticks, for example) stays as it is.
+# LEDs: 1 left grip, 2 ring round Home, 3 right grip, 4 under Home.
+name = "Platformer / retro"
+about = "No accidental nudges, full speed sooner"
+
+[sticks]
+text = "Bigger deadzone, and full speed before the edge"
+extra_deadzone = 8
+
+[sticks.set.left_stick]
+deadzone = { max = 90 }
+anti_deadzone = { initial = 0, max = 100 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[sticks.set.right_stick]
+deadzone = { max = 90 }
+anti_deadzone = { initial = 0, max = 100 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[triggers]
+text = "Hair trigger on both"
+
+[triggers.set.lt]
+deadzone = { initial = 5, max = 95 }
+anti_deadzone = { initial = 0, max = 100 }
+hair_trigger = { mode = "adaptive", initial = 10, max = 90 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[triggers.set.rt]
+deadzone = { initial = 5, max = 95 }
+anti_deadzone = { initial = 0, max = 100 }
+hair_trigger = { mode = "adaptive", initial = 10, max = 90 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[gyro]
+text = "Off"
+
+[gyro.set.motion]
+aim = { activate = "off" }
+tilt = { activate = "off" }
+
+[lights]
+text = "Steady purple"
+speed = 10
+keyframes = [{ led1 = "#8000ff", led2 = "#8000ff", led3 = "#8000ff", led4 = "#8000ff" }]

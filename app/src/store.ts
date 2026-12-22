@@ -303,7 +303,13 @@ async function send(rec: string, target: object) {
 // Every change sent to the pad, newest last. Undo writes the old values back
 // through the normal live-write path. Cleared when the shown profile changes
 // or the pad changes something itself (the pad wins).
-interface Step { rec: string; before: string; after: string; at: number }
+interface Step {
+  rec: string; before: string; after: string; at: number;
+  /** Steps with the same number were one action (a preset with lights): undone together. */
+  group?: number;
+  /** What to call it, instead of the setting that changed. */
+  name?: string;
+}
 export const history = reactive({ undo: [] as Step[], redo: [] as Step[] });
 let replaying = false;
 
@@ -320,12 +326,15 @@ function remember(rec: string, before: string | undefined, after: string) {
 
 export function clearHistory() { history.undo = []; history.redo = []; }
 
-/** Re-read a record after a whole setup was loaded into it. The load becomes
+/** Re-read records after a whole setup was loaded into them. The load becomes
  * one undo step (reading alone would clear the history). */
-export async function reloadAfterLoad(rec: string) {
-  const before = sent[rec];
-  await loadRec(rec, rec === "lights" ? lights : profile);
-  if (before !== undefined && before !== sent[rec]) history.undo.push({ rec, before, after: sent[rec], at: 0 });
+export async function reloadAfterLoad(recs: string[], name?: string) {
+  const before = recs.map((r) => sent[r]);
+  for (const r of recs) await loadRec(r, r === "lights" ? lights : profile);
+  const group = Date.now();
+  recs.forEach((rec, i) => {
+    if (before[i] !== undefined && before[i] !== sent[rec]) history.undo.push({ rec, before: before[i], after: sent[rec], at: 0, group, name });
+  });
 }
 
 /** First setting that differs, in words: "left stick › deadzone › initial". */
@@ -356,7 +365,9 @@ async function replay(from: Step[], to: Step[], key: "before" | "after", verb: s
   fill(target, JSON.parse(step[key]));
   await send(step.rec, target);
   replaying = false;
-  toast(`${verb}: ${whatChanged(step.before, step.after)}`, "info", 2500);
+  // The rest of the same action.
+  if (step.group && from[from.length - 1]?.group === step.group) return replay(from, to, key, verb);
+  toast(`${verb}: ${step.name ?? whatChanged(step.before, step.after)}`, "info", 2500);
 }
 export const undo = () => replay(history.undo, history.redo, "before", "Undone");
 export const redo = () => replay(history.redo, history.undo, "after", "Redone");

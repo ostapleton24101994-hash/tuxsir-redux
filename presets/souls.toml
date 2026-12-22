@@ -1,0 +1,57 @@
+# A TuxSir Redux preset. It only changes what's listed here; everything else on
+# the controller (inverted sticks, for example) stays as it is.
+# LEDs: 1 left grip, 2 ring round Home, 3 right grip, 4 under Home.
+name = "Souls-style"
+about = "A steady camera, and dodging without letting go of it"
+
+[sticks]
+text = "Slightly bigger deadzone, so the camera doesn't drift"
+extra_deadzone = 4
+
+[sticks.set.left_stick]
+deadzone = { max = 100 }
+anti_deadzone = { initial = 0, max = 100 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[sticks.set.right_stick]
+deadzone = { max = 100 }
+anti_deadzone = { initial = 0, max = 100 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[triggers]
+text = "Normal, ignoring accidental touches"
+
+[triggers.set.lt]
+deadzone = { initial = 10, max = 95 }
+anti_deadzone = { initial = 0, max = 100 }
+hair_trigger = { mode = "off", initial = 10, max = 90 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[triggers.set.rt]
+deadzone = { initial = 10, max = 95 }
+anti_deadzone = { initial = 0, max = 100 }
+hair_trigger = { mode = "off", initial = 10, max = 90 }
+curve = { preset = "linear", strength = 100, points = [[0, 0], [64, 64], [128, 128], [191, 191], [255, 255]] }
+
+[gyro]
+text = "Off"
+
+[gyro.set.motion]
+aim = { activate = "off" }
+tilt = { activate = "off" }
+
+[paddles]
+text = "L4 dodges (B), R4 uses an item (X)"
+
+[paddles.set.buttons]
+l4 = { map = ["b"], turbo = false, continuous = false }
+r4 = { map = ["x"], turbo = false, continuous = false }
+
+[paddles.set.macros]
+l4 = { enabled = false }
+r4 = { enabled = false }
+
+[lights]
+text = "Steady orange, like a bonfire"
+speed = 10
+keyframes = [{ led1 = "#ff5000", led2 = "#ff5000", led3 = "#ff5000", led4 = "#ff5000" }]

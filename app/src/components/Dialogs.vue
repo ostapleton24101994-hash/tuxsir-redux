@@ -10,6 +10,7 @@ import Toggle from "./Toggle.vue";
 import Seg from "./Seg.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import MiniPad from "./MiniPad.vue";
+import StarterPresets from "./StarterPresets.vue";
 
 export type Dialog = "hints" | "backups" | "library" | "settings" | "health" | "calibrate" | "diagnostics" | null;
 const dialog = defineModel<Dialog>({ required: true });
@@ -210,13 +211,13 @@ async function libraryLoad(f: FileEntry) {
   try {
     await flush();
     const saved = await invoke<string | null>("library_load", { path: f.path, rec: into, allowGuessed: prefs.allowUnconfirmed });
-    if (shown) await reloadAfterLoad(into);
+    if (shown) await reloadAfterLoad([into]);
     if (!saved) toast(`"${f.name}" already matches ${where}`, "ok");
     else toast(`Loaded "${f.name}" into ${where}${shown ? " (Ctrl+Z to undo)" : ". Its old settings are in Backups."}`, "ok", 6000);
   } catch (e) {
     toast(String(e), "err", 8000);
     // It may have stopped halfway: show what's really on the controller.
-    if (shown && status.connected) await reloadAfterLoad(into).catch(() => {});
+    if (shown && status.connected) await reloadAfterLoad([into]).catch(() => {});
   }
   finally { working.value = false; }
 }
@@ -313,6 +314,8 @@ async function copyProfile(to: number) {
       </div>
 
       <div class="db" v-else-if="dialog === 'library'">
+        <StarterPresets v-model:working="working" />
+        <h3 class="sec">Your setups</h3>
         <p class="note">Save setups by name and load them into any profile. Files are plain TOML, easy to share.</p>
         <div class="save">
           <Seg v-model="saveWhat" :options="[{ v: 'profile', label: status.layer === 'shift' ? 'Shift layer' : `Profile ${status.activeProfile}` }, { v: 'lights', label: 'Lights' }]" small />

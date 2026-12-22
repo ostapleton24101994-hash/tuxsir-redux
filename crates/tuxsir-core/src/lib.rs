@@ -11,6 +11,7 @@ pub mod health;
 pub mod keys;
 pub mod lights;
 pub mod model;
+pub mod preset;
 pub mod profile;
 pub mod protocol;
 pub mod settings;
