@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Ready-made setups at the top of the Config library (presets/ in the repo).
+// Ready-made setups at the top of the Config library (presets/ in the repo):
+// the starters, and the ones people shared.
 import { computed, onMounted, reactive, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { status, prefs, toast, flush, reloadAfterLoad, profileLabel, lights } from "../store";
@@ -8,10 +9,15 @@ import { neededDeadzone, type Past } from "../health";
 const PARTS = [["sticks", "Sticks"], ["triggers", "Triggers"], ["gyro", "Gyro"], ["paddles", "Back paddles"], ["lights", "Lights"]] as const;
 type PartId = (typeof PARTS)[number][0];
 interface Part { text: string; extra_deadzone?: number; set?: Record<string, unknown>; keyframes?: Record<string, string>[] }
-type Preset = { id: string; name: string; about: string } & Record<PartId, Part | null>;
+type Preset = { id: string; name: string; about: string; game?: string; by?: string } & Record<PartId, Part | null>;
 
 const working = defineModel<boolean>("working", { required: true });
 const presets = ref<Preset[]>([]);
+const lists = computed(() => [
+  { title: "Starter presets", items: presets.value.filter((p) => !p.id.startsWith("community/")) },
+  { title: "Community presets", items: presets.value.filter((p) => p.id.startsWith("community/")) },
+]);
+const subtitle = (p: Preset) => [p.game && `For ${p.game}`, p.about, p.by && `shared by ${p.by}`].filter(Boolean).join(" · ");
 const openId = ref("");
 const picked = reactive<Record<PartId, boolean>>({ sticks: true, triggers: true, gyro: true, paddles: false, lights: false });
 const into = ref(String(status.activeProfile));
@@ -60,10 +66,12 @@ async function load(p: Preset) {
 </script>
 
 <template>
-  <h3 class="sec">Starter presets</h3>
-  <div v-for="p in presets" :key="p.id" class="preset" :class="{ open: openId === p.id }">
+  <template v-for="l in lists" :key="l.title">
+  <h3 class="sec">{{ l.title }}</h3>
+  <p v-if="!l.items.length" class="none">None yet. You can share one of yours below.</p>
+  <div v-for="p in l.items" :key="p.id" class="preset" :class="{ open: openId === p.id }">
     <button class="head" :aria-expanded="openId === p.id" @click="toggle(p)">
-      <span><b>{{ p.name }}</b><small>{{ p.about }}</small></span><i aria-hidden="true">{{ openId === p.id ? "▴" : "▾" }}</i>
+      <span><b>{{ p.name }}</b><small>{{ subtitle(p) }}</small></span><i aria-hidden="true">{{ openId === p.id ? "▴" : "▾" }}</i>
     </button>
     <div v-if="openId === p.id" class="body">
       <label v-for="[id, label] in PARTS" :key="id" class="part" :class="{ none: !p[id] }">
@@ -81,10 +89,12 @@ async function load(p: Preset) {
       </div>
     </div>
   </div>
+  </template>
 </template>
 
 <style scoped>
 .sec { margin: 6px 0 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #8b8f98; }
+p.none { margin: 0; font-size: 12.5px; color: #8b8f98; }
 .preset { background: #202227; border: 1px solid #2c2f37; border-radius: 10px; }
 .preset.open { border-color: #454954; }
 .head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; background: none; border: 0; text-align: left; }

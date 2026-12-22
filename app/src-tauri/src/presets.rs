@@ -1,15 +1,28 @@
-//! Loading a starter preset onto the controller.
+//! Loading a preset onto the controller, and making one to share.
 
 use serde::Serialize;
 use tauri::State;
 use tuxsir_core::preset::{self, Deadzones, PartId, Preset};
-use tuxsir_core::Record;
+use tuxsir_core::{share, Record};
 
-use crate::{apply_to, err, read_only, record, save_before, with_session, AppState, Res};
+use crate::{apply_to, err, from_json, read_only, record, save_before, with_session, AppState, Res};
 
 #[tauri::command]
 pub fn list_presets() -> Vec<Preset> {
-    preset::starters()
+    preset::starters().into_iter().chain(share::community()).collect()
+}
+
+/// What could be shared from this profile (nothing leaves the computer here).
+#[tauri::command]
+pub fn preset_draft(settings_json: serde_json::Value, need: Option<Deadzones>) -> Res<share::Draft> {
+    share::draft(&from_json(settings_json)?, need.unwrap_or([preset::STANDARD_DEADZONE; 2])).map_err(err)
+}
+
+/// The finished text of a preset to share, after the same check it gets later.
+#[tauri::command]
+pub fn preset_text(preset: serde_json::Value) -> Res<String> {
+    let p: Preset = serde_json::from_value(preset).map_err(err)?;
+    share::to_toml(&p).map_err(err)
 }
 
 #[derive(Serialize)]
@@ -26,7 +39,7 @@ pub struct Loaded {
 #[tauri::command]
 pub fn preset_load(state: State<AppState>, id: String, rec: String, parts: Vec<PartId>, need: Option<Deadzones>, allow_guessed: bool) -> Res<Loaded> {
     read_only()?;
-    let p = preset::starters().into_iter().find(|p| p.id == id).ok_or("no such preset")?;
+    let p = list_presets().into_iter().find(|p| p.id == id).ok_or("no such preset")?;
     let r = record(&rec)?;
     if !matches!(r, Record::Profile(_)) {
         return Err("presets go into profiles 1-4".into());

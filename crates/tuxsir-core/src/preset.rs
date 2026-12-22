@@ -34,7 +34,8 @@ pub enum PartId {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Part {
-    /// What it does, for people.
+    /// What it does, for people. Not in shared files: the app writes it itself.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub text: String,
     /// The settings, laid out as in a profile.
     pub set: Table,
@@ -43,6 +44,7 @@ pub struct Part {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Sticks {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub text: String,
     /// Added to the deadzone each stick needs.
     pub extra_deadzone: u8,
@@ -52,6 +54,7 @@ pub struct Sticks {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Look {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub text: String,
     pub speed: u8,
     pub keyframes: Vec<Keyframe>,
@@ -60,10 +63,15 @@ pub struct Look {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Preset {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub id: String,
     pub name: String,
     pub about: String,
+    /// Shared presets only: the game it's for, and who shared it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub game: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
     pub sticks: Option<Sticks>,
     pub triggers: Option<Part>,
     pub gyro: Option<Part>,
@@ -194,6 +202,7 @@ mod tests {
     #[test]
     fn curves_never_go_backwards() {
         for p in starters() {
+            assert!([p.sticks.as_ref().map(|s| &s.text), p.gyro.as_ref().map(|s| &s.text), p.triggers.as_ref().map(|s| &s.text), p.lights.as_ref().map(|s| &s.text)].iter().all(|t| t.is_some_and(|t| !t.is_empty())));
             let (_, v) = loaded(&p, P, &[Sticks, Triggers, Gyro], [8, 8]);
             for c in ["left_stick.curve", "right_stick.curve", "lt.curve", "rt.curve", "motion.aim.curve"] {
                 let c: crate::profile::Curve = settings::get(&v, c).unwrap().try_into().unwrap();

@@ -6,6 +6,10 @@ Thanks for helping. You don't need to be a developer: trying the app and saying 
 
 Use the [issue forms](../../issues/new/choose). Please include the controller's firmware version (in the app's Settings, or `tuxsir info`) and whether you're on the cable or the dongle. Check [ROADMAP.md](ROADMAP.md) before suggesting a feature. Remove your controller's serial number from anything you post.
 
+## Share a preset
+
+Made a good setup for a game? In the app, open **Config library**, then **Share … as a community preset**. [What's allowed](presets/community/README.md).
+
 ## Help with another controller or firmware version
 
 A recording of GameSir Connect connecting to your pad, with nothing changed, already shows whether the protocol matches. The README explains [how the recordings are made](README.md#how-it-was-decoded).

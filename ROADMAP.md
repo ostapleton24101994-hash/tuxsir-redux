@@ -87,7 +87,7 @@ Things GameSir Connect can't do:
   - [x] **Guided calibration:** walks through the pad's own calibration combos with live stick readings (sends nothing itself), and shows before and after
   - [x] **Diagnostic report:** versions, firmware, connection and system details for bug reports, never the serial number. Shown in full first, then copied or saved
 - [x] **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim. Tick which parts to load (sticks, triggers, gyro, back paddles, a light colour); the rest of the profile stays as it is
-- [ ] **Community presets:** a `presets/` folder in this repo with a form for sharing a setup; later, a list inside the app
+- [x] **Community presets:** share a profile from the Config library through a form here. Accepted ones are built into the next release. Controller buttons only, no keyboard keys or macros
 - [ ] **Battery time left:** a rough "about 8 hours left", shown only after watching the level drop for a while (about 8% an hour was seen in captures 112–123)
 - [ ] **Install updates from the app:** an **Install update** button that downloads the right package, checks it's genuine, and installs it after asking for the password. Needs signed releases first, because it installs as administrator
 

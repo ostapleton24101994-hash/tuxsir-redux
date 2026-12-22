@@ -1,0 +1,29 @@
+name: Share a preset
+description: Send in a setup for the app's Community presets list
+title: "Preset: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The easy way: in the app, open **Config library**, then **Share … as a community preset**. It fills this in for you.
+        If it's accepted, it comes with the next version of the app.
+  - type: textarea
+    id: preset
+    attributes:
+      label: Preset
+      description: Filled in by the app. Please don't change it here.
+      render: toml
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? (optional)
+      description: For example, in-game settings that go with it.
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Before you send it
+      options:
+        - label: I made this setup, and it can be published with the app under its licence (GPL-3.0-or-later), with my GitHub name as credit.
+          required: true

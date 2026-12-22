@@ -11,6 +11,7 @@ import Seg from "./Seg.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import MiniPad from "./MiniPad.vue";
 import StarterPresets from "./StarterPresets.vue";
+import SharePreset from "./SharePreset.vue";
 
 export type Dialog = "hints" | "backups" | "library" | "settings" | "health" | "calibrate" | "diagnostics" | null;
 const dialog = defineModel<Dialog>({ required: true });
@@ -339,6 +340,7 @@ async function copyProfile(to: number) {
             <button :disabled="!status.connected || working" @click="libraryLoad(f)">{{ f.kind === "lights" ? "Load into lights" : "Load" }}</button>
           </span>
         </div>
+        <SharePreset />
         <div class="foot"><button class="ghost" @click="invoke('open_folder', { which: 'library' })">Open library folder</button></div>
       </div>
 

@@ -15,6 +15,7 @@ pub mod preset;
 pub mod profile;
 pub mod protocol;
 pub mod settings;
+pub mod share;
 
 use std::path::PathBuf;
 
