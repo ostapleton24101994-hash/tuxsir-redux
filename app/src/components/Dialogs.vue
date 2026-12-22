@@ -3,6 +3,7 @@
 import { ref, watch, computed, nextTick } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
+import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import shortcuts from "../../../data/shortcuts.json";
 import { status, prefs, toast, connect, reloadAfterLoad, flush, profileLabel, nameController, whitePad, update, type Update } from "../store";
@@ -63,6 +64,7 @@ watch(dialog, async (d) => {
     trayColour.value = await invoke<string>("tray_colour_get");
     notifyProfile.value = await invoke<boolean>("notify_profile_get");
     updateAuto.value = await invoke<boolean>("update_auto_get");
+    canInstall.value = await invoke<boolean>("update_can_install");
     version.value = await getVersion();
   }
 });
@@ -92,6 +94,26 @@ async function checkUpdate() {
     if (!update.value) toast("You have the newest version", "ok");
   } catch (e) { toast(`Update check: ${e}`, "err"); }
   finally { checking.value = false; }
+}
+
+// Install update: download, check, password, then restart.
+const canInstall = ref(false);
+const installing = ref<"" | "busy" | "done">("");
+const percent = ref(0);
+listen<number>("update-progress", (e) => (percent.value = e.payload));
+async function installUpdate() {
+  if (!confirm(`Install TuxSir Redux ${update.value?.version}?\n\nIt's downloaded from GitHub and checked first. Your desktop may ask for your password. Your controller's settings aren't touched.`)) return;
+  installing.value = "busy"; percent.value = 0;
+  try { await flush(); await invoke("update_install"); installing.value = "done"; }
+  catch (e) {
+    installing.value = "";
+    if (e === "cancelled") toast("Nothing was installed", "info");
+    else toast(`Couldn't install the update: ${e}`, "err", 10000);
+  }
+}
+async function restartApp() {
+  try { await flush(); await invoke("update_restart"); }
+  catch (e) { toast(String(e), "err", 10000); }
 }
 
 async function setTrayColour(c: string) {
@@ -353,8 +375,8 @@ async function copyProfile(to: number) {
       <div class="db" v-else-if="dialog === 'settings'">
         <div class="set"><span><b>Start on login</b><small>Starts hidden in the system tray.</small></span><Toggle :model-value="autostart" @update:model-value="setAutostart" /></div>
         <div class="set"><span><b>Profile pop-up</b><small>Show a desktop notification when you switch profile on the controller (M + right stick).</small></span><Toggle :model-value="notifyProfile" @update:model-value="setNotifyProfile" /></div>
-        <div class="set"><span><b>App updates</b><small v-if="update" class="new">TuxSir Redux {{ update.version }} is out (you have {{ version }}).</small><small v-else>Asks GitHub for new versions when the app starts and once a day. Nothing is installed by itself.</small></span>
-          <span class="tc"><button v-if="update" @click="openUrl(update.url)">Open download page</button><button v-else :disabled="checking" @click="checkUpdate">{{ checking ? "Checking…" : "Check now" }}</button><Toggle :model-value="updateAuto" @update:model-value="setUpdateAuto" /></span>
+        <div class="set"><span><b>App updates</b><small v-if="installing === 'done'" class="new">TuxSir Redux {{ update?.version }} is installed. Restart the app to use it.</small><small v-else-if="installing === 'busy'">{{ percent < 100 ? `Downloading ${update?.version}… ${percent}%` : "Checking and installing…" }}</small><small v-else-if="update" class="new">TuxSir Redux {{ update.version }} is out (you have {{ version }}). <a href="#" @click.prevent="openUrl(update.url)">What's new</a></small><small v-else>Asks GitHub for new versions when the app starts and once a day. Nothing is installed by itself.</small></span>
+          <span class="tc"><button v-if="installing === 'done'" @click="restartApp">Restart now</button><button v-else-if="update && canInstall" :disabled="installing === 'busy'" @click="installUpdate">{{ installing === "busy" ? "Installing…" : "Install update" }}</button><button v-else-if="update" @click="openUrl(update.url)">Open download page</button><button v-else :disabled="checking" @click="checkUpdate">{{ checking ? "Checking…" : "Check now" }}</button><Toggle :model-value="updateAuto" @update:model-value="setUpdateAuto" /></span>
         </div>
         <div class="set"><span><b>Tray icon colour</b><small>Match system theme follows your Plasma colours (white on a dark panel).</small></span>
           <span class="tc">
@@ -427,6 +449,7 @@ kbd { background: #26282e; border: 1px solid #3a3d44; border-bottom-width: 2px; 
 .row small .from { margin-right: 6px; color: #c9ccd3; }
 .row small .from.other { color: #e9b949; }
 .set small.new { color: #3ecf6e; }
+.set small a { color: inherit; }
 .row.pick { flex-direction: column; align-items: stretch; gap: 8px; }
 .pickline { display: flex; gap: 8px; }
 .pickline select { flex: 1; min-width: 0; background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 7px 10px; font: inherit; }

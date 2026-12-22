@@ -57,3 +57,19 @@ jobs:
             - **Anything else:** the `.AppImage` (make it executable and run it). The AppImage sets up controller access with a button in the app (asks for your password once).
 
             The .deb and .rpm include the `tuxsir` command-line tool (`man tuxsir`).
+
+      # The app only installs updates signed with this key (see
+      # app/src-tauri/src/install.rs). Only this step gets to see it.
+      - name: Sign the packages
+        if: github.ref_type == 'tag'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          files=(target/release/bundle/deb/*.deb target/release/bundle/rpm/*.rpm target/release/bundle/appimage/*.AppImage)
+          for f in "${files[@]}"; do
+            (cd app && npx tauri signer sign "$GITHUB_WORKSPACE/$f")
+          done
+          gh release upload "$GITHUB_REF_NAME" "${files[@]/%/.sig}" --clobber
