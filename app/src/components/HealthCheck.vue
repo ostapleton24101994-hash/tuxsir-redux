@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Controller health: a guided check (hands off, roll the sticks, squeeze the
-// triggers), then the results. It only listens to the controller; the one
+// triggers), then the results. It changes nothing on the controller; the one
 // thing that changes a setting is the "Use x%" button, a normal undoable edit.
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
@@ -193,7 +193,7 @@ async function save() {
               <div class="bar"><i :style="{ width: (now?.done ?? 0) * 100 + '%' }"></i></div>
               <p v-if="now?.touched" class="dim">A stick moved, so it started over.</p>
             </template>
-            <p class="dim">This only listens. Nothing on the controller changes.</p>
+            <p class="dim">Nothing on the controller changes.</p>
             <span class="acts"><button @click="start">Start again</button><button v-if="stepNo > 0" class="ghost" @click="skip">Skip this step</button></span>
           </div>
         </div>

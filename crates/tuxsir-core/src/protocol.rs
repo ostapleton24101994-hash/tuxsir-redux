@@ -121,6 +121,13 @@ fn pad(mut p: Vec<u8>) -> [u8; REPORT_LEN] {
     p.try_into().unwrap()
 }
 
+/// "Still here": the pad only streams its 0x12 input reports while it gets one
+/// of these at least every 2 s. GameSir Connect sends one a second. Changes
+/// nothing on the pad, and isn't answered.
+pub fn heartbeat_packet() -> [u8; REPORT_LEN] {
+    pad(vec![REPORT_OUT, CMD_HEARTBEAT])
+}
+
 pub fn read_packet(rec: Record, offset: usize, len: usize) -> [u8; REPORT_LEN] {
     assert!(len <= CHUNK && offset <= 0xFFFF);
     pad(vec![REPORT_OUT, CMD_READ, rec.id(), (offset >> 8) as u8, offset as u8, len as u8])
@@ -281,6 +288,7 @@ mod tests {
 
 /// Report ID of the input stream the pad sends at the report rate.
 pub const INPUT_REPORT: u8 = 0x12;
+const CMD_HEARTBEAT: u8 = 0xF2;
 
 /// Live input from a 0x12 report (PROTOCOL.md, "Input stream"). Sticks are
 /// 0-255 with 128 = centre and Y 0 = up; triggers 0-255. `raw_*` is the
@@ -399,6 +407,14 @@ mod input_tests {
         // A real report with a truly empty battery still counts.
         r[1..5].copy_from_slice(&[0x80; 4]);
         assert_eq!(Input::parse(&r).unwrap().battery, 0);
+    }
+
+    #[test]
+    fn heartbeat_matches_the_capture() {
+        // Capture 001: 0F F2, then zeros to 64 bytes.
+        let p = heartbeat_packet();
+        assert_eq!((p.len(), &p[..2]), (64, &[0x0f, 0xf2][..]));
+        assert!(p[2..].iter().all(|&b| b == 0));
     }
 
     #[test]

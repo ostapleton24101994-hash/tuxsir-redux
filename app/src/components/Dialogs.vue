@@ -370,7 +370,7 @@ async function copyProfile(to: number) {
             <input v-model="padDraft" class="pn" maxlength="32" :placeholder="status.info.pad.custom ? 'Name' : status.info.pad.name" title="Controller name (empty = made from its colour)" @keydown.enter="savePadName" @blur="savePadName" /></span>
         </div>
         <h3 class="sec">Tools</h3>
-        <div class="set"><span><b>Controller health</b><small>Check for stick drift, worn triggers and the right deadzones. Takes about 30 seconds and only listens to the controller.</small></span><button :disabled="!status.connected" :title="status.connected ? '' : 'Connect the controller in XInput mode first'" @click="dialog = 'health'">Check now</button></div>
+        <div class="set"><span><b>Controller health</b><small>Check for stick drift, worn triggers and the right deadzones. Takes about 30 seconds and changes nothing on the controller.</small></span><button :disabled="!status.connected" :title="status.connected ? '' : 'Connect the controller in XInput mode first'" @click="dialog = 'health'">Check now</button></div>
         <div class="set"><span><b>Guided calibration</b><small>Step by step through the controller's own stick, trigger or gyro calibration. Only needed if something is wrong.</small></span><button :disabled="!status.connected" :title="status.connected ? '' : 'Connect the controller in XInput mode first'" @click="dialog = 'calibrate'">Start…</button></div>
         <div class="set"><span><b>Diagnostic report</b><small>Versions, connection and system details for a bug report. Never your controller's serial number or your name.</small></span><button @click="dialog = 'diagnostics'">Make report</button></div>
         <div class="about">

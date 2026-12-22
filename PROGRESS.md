@@ -19,6 +19,10 @@ Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → 
 
 **Quit pop-up (fixed 2026-12-21; Owen's try was clean):** quitting sometimes showed "WebKitWebProcess has encountered a fatal error". WebKit's page process crashed in libEGL's cleanup while exiting (12 dumps since 2026-12-19, all in the same place, in the dev and installed versions). The cause is outside the app and it couldn't be reproduced on demand. Quit in the tray now ends that process outright, so the cleanup never runs (checked: it ran on 3 of 3 quits before, 0 of 7 after). Other ways of ending the app, like logging out, still take the old route.
 
+**Live stream needs a heartbeat (found and fixed 2026-12-22, for 0.3.5):** the pad only sends its live input while something sends `0F F2` at least every 2 s. TuxSir never sent it; padctl did, which hid the problem here. Without padctl (or GameSir Connect) the app gets no battery level, live view, health check or stick readings during calibration. Tested on the dongle and the cable: heartbeats started the stream at once; it stopped 2 s after the last. Changing settings wasn't affected. Fixed with one heartbeat a second while connected (`heartbeat_loop` in `app/src-tauri/src/lib.rs`; Owen's choice), like GameSir Connect. Checked on the cable with padctl off. Owen saw live input on the dongle too. With the heartbeat running, the pad still switched off when left alone, about 14 minutes after it was last used (Owen is happy with that; which sleep time was set, 10 or 20 minutes, wasn't noted). Still to check: the battery play test. Watch for the level falling fast just after unplugging (99% to 95% in 14 minutes that evening).
+
+**padctl bypasses button remaps (found 2026-12-22):** its Cyclone 2 file reads the buttons as physically pressed (bytes 58-60), so games don't see TuxSir's remaps in XInput mode. README corrected, and the Buttons and Paddles pages warn while padctl runs (`PadctlHint.vue`). Could be reported upstream (Owen's call).
+
 ## Next (agreed 2026-12-19 evening)
 
 - ✓ Built 2026-12-19 night. **Build: follow on-pad changes live.** Decoded in captures 126–130 (PROTOCOL.md "On-pad changes: the pad announces them"): the pad sends `10 0F rec hi lo 00 len` when a combo changes something. Record 0x30 = active profile → ask `0F 0B`; anything else → re-read that record with the tested `0F 04` (no new command needed). Then refresh the screen; profile-switch pop-up (v0.3) can hang off the same event.
@@ -75,6 +79,7 @@ Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → 
 - 2026-12-18: Don't build on MiguelSanzBr's project. Use it only as a map of what to look for; everything in PROTOCOL.md must be confirmed by our own captures, and our code is our own.
 - 2026-12-18: Phase 3 explanations: give the result plus a simple ELI5 of the protocol; full detail lives in PROTOCOL.md.
 - 2026-12-18: Install padctl (v0.1.33 .deb). Install it *after* the Phase 0 baseline readings. Not yet installed.
+- 2026-12-22 (Owen): padctl turned off on Owen's PC, including at login, because it bypassed the L4 remap. Linux's own xpad driver handles the pad now. Undo: `systemctl --user enable --now padctl`.
 
 ## Open issues
 - Is the pad's serial number really different on every pad? Only one pad has been seen. If GameSir gives them all the same one, a second pad won't get its own first backup, and named controllers won't work. Ask someone with another Cyclone 2.

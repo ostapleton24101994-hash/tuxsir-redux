@@ -2,6 +2,7 @@
 import { ref, computed } from "vue";
 import { profile, status, setLayer, live } from "../store";
 import ButtonTester from "../components/ButtonTester.vue";
+import PadctlHint from "../components/PadctlHint.vue";
 import { BUTTON_LABELS } from "../types";
 import Seg from "../components/Seg.vue";
 import ButtonEditor from "../components/ButtonEditor.vue";
@@ -23,6 +24,7 @@ const order = ["lb", "rb", "view", "menu", "y", "x", "b", "a", "up", "down", "le
     <Toggle v-model="profile.swap_abxy" />
   </Field>
   <p class="note">Any button can act as a controller button, keyboard key, numpad/media key or mouse action (up to 3 at once). Macros live on the back paddles: see <b>Back paddles</b>.</p>
+  <PadctlHint />
   <ButtonTester />
   <div class="sub"><ButtonEditor :key="picked" v-model="profile.buttons[picked]" :name="picked" /></div>
 </template>

@@ -48,6 +48,17 @@ fn installed_as(exe: &Path, appimage: bool) -> &'static str {
     }
 }
 
+fn processes() -> impl Iterator<Item = String> {
+    fs::read_dir("/proc").into_iter().flatten().flatten().map(|e| text(e.path().join("comm"))).filter(|c| !c.is_empty())
+}
+
+/// padctl (0.1.33) passes on the buttons as physically pressed, so games miss
+/// the pad's own remaps. The button pages warn about it.
+#[tauri::command]
+pub fn padctl_running() -> bool {
+    others(processes()).contains(&"padctl")
+}
+
 fn others(names: impl Iterator<Item = String>) -> Vec<&'static str> {
     let names: Vec<String> = names.collect();
     OTHERS.iter().filter(|(p, _)| names.iter().any(|n| n.starts_with(p))).map(|(_, n)| *n).collect()
@@ -92,7 +103,7 @@ fn live_input() -> String {
             Err(e) => return format!("stopped: {e}"),
         }
     }
-    if n == 0 { "nothing coming in (no program or driver is reading the gamepad)".into() } else { format!("{n} updates in 1 second") }
+    if n == 0 { "nothing coming in".into() } else { format!("{n} updates in 1 second") }
 }
 
 fn build(app: &AppHandle) -> String {
@@ -132,7 +143,7 @@ fn build(app: &AppHandle) -> String {
     if let Some(w) = crate::wrong_mode() {
         pad.push(("Mode", format!("{} mode, by {} ({})", w.mode, w.via, if w.sure { "sure" } else { "not sure" })));
     }
-    pad.push(("Live input", live_input()));
+    pad.push(("Live input", if info.is_some() { live_input() } else { "not checked (not connected)".into() }));
     if let Some(l) = info.as_ref().and_then(|i| health::last_summary(&i.pad.id)) {
         pad.push(("Last health check", l));
     }
@@ -159,7 +170,7 @@ fn build(app: &AppHandle) -> String {
     }
     sys.push(("Settings device", access));
     sys.push(("Access rule", if rules.is_empty() { "not installed".into() } else { format!("installed in {}", rules.join(" and ")) }));
-    let running = others(fs::read_dir("/proc").into_iter().flatten().flatten().map(|e| text(e.path().join("comm"))).filter(|c| !c.is_empty()));
+    let running = others(processes());
     sys.push(("Also running", or(&running.join(", "), "nothing known that uses controllers").into()));
     section("How Linux sees it", sys);
 

@@ -133,7 +133,7 @@ If your controller ever acts strangely, a paperclip in the **reset hole on the b
 
 ## Related projects
 
-- [padctl](https://github.com/BANANASJIM/padctl): input mapping for Linux that supports the Cyclone 2. Works happily alongside TuxSir Redux.
+- [padctl](https://github.com/BANANASJIM/padctl): input mapping for Linux that supports the Cyclone 2. In XInput mode it passes games the buttons as physically pressed (as of 0.1.33), so they don't see remaps made in TuxSir Redux. Turn it off if you want to use those.
 - [InputPlumber](https://github.com/ShadowBlip/InputPlumber): virtual controller devices on Linux. Likely to be used for the virtual-modes feature.
 
 ## Roadmap

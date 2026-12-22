@@ -5,10 +5,12 @@ import Seg from "../components/Seg.vue";
 import ButtonEditor from "../components/ButtonEditor.vue";
 import MacroEditor from "../components/MacroEditor.vue";
 import ButtonTester from "../components/ButtonTester.vue";
+import PadctlHint from "../components/PadctlHint.vue";
 const side = ref<"l4" | "r4">("l4");
 </script>
 <template>
   <Seg v-model="side" :options="[{ v: 'l4', label: 'L4' }, { v: 'r4', label: 'R4' }]" />
+  <PadctlHint />
   <ButtonTester />
   <div :key="side" class="sub"><ButtonEditor v-model="profile.buttons[side]" :name="side" /></div>
   <div :key="side + 'm'" class="sub"><MacroEditor v-model="profile.macros[side]" :path="'macros.' + side" /></div>

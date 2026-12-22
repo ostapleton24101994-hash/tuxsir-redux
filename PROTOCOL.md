@@ -93,7 +93,7 @@ From `000_rig_test_connect.pcapng` (GameSir Connect connecting over wired XInput
 | 12 each | `0F 04 nn hi lo 3A` for nn = 01–05 | `10 05 …` (71 total) | Read 0x3A = 58 bytes from record nn, offset hi:lo (0x0000, 0x003A, 0x0074 …). 12 reads × 58 = 696 bytes per record. |
 | 11 | `0F 04 20 …` | `10 05 …` | Same read for record 0x20 (`guessed`: lighting) |
 | 2 | `0F 0D 01 …` | none | Unknown (`guessed`: lighting preview) |
-| 69 | `0F F2 00` | none | Heartbeat, about once a second |
+| 69 | `0F F2 00` | none | Heartbeat, about once a second. **Keeps the `0x12` state stream running** (see the live input section) |
 | 68 497 | — | `12 80 …` | Gamepad state stream (constant) |
 
 This matches the map from the other project's notes. Every field still needs a one-change capture before it counts as decoded.
@@ -417,7 +417,7 @@ In the app, picking a target closes the picker straight away, and clicking the t
 
 ## Input stream (report 0x12)
 
-Sent constantly at the report rate (250/500/1000 Hz) on the config node, wired and over the dongle (about 200/s seen over the dongle). **Only while something reads the gamepad interface (interface 0: xpad, padctl, Windows):** with padctl stopped and no driver bound, the stream stopped completely; restarting padctl brought it straight back (2026-12-19). Config commands work either way. Reading it is passive: nothing is sent. **All-zero reports** (only the last byte set) come from the dongle while it has no pad to pass on (captures 117, 138, 140): not real input, ignore them. Decoded 2026-12-19 by reading the dongle from Linux while Owen moved one control at a time. **confirmed by observation**
+Sent constantly at the report rate (250/500/1000 Hz) on the config node, wired and over the dongle (about 200/s seen over the dongle). **Only while something sends the heartbeat `0F F2` (zeros to 64 bytes):** over the dongle with padctl off and xpad in use, there was no stream at all; one heartbeat a second started it within about 10 ms at about 200/s, and it stopped 2 s after the last one (2026-12-22, **confirmed by write**). The same on the cable at 1000/s. GameSir Connect sends it once a second, padctl every 0.5 s. *Correction:* this used to say the stream needs something reading the gamepad interface, because stopping padctl stopped it; it was padctl's heartbeat. Config commands work either way. Reading it is passive: nothing is sent. **All-zero reports** (only the last byte set) come from the dongle while it has no pad to pass on (captures 117, 138, 140): not real input, ignore them. Decoded 2026-12-19 by reading the dongle from Linux while Owen moved one control at a time. **confirmed by observation**
 
 | Byte | Meaning |
 |---|---|

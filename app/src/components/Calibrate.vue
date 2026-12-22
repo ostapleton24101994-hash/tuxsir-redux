@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Guided calibration: walks through the controller's own button calibration.
-// The app sends nothing; it follows along in the input stream (calibrate.rs)
+// The app changes nothing; it follows along in the input stream (calibrate.rs)
 // and finishes with a health check. The calibration itself can't be backed up.
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";

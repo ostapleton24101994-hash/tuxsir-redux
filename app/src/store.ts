@@ -77,7 +77,7 @@ export const lightsView = reactive({ kf: 0, play: true });
 // Live input (sticks/triggers), polled only while a panel that shows it is open.
 export interface Input { left: [number, number]; right: [number, number]; lt: number; rt: number; raw_left: [number, number]; raw_right: [number, number]; raw_lt: number; raw_rt: number; pressed: string[]; sent: string[] }
 export const live = ref<Input | null>(null);
-/** Connected, but no input reports for a while (nothing reads the gamepad channel). */
+/** Connected, but no input reports for a while (the heartbeat isn't getting through). */
 export const liveStale = ref(false);
 let liveTimer: ReturnType<typeof setInterval> | undefined;
 let liveAt = 0;

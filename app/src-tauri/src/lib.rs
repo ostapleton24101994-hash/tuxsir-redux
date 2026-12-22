@@ -637,6 +637,20 @@ fn time_left(b: &mut BatteryWatch, pad: &str, dongle: bool) {
 
 /// Every 5 s: read the newest input report (passive, nothing is sent), update
 /// the window and the tray, and notify once at 20% and once at 10%.
+/// The pad stops sending live input (and with it the battery level) 2 s after
+/// the last heartbeat, so send one a second while it's connected.
+fn heartbeat_loop(app: AppHandle) {
+    loop {
+        if let Ok(mut g) = app.state::<AppState>().session.lock() {
+            if let Some(s) = g.as_mut() {
+                // Fails when the pad has just gone; the screen notices that by itself.
+                let _ = s.pad.heartbeat();
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+}
+
 fn battery_loop(app: AppHandle) {
     let mut shown = Battery::default();
     loop {
@@ -1186,6 +1200,8 @@ pub fn run() {
             let h = handle.clone();
             std::thread::spawn(move || battery_loop(h));
             let h = handle.clone();
+            std::thread::spawn(move || heartbeat_loop(h));
+            let h = handle.clone();
             std::thread::spawn(move || changes_loop(h));
             // Development builds don't go looking for updates by themselves.
             if !cfg!(debug_assertions) {
@@ -1209,7 +1225,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             health::health_start, health::health_stop, health::health_skip, health::health_state, health::health_history, health::save_report, diagnostics::diagnostic_report, presets::list_presets, presets::preset_load, presets::preset_draft, presets::preset_text, health::calibrate_start, health::calibrate_state,
             present, connect, disconnect, load, apply, input_state, switch_profile, backup, list_backups, list_library,
-            restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, notify_profile_get, notify_profile_set, profile_names_get, profile_names_set, wrong_mode, show_window,
+            restore, battery_state, diagnostics::padctl_running, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, notify_profile_get, notify_profile_set, profile_names_get, profile_names_set, wrong_mode, show_window,
             copy_profile, name_controller, update_state, update_check, update_auto_get, update_auto_set
         ])
         .run(tauri::generate_context!())

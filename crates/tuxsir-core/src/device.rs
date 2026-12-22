@@ -292,6 +292,11 @@ impl<T: Transport> Pad<T> {
         Pad { t }
     }
 
+    /// Keep the input stream running: send about once a second while connected.
+    pub fn heartbeat(&mut self) -> Result<(), Error> {
+        self.t.xfer(&protocol::heartbeat_packet(), None).map(|_| ())
+    }
+
     /// Live stick and trigger positions from the input stream (read-only).
     pub fn input(&mut self) -> Result<Option<protocol::Input>, Error> {
         Ok(self.t.latest_input()?.and_then(|r| protocol::Input::parse(&r)))
