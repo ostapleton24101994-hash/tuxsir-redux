@@ -9,6 +9,11 @@ body:
       description: What you did, what you expected, and what happened instead.
     validations:
       required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report
+      description: In the app, go to Settings → Tools → Diagnostic report and press Copy, then paste it here. If you include it, you can skip the version and distribution questions below.
   - type: input
     id: firmware
     attributes:

@@ -11,7 +11,7 @@ import Seg from "./Seg.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import MiniPad from "./MiniPad.vue";
 
-export type Dialog = "hints" | "backups" | "library" | "settings" | "health" | "calibrate" | null;
+export type Dialog = "hints" | "backups" | "library" | "settings" | "health" | "calibrate" | "diagnostics" | null;
 const dialog = defineModel<Dialog>({ required: true });
 
 interface FileEntry { name: string; path: string; kind: string; modified: string; firmware: string; pad: string; pad_name: string }
@@ -53,6 +53,7 @@ const profileRec = computed(() => (status.layer === "shift" ? "shift" : String(s
 watch(dialog, async (d) => {
   files.value = [];
   report.value = [];
+  if (d === "diagnostics") await makeDiagnostics();
   if (d === "backups") await listBackups();
   if (d === "library") files.value = await invoke<FileEntry[]>("list_library");
   if (d === "settings") {
@@ -95,6 +96,31 @@ async function setTrayColour(c: string) {
   if (c === "custom") c = trayChoice.value === "custom" ? trayColour.value : "#3ecf6e";
   try { await invoke("tray_colour_set", { colour: c }); trayColour.value = c; }
   catch (e) { toast(`Couldn't change the tray icon colour: ${e}`, "err"); }
+}
+
+// Diagnostic report: shown in full before anything is copied or saved.
+const diag = ref("");
+async function makeDiagnostics() {
+  diag.value = "";
+  try { diag.value = await invoke<string>("diagnostic_report"); }
+  catch (e) { toast(`Couldn't make the report: ${e}`, "err"); }
+}
+async function copyDiagnostics() {
+  // In a code block, so GitHub shows it as it is here.
+  const text = "```\n" + diag.value + "```\n";
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = Object.assign(document.createElement("textarea"), { value: text });
+    document.body.append(t); t.select();
+    const ok = document.execCommand("copy");
+    t.remove();
+    if (!ok) { toast("Couldn't copy it. Use Save as a file instead.", "err"); return; }
+  }
+  toast("Copied. Paste it into your bug report.", "ok");
+}
+async function saveDiagnostics() {
+  try { toast(`Saved to ${await invoke<string>("save_report", { kind: "diagnostic", text: diag.value })}`, "ok", 7000); }
+  catch (e) { toast(`Couldn't save the report: ${e}`, "err"); }
 }
 
 // The backup picked in the dropdown (the newest, until another is chosen).
@@ -220,7 +246,7 @@ async function copyProfile(to: number) {
   <div v-if="dialog && dialog !== 'health' && dialog !== 'calibrate'" class="veil" @click.self="dialog = null">
     <div class="dlg" :class="dialog">
       <div class="dh">
-        <h2>{{ { hints: "Shortcut hints", backups: "Backups", library: "Config library", settings: "Settings & about" }[dialog] }}</h2>
+        <h2>{{ { hints: "Shortcut hints", backups: "Backups", library: "Config library", settings: "Settings & about", diagnostics: "Diagnostic report" }[dialog] }}</h2>
         <button class="close" @click="dialog = null">×</button>
       </div>
 
@@ -313,6 +339,12 @@ async function copyProfile(to: number) {
         <div class="foot"><button class="ghost" @click="invoke('open_folder', { which: 'library' })">Open library folder</button></div>
       </div>
 
+      <div class="db" v-else-if="dialog === 'diagnostics'">
+        <p class="note">This is everything that's in the report. It stays on this computer until you share it yourself.</p>
+        <pre class="report diag">{{ diag || "Looking at the controller and the system…" }}</pre>
+        <div class="diagacts"><button :disabled="!diag" @click="copyDiagnostics">Copy</button><button :disabled="!diag" @click="saveDiagnostics">Save as a file</button><button class="ghost" @click="openUrl('https://github.com/owens2410/tuxsir-redux/issues/new?template=bug_report.yml')">Report a problem on GitHub</button></div>
+      </div>
+
       <div class="db" v-else-if="dialog === 'settings'">
         <div class="set"><span><b>Start on login</b><small>Starts hidden in the system tray.</small></span><Toggle :model-value="autostart" @update:model-value="setAutostart" /></div>
         <div class="set"><span><b>Profile pop-up</b><small>Show a desktop notification when you switch profile on the controller (M + right stick).</small></span><Toggle :model-value="notifyProfile" @update:model-value="setNotifyProfile" /></div>
@@ -335,6 +367,7 @@ async function copyProfile(to: number) {
         <h3 class="sec">Tools</h3>
         <div class="set"><span><b>Controller health</b><small>Check for stick drift, worn triggers and the right deadzones. Takes about 30 seconds and only listens to the controller.</small></span><button :disabled="!status.connected" :title="status.connected ? '' : 'Connect the controller in XInput mode first'" @click="dialog = 'health'">Check now</button></div>
         <div class="set"><span><b>Guided calibration</b><small>Step by step through the controller's own stick, trigger or gyro calibration. Only needed if something is wrong.</small></span><button :disabled="!status.connected" :title="status.connected ? '' : 'Connect the controller in XInput mode first'" @click="dialog = 'calibrate'">Start…</button></div>
+        <div class="set"><span><b>Diagnostic report</b><small>Versions, connection and system details for a bug report. Never your controller's serial number or your name.</small></span><button @click="dialog = 'diagnostics'">Make report</button></div>
         <div class="about">
           <img src="/logo.png" alt="" />
           <div>
@@ -394,6 +427,9 @@ kbd { background: #26282e; border: 1px solid #3a3d44; border-bottom-width: 2px; 
 .pickline select { flex: 1; min-width: 0; background: #24262c; color: #e6e7ea; border: 1px solid #353841; border-radius: 8px; padding: 7px 10px; font: inherit; }
 .pick small { word-break: break-word; }
 .report { flex-shrink: 0; margin: 0; max-height: 260px; overflow: auto; padding: 10px 12px; background: #0c0d0f; border: 1px solid #2a2d33; border-radius: 8px; color: #b8f2c8; font: 12px/1.45 ui-monospace, "JetBrains Mono", monospace; white-space: pre-wrap; }
+.report.diag { max-height: 52vh; color: #c9ccd3; }
+.diagacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg.diagnostics { width: min(820px, 94vw); }
 .foot { display: flex; justify-content: flex-end; }
 .set .tc { flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }
 .row .tc.load { flex-direction: row; align-items: center; gap: 8px; flex-shrink: 0; }

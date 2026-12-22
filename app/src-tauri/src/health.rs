@@ -246,12 +246,24 @@ pub fn health_history(state: State<AppState>) -> Res<Vec<Past>> {
     Ok(id.and_then(|id| load().remove(&id)).unwrap_or_default())
 }
 
-/// Save the results as a text file. Returns where.
+/// The newest check of a pad in one line, for the diagnostic report.
+pub fn last_summary(pad: &str) -> Option<String> {
+    let p = load().remove(pad)?.pop()?;
+    let pc = |v: Option<f32>| v.map_or("not measured".into(), |v| format!("{v}%"));
+    let r = &p.report;
+    Some(format!(
+        "{}: sticks rest {}% and {}% off centre, reach {} and {}; triggers reach {} and {}",
+        p.when, r.left.offset, r.right.offset, pc(r.left.reach), pc(r.right.reach), pc(r.lt.reach), pc(r.rt.reach)
+    ))
+}
+
+/// Save a report ("health" or "diagnostic") as a text file. Returns where.
 #[tauri::command]
-pub fn health_save_report(text: String) -> Res<String> {
+pub fn save_report(kind: &str, text: String) -> Res<String> {
+    let kind = if kind == "health" { "health" } else { "diagnostic" };
     let dir = data_dir().join("reports");
     fs::create_dir_all(&dir).map_err(err)?;
-    let f = dir.join(format!("health-{}.txt", stamp()));
+    let f = dir.join(format!("{kind}-{}.txt", stamp()));
     fs::write(&f, text).map_err(err)?;
     Ok(f.display().to_string())
 }

@@ -135,7 +135,7 @@ async function save() {
     "Triggers", ...triggers.value.map(line), "",
     "Speed", r.rate === null ? "  Only measured on the cable" : `  ${r.rate} updates a second (setting: ${profile.report_rate} Hz)`, "",
   ].join("\n");
-  try { toast(`Saved to ${await invoke<string>("health_save_report", { text })}`, "ok", 7000); }
+  try { toast(`Saved to ${await invoke<string>("save_report", { kind: "health", text })}`, "ok", 7000); }
   catch (e) { toast(`Couldn't save the report: ${e}`, "err"); }
 }
 </script>
