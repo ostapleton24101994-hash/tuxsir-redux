@@ -1165,7 +1165,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            health::health_start, health::health_stop, health::health_skip, health::health_state, health::health_history, health::health_save_report,
+            health::health_start, health::health_stop, health::health_skip, health::health_state, health::health_history, health::health_save_report, health::calibrate_start, health::calibrate_state,
             present, connect, disconnect, load, apply, input_state, switch_profile, backup, list_backups, list_library,
             restore, battery_state, needs_access, setup_access, library_save, library_load, open_folder, autostart_get, autostart_set, tray_colour_get, tray_colour_set, notify_profile_get, notify_profile_set, profile_names_get, profile_names_set, wrong_mode, show_window,
             copy_profile, name_controller, update_state, update_check, update_auto_get, update_auto_set

@@ -8,6 +8,7 @@ import BatteryIcon from "./components/BatteryIcon.vue";
 import NewController from "./components/NewController.vue";
 import Dialogs, { type Dialog } from "./components/Dialogs.vue";
 import HealthCheck from "./components/HealthCheck.vue";
+import Calibrate from "./components/Calibrate.vue";
 import type { SectionId, Zone } from "./types";
 import SticksPanel from "./panels/SticksPanel.vue";
 import TriggersPanel from "./panels/TriggersPanel.vue";
@@ -184,7 +185,8 @@ const rates = [{ v: "250", label: "250 Hz" }, { v: "500", label: "500 Hz" }, { v
     </aside>
     <NewController v-if="status.connected && status.info && !status.info.pad.asked && !locked && !dialog" :key="status.info.pad.id" />
     <Dialogs v-model="dialog" />
-    <HealthCheck v-if="dialog === 'health'" @close="dialog = null" />
+    <HealthCheck v-if="dialog === 'health'" @close="dialog = null" @calibrate="dialog = 'calibrate'" />
+    <Calibrate v-if="dialog === 'calibrate'" @close="dialog = null" />
     <div class="toasts"><div v-for="t in toasts" :key="t.id" class="toast" :class="t.kind">{{ t.text }}</div></div>
   </div>
 </template>

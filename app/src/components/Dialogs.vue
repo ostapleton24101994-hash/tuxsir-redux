@@ -11,7 +11,7 @@ import Seg from "./Seg.vue";
 import KeyGlyph from "./KeyGlyph.vue";
 import MiniPad from "./MiniPad.vue";
 
-export type Dialog = "hints" | "backups" | "library" | "settings" | "health" | null;
+export type Dialog = "hints" | "backups" | "library" | "settings" | "health" | "calibrate" | null;
 const dialog = defineModel<Dialog>({ required: true });
 
 interface FileEntry { name: string; path: string; kind: string; modified: string; firmware: string; pad: string; pad_name: string }
@@ -217,7 +217,7 @@ async function copyProfile(to: number) {
 </script>
 
 <template>
-  <div v-if="dialog && dialog !== 'health'" class="veil" @click.self="dialog = null">
+  <div v-if="dialog && dialog !== 'health' && dialog !== 'calibrate'" class="veil" @click.self="dialog = null">
     <div class="dlg" :class="dialog">
       <div class="dh">
         <h2>{{ { hints: "Shortcut hints", backups: "Backups", library: "Config library", settings: "Settings & about" }[dialog] }}</h2>
@@ -334,6 +334,7 @@ async function copyProfile(to: number) {
         </div>
         <h3 class="sec">Tools</h3>
         <div class="set"><span><b>Controller health</b><small>Check for stick drift, worn triggers and the right deadzones. Takes about 30 seconds and only listens to the controller.</small></span><button :disabled="!status.connected" :title="status.connected ? '' : 'Connect the controller in XInput mode first'" @click="dialog = 'health'">Check now</button></div>
+        <div class="set"><span><b>Guided calibration</b><small>Step by step through the controller's own stick, trigger or gyro calibration. Only needed if something is wrong.</small></span><button :disabled="!status.connected" :title="status.connected ? '' : 'Connect the controller in XInput mode first'" @click="dialog = 'calibrate'">Start…</button></div>
         <div class="about">
           <img src="/logo.png" alt="" />
           <div>

@@ -19,9 +19,9 @@ export interface Line { label: string; text: string; mark: Mark; problem?: strin
 const EIGHTHS = ["right", "lower right", "bottom", "lower left", "left", "upper left", "top", "upper right"];
 const direction = (deg: number) => EIGHTHS[Math.round(deg / 45) % 8];
 
-/** Added on top of the furthest rest position: the resting place itself moves
- * by about 2% between recordings of the same pad. */
-const MARGIN = 3;
+/** Added on top of the furthest rest position: a stick doesn't
+ * always settle in the same place (0.8-3.5% on one pad within an hour). */
+const MARGIN = 4;
 export const neededDeadzone = (r: StickResult) => Math.min(100, Math.ceil(r.offset) + MARGIN);
 
 export interface Advice { text: string; use: number | null }
@@ -80,3 +80,24 @@ export function verdict(r: Report, lines: Line[]): { title: string; text: string
   if (!off.length) return { title: "Healthy", text: "Both sticks rest near the centre and everything reaches its full range.", problems: [], ok: true };
   return { title: "Healthy", text: `${off.length === 2 ? "Both sticks rest" : `The ${off[0]} stick rests`} a little off centre, but your deadzone hides it. Games won't see any drift.`, problems: [], ok: true };
 }
+
+// ---- drawings: 45 units is full travel
+export function edgePath(edge: (number | null)[]): string {
+  let d = "", pen = false;
+  edge.forEach((r, i) => {
+    if (r === null) { pen = false; return; }
+    const a = (i + 0.5) * (360 / edge.length) * (Math.PI / 180), l = r * 45;
+    d += `${pen ? "L" : "M"}${(Math.cos(a) * l).toFixed(2)} ${(Math.sin(a) * l).toFixed(2)}`;
+    pen = true;
+  });
+  return d && edge.every((r) => r !== null) ? d + "Z" : d;
+}
+export const HAND = [{ key: "left", stick: "left_stick", name: "left stick", title: "Left stick", c: "#338ced" }, { key: "right", stick: "right_stick", name: "right stick", title: "Right stick", c: "#e76624" }] as const;
+
+// ---- guided calibration (calibrate.rs)
+export interface Calibration {
+  stage: "hold" | "release" | "centre" | "range" | "settle" | "done"; held: number; pressed: string[]; quiet: boolean;
+  centre_touched: boolean; complete: boolean; left: LiveStick; right: LiveStick; lt: [number, number]; rt: [number, number];
+  before: Motion | null; after: Motion | null;
+}
+export interface Motion { drift: number; tilt: number }

@@ -299,6 +299,10 @@ pub struct Input {
     pub pressed: Vec<&'static str>,
     /// Buttons the pad is sending to the PC after remapping.
     pub sent: Vec<&'static str>,
+    /// Turning speed on three axes, raw (0 = still).
+    pub gyro: [i16; 3],
+    /// Pull on three axes, raw: 8192 = 1 g, on the middle one when lying flat.
+    pub accel: [i16; 3],
     /// Battery level 0-100 (byte 36). Confirmed against GameSir Connect on the dongle.
     pub battery: u8,
     /// A cable is supplying power (byte 35): wired, or a charger while on the dongle.
@@ -339,6 +343,7 @@ impl Input {
         if r.len() < 63 || r[0] != INPUT_REPORT || is_blank_input(r) {
             return None;
         }
+        let i16_at = |at: usize| i16::from_le_bytes([r[at], r[at + 1]]);
         Some(Input {
             left: [r[1], r[2]],
             right: [r[3], r[4]],
@@ -350,6 +355,8 @@ impl Input {
             raw_rt: r[62],
             pressed: buttons(&r[58..61]),
             sent: buttons(&r[5..8]),
+            gyro: [i16_at(13), i16_at(15), i16_at(17)],
+            accel: [i16_at(19), i16_at(21), i16_at(23)],
             battery: r[36].min(100),
             charging: r[35] != 0,
         })

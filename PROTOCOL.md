@@ -427,7 +427,9 @@ Sent constantly at the report rate (250/500/1000 Hz) on the config node, wired a
 | 6 | 0x01 LB, 0x02 RB, 0x04 LT pressed, 0x08 RT pressed, 0x10 View, 0x20 Menu, 0x40 L3, 0x80 R3 |
 | 7 | 0x01 Home, 0x02 Share, 0x08 L4, 0x10 R4, 0x20 M (M also set byte 39 = 0x82 while held) |
 | 8, 9 | LT, RT as sent, 0–255 |
-| 10–24 | Motion sensors (constantly jittering at rest: gyro and accelerometer, so **motion data is available in XInput mode**). Layout not decoded. |
+| 10–12 | Constantly changing, not decoded. Probably a counter or timestamp for the motion data. |
+| 13–18 | **Gyro**, three axes, 16-bit signed, little-endian, 0 when still. Which axis is which, and the scale, aren't decoded. **confirmed by observation** (the gyro calibration below took them to 0) |
+| 19–24 | **Accelerometer**, three axes, 16-bit signed, little-endian. 8192 = 1 g; bytes 21–22 are the axis that points up when the pad lies flat. **Motion data is available in XInput mode.** **confirmed by observation** |
 | 25–34 | Always 00 in every capture. Unknown. |
 | **35** | **Charging:** 1 while a cable supplies power (PC port, or a wall charger with the pad still on the dongle), 0 on battery. 2026-12-19: dongle on battery = 0 (36 = 88); cable to PC = 1 (36 = 99); dongle + wall charger = 1 (36 = 100), GameSir Connect showing a charging symbol each time it was 1. The old wired captures (000–111) had 0 with 36 = 100: probably *full, not charging*. **confirmed by observation** |
 | **36** | **Battery %** over the dongle: 0x58 = 88 while GameSir Connect showed 88% (2026-12-19), and it fell steadily through captures 112–123 (98 → 87). Jumped 88 → 99 the moment a cable went in (normal for a voltage-based estimate). While charging (byte 35 = 1), GameSir Connect shows a charging symbol and a percentage. **confirmed by observation** |
@@ -451,6 +453,30 @@ Sent by GameSir Connect on page changes (capture 117, too) and three times in ca
 **Dongle firmware 1.2.1 (2026-12-19):** Owen updated the dongle 1.1.6 → 1.2.1 through GameSir Connect (not captured). Capture 139 (normal connect over the dongle): `10 0A` now ends "0121"; USB bcdDevice 0x0121; all six records byte-identical to capture 138. Nothing else changed. `confirmed by capture`
 
 **Settings apply in every mode.** The pad applies its active profile (remaps, paddles, deadzones, turbo…) internally before building the report for whichever mode it presents: L4/R4 mappings work in PS4 mode (Owen, 2026-12-19). Only configuring it is XInput-only.
+
+## Stick and trigger calibration (capture 141, 2026-12-21)
+
+Done entirely on the pad, with the button steps from the manual. **No command for it has been seen, and none is needed: TuxSir Redux only follows along.**
+
+1. Hold View + Menu + Home. **2.0 s** after all three are down, the raw stick readings (bytes 54-57) jump to the centre, and Home flashes white slowly. Letting go changes nothing.
+2. Press A with the sticks and triggers untouched: Home goes out. (Pressing A itself shook the sticks by up to 6 steps.)
+3. Take both triggers and both sticks through their whole range, press A: Home comes back on in its normal colour.
+
+- The input stream (report 0x12) keeps running throughout at the full rate, with sticks, triggers and physical buttons, and the pad sends no other message about it (no `10 0F` change note).
+- **The raw readings are after calibration:** Owen's right stick rested at 120 (6.4% off) before and 128 (0.0%) afterwards.
+- All six settings records were the same before and after, so the calibration isn't part of them and isn't in our backups. Where it's kept is unknown.
+- Not tried: over the dongle, and stopping halfway.
+
+### Gyro calibration (Owen, 2026-12-22; not recorded)
+
+Pad lying flat, M + Share held for 3 s: Home flashed red and blue only briefly, then went back to its normal colour. Average readings lying still, from the input stream:
+
+| | Gyro (13–18) | Accelerometer (19–24) |
+|---|---|---|
+| Before (captures 001–141) | −18 to −33, 2, 0 to 3 | about −1300, 12230, 8210 (1.8 g, 34° from flat: badly off) |
+| After | 0.4, 0.0, 0.1 | 18, 8213, −123 (1.0 g, 0.9° from flat) |
+
+So it sets both sensors, and takes the way the pad is lying as level.
 
 ## Firmware 3.5.6 (2026-12-19)
 

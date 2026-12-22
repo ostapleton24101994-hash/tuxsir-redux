@@ -1,4 +1,5 @@
-//! Controller health page: runs tuxsir-core's check on its own read-only
+//! Controller health and guided calibration pages. Both only listen.
+//! Health runs tuxsir-core's check on its own read-only
 //! handle, and keeps each finished check in ~/Documents/TuxSir/health.json so
 //! the page can show whether drift is creeping in.
 
@@ -11,7 +12,9 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use tauri::State;
+use tuxsir_core::calibrate::{self, Calibration, Kind, Stage};
 use tuxsir_core::device::{Connection, Listener};
+use tuxsir_core::protocol::Input;
 use tuxsir_core::health::{Check, Progress, Report, Step};
 
 use crate::{data_dir, err, stamp, AppState, Res};
@@ -31,14 +34,42 @@ pub struct Past {
 }
 type All = BTreeMap<String, Vec<Past>>;
 
+enum Job {
+    Check(Box<Check>),
+    Calibration(Box<Calibration>),
+}
+impl Job {
+    /// Pass on a report. True once there's nothing more to listen for.
+    fn add(&mut self, i: &Input, t: Duration) -> bool {
+        match self {
+            Job::Check(c) => {
+                c.add(i, t);
+                c.step() == Step::Done
+            }
+            Job::Calibration(c) => {
+                c.add(i, t);
+                c.stage() == Stage::Done
+            }
+        }
+    }
+}
+
 struct Shared {
-    check: Check,
+    job: Job,
     last: Instant,
     /// Why it stopped, if it did.
     failed: Option<String>,
 }
+impl Shared {
+    fn alive(&self) -> Res<()> {
+        match &self.failed {
+            Some(e) => Err(format!("Lost the controller ({e}). Is it still connected and in XInput mode?")),
+            None => Ok(()),
+        }
+    }
+}
 
-/// A check in progress. Dropping it stops the reading.
+/// A check or calibration in progress. Dropping it stops the reading.
 pub struct Running {
     shared: Arc<Mutex<Shared>>,
     stop: Arc<AtomicBool>,
@@ -68,9 +99,8 @@ fn listen(mut l: Listener, shared: Arc<Mutex<Shared>>, stop: Arc<AtomicBool>) {
         let Ok(mut s) = shared.lock() else { return };
         match got {
             Ok(Some(i)) => {
-                s.check.add(&i, start.elapsed());
                 s.last = Instant::now();
-                if s.check.step() == Step::Done {
+                if s.job.add(&i, start.elapsed()) {
                     return;
                 }
             }
@@ -89,17 +119,43 @@ fn listen(mut l: Listener, shared: Arc<Mutex<Shared>>, stop: Arc<AtomicBool>) {
     }
 }
 
-/// Start a check, replacing any that's running. Only listens to the pad.
-#[tauri::command]
-pub fn health_start(state: State<AppState>) -> Res<()> {
+/// Start listening for a job, replacing any that's running.
+fn start(state: &AppState, make: impl FnOnce(Connection) -> Job) -> Res<()> {
     let pad = state.session.lock().map_err(err)?.as_ref().ok_or("No controller connected.")?.info.pad.id.clone();
     let l = Listener::open().map_err(err)?;
-    let shared = Arc::new(Mutex::new(Shared { check: Check::new(l.connection == Connection::WiredXInput), last: Instant::now(), failed: None }));
+    let shared = Arc::new(Mutex::new(Shared { job: make(l.connection), last: Instant::now(), failed: None }));
     let stop = Arc::new(AtomicBool::new(false));
     let (a, b) = (shared.clone(), stop.clone());
     std::thread::spawn(move || listen(l, a, b));
     *state.health.lock().map_err(err)? = Some(Running { shared, stop, pad, saved: false });
     Ok(())
+}
+
+#[tauri::command]
+pub fn health_start(state: State<AppState>) -> Res<()> {
+    start(&state, |c| Job::Check(Box::new(Check::new(c == Connection::WiredXInput))))
+}
+
+/// Follow a calibration that's done with the controller's own buttons.
+#[tauri::command]
+pub fn calibrate_start(state: State<AppState>, kind: Kind) -> Res<()> {
+    start(&state, |_| Job::Calibration(Box::new(Calibration::new(kind))))
+}
+
+#[derive(Serialize)]
+pub struct CalibrationNow {
+    #[serde(flatten)]
+    progress: calibrate::Progress,
+    quiet: bool,
+}
+
+#[tauri::command]
+pub fn calibrate_state(state: State<AppState>) -> Res<CalibrationNow> {
+    let h = state.health.lock().map_err(err)?;
+    let s = h.as_ref().ok_or("No calibration is running.")?.shared.lock().map_err(err)?;
+    s.alive()?;
+    let Job::Calibration(c) = &s.job else { return Err("No calibration is running.".into()) };
+    Ok(CalibrationNow { progress: c.progress(), quiet: c.stage() != Stage::Done && s.last.elapsed() > QUIET })
 }
 
 #[tauri::command]
@@ -113,7 +169,9 @@ pub fn health_stop(state: State<AppState>) {
 #[tauri::command]
 pub fn health_skip(state: State<AppState>) -> Res<()> {
     let h = state.health.lock().map_err(err)?;
-    h.as_ref().ok_or("no check is running")?.shared.lock().map_err(err)?.check.skip();
+    if let Job::Check(c) = &mut h.as_ref().ok_or("No check is running.")?.shared.lock().map_err(err)?.job {
+        c.skip();
+    }
     Ok(())
 }
 
@@ -121,15 +179,14 @@ pub fn health_skip(state: State<AppState>) -> Res<()> {
 #[tauri::command]
 pub fn health_state(state: State<AppState>) -> Res<Now> {
     let mut h = state.health.lock().map_err(err)?;
-    let run = h.as_mut().ok_or("no check is running")?;
+    let run = h.as_mut().ok_or("No check is running.")?;
     let now = {
         let s = run.shared.lock().map_err(err)?;
-        if let Some(e) = &s.failed {
-            return Err(format!("Lost the controller ({e}). Is it still connected and in XInput mode?"));
-        }
-        let progress = s.check.progress();
+        s.alive()?;
+        let Job::Check(check) = &s.job else { return Err("No check is running.".into()) };
+        let progress = check.progress();
         let done = progress.step == Step::Done;
-        Now { quiet: !done && s.last.elapsed() > QUIET, report: done.then(|| s.check.report()), progress }
+        Now { quiet: !done && s.last.elapsed() > QUIET, report: done.then(|| check.report()), progress }
     };
     if let (Some(r), false) = (&now.report, run.saved) {
         run.saved = true;

@@ -26,9 +26,9 @@ const LAPS: u32 = 2;
 /// Out this far counts as rolling round the edge.
 const ROLLING: f32 = 0.6;
 /// Trigger positions (0-255): fully squeezed, clearly squeezed, let go.
-const FULL: u8 = 250;
+pub(crate) const FULL: u8 = 250;
 const SQUEEZED: u8 = 128;
-const RELEASED: u8 = 12;
+pub(crate) const RELEASED: u8 = 12;
 /// Wait for the triggers to settle before reading where they stop.
 const SETTLE: Duration = Duration::from_millis(400);
 
@@ -111,7 +111,7 @@ pub struct Live {
 }
 
 #[derive(Default, Clone)]
-struct Stick {
+pub(crate) struct Stick {
     now: (i16, i16),
     // At rest.
     n: u32,
@@ -127,6 +127,8 @@ struct Stick {
     edge: Vec<Option<f32>>,
     lap: u64,
     laps: u32,
+    /// Laps asked for.
+    goal: u32,
 }
 
 fn length(p: (i16, i16)) -> f32 {
@@ -138,14 +140,18 @@ fn percent(steps: f32) -> f32 {
 }
 
 impl Stick {
-    fn new() -> Stick {
-        Stick { edge: vec![None; DIRECTIONS], ..Default::default() }
+    pub(crate) fn new(goal: u32) -> Stick {
+        Stick { edge: vec![None; DIRECTIONS], goal, ..Default::default() }
     }
-    fn see(&mut self, raw: [u8; 2]) {
+    pub(crate) fn see(&mut self, raw: [u8; 2]) {
         self.now = (raw[0] as i16 - 128, raw[1] as i16 - 128);
     }
+    /// Steps from the centre now.
+    pub(crate) fn from_centre(&self) -> f32 {
+        length(self.now)
+    }
     fn restart_rest(&mut self) {
-        *self = Stick { now: self.now, ..Stick::new() };
+        *self = Stick { now: self.now, ..Stick::new(self.goal) };
     }
     /// Being touched: away from where this rest began, or held far out.
     fn touched(&self) -> bool {
@@ -166,7 +172,7 @@ impl Stick {
             self.spots.insert(p);
         }
     }
-    fn roll(&mut self) {
+    pub(crate) fn roll(&mut self) {
         // 127 is full travel right or down; 128 left or up.
         let (x, y) = (self.now.0 as f32 / 127.0, self.now.1 as f32 / 127.0);
         let r = x.hypot(y);
@@ -177,7 +183,7 @@ impl Stick {
         let d = (turn / 360.0 * DIRECTIONS as f32) as usize % DIRECTIONS;
         let r = (r * 1000.0).round() / 1000.0;
         self.edge[d] = Some(self.edge[d].map_or(r, |e| e.max(r)));
-        if self.laps < LAPS {
+        if self.laps < self.goal {
             self.lap |= 1 << (d / 2);
             if self.lap.count_ones() as usize == LAP_PARTS {
                 self.lap = 0;
@@ -185,10 +191,10 @@ impl Stick {
             }
         }
     }
-    fn rolled(&self) -> f32 {
-        (self.laps as f32 + self.lap.count_ones() as f32 / LAP_PARTS as f32) / LAPS as f32
+    pub(crate) fn rolled(&self) -> f32 {
+        (self.laps as f32 + self.lap.count_ones() as f32 / LAP_PARTS as f32) / self.goal as f32
     }
-    fn live(&self) -> Live {
+    pub(crate) fn live(&self) -> Live {
         Live { at: (self.now.0 as f32 / 127.0, self.now.1 as f32 / 127.0), done: self.rolled().min(1.0), edge: self.edge.clone() }
     }
     fn result(&self) -> StickResult {
@@ -213,9 +219,9 @@ impl Stick {
 }
 
 #[derive(Default, Clone)]
-struct Trigger {
-    now: u8,
-    peak: u8,
+pub(crate) struct Trigger {
+    pub(crate) now: u8,
+    pub(crate) peak: u8,
     /// Times squeezed clearly and let go again.
     pulls: u32,
     down: bool,
@@ -223,7 +229,7 @@ struct Trigger {
 }
 
 impl Trigger {
-    fn squeeze(&mut self, t: Duration) {
+    pub(crate) fn squeeze(&mut self, t: Duration) {
         self.peak = self.peak.max(self.now);
         if self.now >= SQUEEZED {
             self.down = true;
@@ -267,7 +273,7 @@ impl Check {
         let z = Duration::ZERO;
         Check {
             wired, step: Step::Rest, began: None, resting: z, touched: false,
-            left: Stick::new(), right: Stick::new(), lt: Trigger::default(), rt: Trigger::default(),
+            left: Stick::new(LAPS), right: Stick::new(LAPS), lt: Trigger::default(), rt: Trigger::default(),
             now: z, count: 0, counted: (z, z),
         }
     }

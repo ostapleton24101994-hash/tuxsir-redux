@@ -5,9 +5,11 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { profile, status, toast, profileLabel } from "../store";
-import { deadzoneAdvice, neededDeadzone, rateLine, stickLines, triggerLine, verdict, type Past, type Progress, type Report, type StickResult } from "../health";
+import { HAND, edgePath, deadzoneAdvice, neededDeadzone, rateLine, stickLines, triggerLine, verdict, type Past, type Progress, type Report, type StickResult } from "../health";
 import LiveHint from "./LiveHint.vue";
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; calibrate: [] }>();
+// Opened after a calibration: what the check before it said.
+const props = defineProps<{ calibrated?: boolean; before?: Past | null }>();
 
 const now = ref<Progress | null>(null);
 const report = ref<Report | null>(null);
@@ -54,19 +56,6 @@ const ABOUT = {
   squeeze: "Checks that each trigger reaches the end and goes all the way back. One at a time is fine.",
 } as const;
 
-// ---- drawings: 45 units is full travel
-const DEG = Math.PI / 180;
-function edgePath(edge: (number | null)[]): string {
-  let d = "", pen = false;
-  edge.forEach((r, i) => {
-    if (r === null) { pen = false; return; }
-    const a = (i + 0.5) * (360 / edge.length) * DEG, l = r * 45;
-    d += `${pen ? "L" : "M"}${(Math.cos(a) * l).toFixed(2)} ${(Math.sin(a) * l).toFixed(2)}`;
-    pen = true;
-  });
-  return d && edge.every((r) => r !== null) ? d + "Z" : d;
-}
-const HAND = [{ key: "left", stick: "left_stick", name: "left stick", title: "Left stick", c: "#338ced" }, { key: "right", stick: "right_stick", name: "right stick", title: "Right stick", c: "#e76624" }] as const;
 
 // ---- results
 const sides = computed(() => {
@@ -84,6 +73,21 @@ const triggers = computed(() => (report.value ? [{ ...triggerLine("LT", report.v
 const released = computed(() => { const r = report.value; return !!r && r.lt.reach !== null && r.rt.reach !== null && r.lt.released <= 2 && r.rt.released <= 2; });
 const speed = computed(() => rateLine(report.value?.rate ?? null, Number(profile.report_rate)));
 const top = computed(() => (report.value ? verdict(report.value, [...sides.value.flatMap((s) => s.lines), ...triggers.value, speed.value]) : null));
+// Worth calibrating: something about the sticks or triggers isn't right, or a
+// stick rests well off centre even though the deadzone hides it.
+const suggest = computed(() => !!report.value && !props.calibrated && ([...sides.value.flatMap((s) => s.lines), ...triggers.value].some((l) => l.mark === "warn") || Math.max(report.value.left.offset, report.value.right.offset) >= 4));
+const pc = (v: number | null) => (v === null ? "Not measured" : `${v}%`);
+const compare = computed(() => {
+  const a = props.before, b = report.value;
+  if (!a || !b) return [];
+  const worst = (x: number | null, y: number | null) => (x === null || y === null ? null : Math.min(x, y));
+  return [
+    { label: "Left stick rests", a: `${a.left.offset}% off centre`, b: `${b.left.offset}% off centre` },
+    { label: "Right stick rests", a: `${a.right.offset}% off centre`, b: `${b.right.offset}% off centre` },
+    { label: "Sticks reach the edge", a: pc(worst(a.left.reach, a.right.reach)), b: pc(worst(b.left.reach, b.right.reach)) },
+    { label: "Triggers reach the end", a: pc(worst(a.lt.reach, a.rt.reach)), b: pc(worst(b.lt.reach, b.rt.reach)) },
+  ];
+});
 const where = computed(() => (status.layer === "shift" ? "the shift layer" : profileLabel(status.activeProfile)));
 
 function use(stick: "left_stick" | "right_stick", name: string, v: number) {
@@ -153,6 +157,7 @@ async function save() {
         <div class="steps">
           <div v-for="(s, i) in STEPS" :key="s.id" class="st" :class="{ now: i === stepNo }"><b><i v-if="i < stepNo" class="tick">✓ </i>{{ s.title }}</b>{{ i < stepNo ? "Done" : i === stepNo ? "Now" : "Next" }}</div>
         </div>
+        <p v-if="calibrated && stepNo <= 0" class="note">Calibration finished. Now a quick health check to see how it went.</p>
         <p class="do" aria-live="polite">{{ STEPS[Math.max(0, stepNo)].say }}</p>
         <LiveHint :stale="now?.quiet ?? false" />
         <div class="live">
@@ -198,7 +203,12 @@ async function save() {
         <div v-if="top" class="card verdict">
           <span class="ic" :class="{ bad: !top.ok }">{{ top.ok ? "✓" : "!" }}</span>
           <span><b>{{ top.title }}</b><br /><span v-if="top.text" class="dim">{{ top.text }}</span><ul v-if="top.problems.length" class="dim"><li v-for="p in top.problems" :key="p">{{ p }}</li></ul></span>
-          <span class="bt"><button @click="save">Save report</button><button class="go" :disabled="!status.connected" @click="start">Check again</button></span>
+          <span class="bt"><button v-if="suggest" @click="emit('calibrate')">Calibrate…</button><button @click="save">Save report</button><button class="go" :disabled="!status.connected" @click="start">Check again</button></span>
+        </div>
+        <div v-if="compare.length" class="card">
+          <h3>Before and after calibrating</h3>
+          <div class="ba hd"><span></span><span>Before</span><span></span><span>After</span></div>
+          <div v-for="c in compare" :key="c.label" class="ba"><span>{{ c.label }}</span><span class="dim">{{ c.a }}</span><span>→</span><span>{{ c.b }}</span></div>
         </div>
         <div class="two">
           <div v-for="s in sides" :key="s.key" class="card">
@@ -247,72 +257,4 @@ async function save() {
   </div>
 </template>
 
-<style scoped>
-.veil { position: fixed; inset: 0; background: #0009; display: grid; place-items: center; z-index: 20; }
-.dlg { width: min(1020px, 95vw); max-height: 92vh; background: #1a1b1f; border: 1px solid #2f323a; border-radius: 14px; display: grid; grid-template-rows: auto minmax(0, 1fr); box-shadow: 0 20px 60px #000a; }
-.dh { display: flex; align-items: center; gap: 12px; padding: 14px 20px 8px; }
-.dh h2 { margin: 0; font-size: 19px; }
-.close { margin-left: auto; background: none; border: 0; color: #aaa; font-size: 24px; padding: 0 6px; }
-.db { overflow-y: auto; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
-.db > * { flex-shrink: 0; }
-.dim, small { color: #a0a4ad; font-size: 12.5px; font-weight: 400; }
-.card { background: #202227; border: 1px solid #2c2f37; border-radius: 10px; padding: 14px 16px; min-width: 0; }
-h3 { margin: 0; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
-h3 i { width: 9px; height: 9px; border-radius: 50%; }
-.go { background: var(--accent, #e0463f); border-color: var(--accent, #e0463f); color: #fff; }
-.ghost { background: transparent; }
-.ok::before { content: "✓ "; color: #3ecf6e; font-weight: 700; }
-.warn::before { content: "! "; color: #e9b949; font-weight: 800; }
-.none { color: #a0a4ad; }
-.tick { font-style: normal; color: #3ecf6e; }
-
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.st { padding: 10px 14px; border-radius: 10px; border: 1px solid #2c2f37; color: #a0a4ad; font-size: 13.5px; }
-.st b { display: block; }
-.st.now { border-color: var(--accent, #e0463f); background: #2a1d1f; color: #e6e7ea; }
-.do { margin: 4px 0 0; text-align: center; font-size: 21px; font-weight: 650; }
-.live { display: grid; grid-template-columns: 1fr 1fr 230px; gap: 12px; min-height: 318px; }
-.mid { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13.5px; }
-.mid h3 { align-self: flex-start; }
-.mid svg { width: 230px; height: 230px; }
-.pull { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; }
-.side p { margin: 10px 0; }
-.acts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-
-.verdict { display: flex; align-items: center; gap: 14px; }
-.verdict b { font-size: 17px; }
-.verdict ul { margin: 4px 0 0; padding-left: 18px; }
-.ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #17381f; color: #3ecf6e; font-weight: 800; font-size: 17px; flex-shrink: 0; }
-.ic.bad { background: #3a2f1a; color: #e9b949; }
-.bt { margin-left: auto; display: flex; gap: 8px; flex-shrink: 0; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.three { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
-.plots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; text-align: center; }
-.plots svg { width: 100%; max-width: 180px; display: block; margin: 0 auto 4px; }
-.f { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid #2c2f37; font-size: 13.5px; }
-.f > span:first-child { color: #a0a4ad; }
-.f.bare { border: 0; padding: 0; }
-.trig { margin-top: 10px; }
-.sug { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 9px 12px; background: #17181c; border-radius: 8px; font-size: 13.5px; min-height: 56px; }
-.sug button { flex-shrink: 0; }
-.bar { position: relative; height: 8px; border-radius: 4px; background: #33363e; margin: 5px 0 10px; }
-.bar i { display: block; height: 100%; background: #b9bdc6; border-radius: 4px; }
-.bar u { position: absolute; top: -4px; width: 2px; height: 16px; background: #e6e7ea; }
-.big { font-size: 26px; font-weight: 650; margin: 6px 0 2px; }
-.three p { margin: 10px 0 0; }
-
-.rim { fill: #101114; stroke: #555a65; stroke-width: 0.7; stroke-dasharray: 2 2; }
-.box { fill: #101114; stroke: #33363e; stroke-width: 0.7; }
-.axis { stroke: #2a2d34; stroke-width: 0.5; }
-.trace { fill: none; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
-.dot { stroke: #fff; stroke-width: 0.8; }
-.spot { stroke: #101114; stroke-width: 0.6; }
-.ringnow { fill: #ffffff0a; stroke: #a0a4ad; stroke-width: 0.8; stroke-dasharray: 2 2; }
-.ringnew { fill: none; stroke: #e6e7ea; stroke-width: 1; }
-.chart { width: 100%; display: block; margin-top: 6px; }
-.chart text { fill: #a0a4ad; font-size: 11px; }
-.chart text.lit { fill: #e6e7ea; font-size: 12px; }
-.gridline { stroke: #33363e; }
-.zone { stroke: #a0a4ad; stroke-dasharray: 3 3; }
-.mark { stroke: #202227; stroke-width: 2; }
-</style>
+<style scoped src="./check.css"></style>

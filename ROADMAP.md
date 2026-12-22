@@ -84,7 +84,7 @@ Things GameSir Connect can't do:
 - [ ] **Tools section in Settings:**
   - [x] **Controller health page:** stick drift at rest, circularity, trigger travel and the real report rate. Repeating it over time shows whether drift is creeping in
   - [x] **Automatic deadzone:** leave the sticks alone for 5 seconds and get the smallest deadzone that hides their resting noise (built into the health page)
-  - [ ] **Guided calibration:** walks through the pad's own calibration combos with live stick readings (sends nothing itself)
+  - [x] **Guided calibration:** walks through the pad's own calibration combos with live stick readings (sends nothing itself), and shows before and after
   - [ ] **Copy diagnostic report:** versions, firmware, connection and system details for bug reports, never the serial number
 - [ ] **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim
 - [ ] **Community presets:** a `presets/` folder in this repo with a form for sharing a setup; later, a list inside the app

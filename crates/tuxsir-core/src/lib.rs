@@ -5,6 +5,7 @@
 //! firmware.
 
 pub mod backup;
+pub mod calibrate;
 pub mod device;
 pub mod health;
 pub mod keys;

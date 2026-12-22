@@ -40,9 +40,9 @@
         "keys": ["M", "L4|R4"], "hold": true, "then": ["L4|R4"] }
     ]},
     { "name": "Calibration", "icon": "calibration", "items": [
-      { "combo": "Hold View + Menu + Home", "does": "Stick and trigger calibration (Home flashes white; follow the steps in the manual)", "status": "manual", "tray": false,
+      { "combo": "Hold View + Menu + Home", "does": "Stick and trigger calibration (Home flashes white; Settings → Tools guides you through it)", "status": "confirmed", "tray": false,
         "keys": ["View", "Menu", "Home"], "hold": true },
-      { "combo": "Hold M + Share 3 s (pad lying flat)", "does": "Gyro calibration", "status": "manual", "tray": false,
+      { "combo": "Hold M + Share 3 s (pad lying flat)", "does": "Gyro calibration", "status": "confirmed", "tray": false,
         "keys": ["M", "Share"], "hold": "3 s", "note": "pad lying flat" }
     ]},
     { "name": "Pairing", "icon": "pairing", "items": [
