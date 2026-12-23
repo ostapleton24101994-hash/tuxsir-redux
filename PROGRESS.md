@@ -7,9 +7,7 @@ Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → 
 
 **0.3.5 is published** (2026-12-22): live stream fix, padctl warning, starter and community presets, battery time left.
 
-**In-app updates** are built for 0.3.6. Owen's decision (2026-12-22): the signing key lives in GitHub secrets, so releases are signed when they're built. The app checks the signature and the signed file name (`app/src-tauri/src/install.rs`), installs through apt / dnf / zypper with one password prompt, or swaps the AppImage. Before publishing, `release_files_are_signed` checks the draft's files.
-
-**In-app updates** are built for 0.3.6. Owen's decision (2026-12-22): the signing key lives in GitHub secrets, so releases are signed when they're built. The app checks the signature and the signed file name (`app/src-tauri/src/install.rs`), installs through apt / dnf / zypper with one password prompt, or swaps the AppImage. Before publishing, `release_files_are_signed` checks the draft's files.
+**In-app updates** are built for 0.3.6. Owen's decision (2026-12-22): the signing key lives in GitHub secrets, so releases are signed when they're built. The app checks the signature and the signed file name (`app/src-tauri/src/install.rs`), installs through apt / dnf / zypper with one password prompt, or swaps the AppImage. Before publishing, `release_files_are_signed` checks the draft's files, and `install_release_for_real` puts the draft's .deb or .rpm on this PC through the app's own install code. The button itself can first be tried for real when a version after 0.3.6 is out.
 
 **Battery time left** is built (`crates/tuxsir-core/src/battery.rs`, `time_left` in `app/src-tauri/src/lib.rs`, learned rate in `~/Documents/TuxSir/battery.json`). Owen's decision (2026-12-22): on hover and in the tray, not in the top bar. Goes mostly by the last 15% used; the first 2 minutes after switching on or unplugging don't count. Checked with made-up drains and the levels from captures 113–123; a real play session on the dongle is still to come. Released in 0.3.5.
 

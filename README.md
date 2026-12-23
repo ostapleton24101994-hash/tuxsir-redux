@@ -39,7 +39,7 @@ GameSir Connect is the official tool for configuring GameSir controllers. It onl
 - **Starter presets:** Shooter, Racing, Souls-style, Platformer / retro and Gyro aim. Tick which parts to load; the rest of your profile stays as it is
 - **Community presets:** share a setup through a form on GitHub. Accepted ones are built into the next release
 - **Copy** one stick or trigger to the other side, or a whole profile to another slot
-- **Update notice:** tells you when a new version of the app is out (it never installs anything, and can be turned off)
+- **App updates:** tells you when a new version is out (can be turned off). Click **Install update** and it downloads the right package, checks that it's genuine, and installs it after asking for your password. Nothing is installed by itself
 - **Live view:** stick positions with deadzone rings, trigger travel, and a button tester that shows what you press and what games receive
 - **Controller health check:** measures stick drift, stick reach, trigger travel and the real report rate, suggests a deadzone, and keeps a history so you can see drift creeping in
 - **Guided calibration:** walks you through the controller's own stick, trigger and gyro calibration, then shows how it went
@@ -55,7 +55,7 @@ Planned: per-game profiles, and virtual controller modes, so that Linux can pres
 
 ## Status
 
-**Alpha (0.3.5-alpha).** Every setting in GameSir Connect is decoded, and the app and CLI read and write them on a real controller, wired and through the dongle. Expect rough edges.
+**Alpha (0.3.6-alpha).** Every setting in GameSir Connect is decoded, and the app and CLI read and write them on a real controller, wired and through the dongle. Expect rough edges.
 
 **Tested with:** GameSir Cyclone 2, pad firmware 3.2.6 and 3.5.6, dongle firmware 1.1.6 and 1.2.1, XInput mode (USB IDs `3537:1053` wired, `3537:100B` dongle). GameSir Connect 1.14.2 was the reference. Other firmware versions get a warning before anything is written.
 
@@ -129,7 +129,7 @@ These rules apply to everything in this project:
 - **Back up first.** The app saves the controller's full config the first time it sees it, and **Backups → Restore** puts it back, checking every byte.
 - **Only confirmed settings are unlocked.** Everything the app shows is confirmed by a capture (or by its mirror twin, see PROTOCOL.md). Anything still guessed is locked unless you turn on *Allow unconfirmed settings*.
 - **No root needed** for normal use: access goes through a udev rule.
-- **Private.** The app's only internet use is asking GitHub for the list of releases (at start and once a day) to tell you about updates. No controller data or settings are sent. Turn it off in Settings.
+- **Private.** The app's only internet use is asking GitHub for the list of releases (at start and once a day) to tell you about updates, and downloading an update from there if you click **Install update**. No controller data or settings are sent. Turn it off in Settings.
 
 If your controller ever acts strangely, a paperclip in the **reset hole on the back** forces it to power off.
 

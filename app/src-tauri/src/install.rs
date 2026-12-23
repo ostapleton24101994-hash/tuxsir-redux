@@ -302,6 +302,20 @@ mod tests {
         }
     }
 
+    /// Really installs a release on this PC, the way the button does, password
+    /// window included: `TUXSIR_RELEASE=folder cargo test -p tuxsir-redux install_release -- --ignored`
+    #[test]
+    #[ignore]
+    fn install_release_for_real() {
+        let dir = PathBuf::from(std::env::var("TUXSIR_RELEASE").expect("set TUXSIR_RELEASE"));
+        let p = if on_path("apt-get") { Package::Deb } else { Package::Rpm };
+        let name = p.file_name(env!("CARGO_PKG_VERSION"));
+        let data = fs::read(dir.join(&name)).unwrap();
+        let sig = fs::read_to_string(dir.join(format!("{name}.sig"))).unwrap();
+        genuine(KEY, &name, &data, &sig).unwrap();
+        install_package(&p, &name, &data).unwrap();
+    }
+
     #[test]
     fn uses_the_systems_package_manager() {
         let only = |n: &'static str| move |p: &str| p == n;

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "tuxsir-redux",
-  "version": "0.3.5-alpha",
+  "version": "0.3.6-alpha",
   "identifier": "io.github.tuxsir-redux",
   "build": {
     "beforeDevCommand": "npm run dev",
