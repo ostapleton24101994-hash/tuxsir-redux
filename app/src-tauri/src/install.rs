@@ -211,6 +211,8 @@ pub fn update_restart(app: AppHandle) -> Res<()> {
         Some(Package::AppImage(p)) => p,
         _ => INSTALLED.into(),
     };
+    // Or the new version would find this one still running and close again.
+    tauri_plugin_single_instance::destroy(&app);
     Command::new(program).spawn().map_err(|e| format!("couldn't start the new version: {e}. Quit from the tray and open it again."))?;
     crate::quit(&app);
     Ok(())

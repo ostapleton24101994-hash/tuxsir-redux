@@ -1,13 +1,13 @@
 # Progress
 
 ## Current phase
-**Alpha is public; 0.3.5 is the newest** (2026-12-22). Every setting GameSir Connect shows is decoded and confirmed (Phases 0–5), the library and CLI (6), the app (7), the dongle (8) and the public release (9) are done. [ROADMAP.md](ROADMAP.md) is the plan from here.
+**Alpha is public; 0.3.7 is the newest** (2026-12-23). Every setting GameSir Connect shows is decoded and confirmed (Phases 0–5), the library and CLI (6), the app (7), the dongle (8) and the public release (9) are done. [ROADMAP.md](ROADMAP.md) is the plan from here.
 
 Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → Tools (health, calibration, diagnostics), presets, battery time → v0.4 background connection and per-game setups → v0.5 motion → Bluetooth someday.
 
 **0.3.5 is published** (2026-12-22): live stream fix, padctl warning, starter and community presets, battery time left.
 
-**In-app updates** are built for 0.3.6. Owen's decision (2026-12-22): the signing key lives in GitHub secrets, so releases are signed when they're built. The app checks the signature and the signed file name (`app/src-tauri/src/install.rs`), installs through apt / dnf / zypper with one password prompt, or swaps the AppImage. Before publishing, `release_files_are_signed` checks the draft's files, and `install_release_for_real` puts the draft's .deb or .rpm on this PC through the app's own install code. The button itself can first be tried for real when a version after 0.3.6 is out.
+**In-app updates** are released in 0.3.6 (2026-12-23). GitHub signed all three packages, the app's check accepted them, and Owen installed the .deb through the app's own install code (password window, apt, temporary folder removed). Not tried yet: the button itself, and an install on Fedora or openSUSE. Owen's decision (2026-12-22): the signing key lives in GitHub secrets, so releases are signed when they're built. The app checks the signature and the signed file name (`app/src-tauri/src/install.rs`), installs through apt / dnf / zypper with one password prompt, or swaps the AppImage. Before publishing, `release_files_are_signed` checks the draft's files, and `install_release_for_real` puts the draft's .deb or .rpm on this PC through the app's own install code. The button itself can first be tried for real when a version after 0.3.6 is out.
 
 **Battery time left** is built (`crates/tuxsir-core/src/battery.rs`, `time_left` in `app/src-tauri/src/lib.rs`, learned rate in `~/Documents/TuxSir/battery.json`). Owen's decision (2026-12-22): on hover and in the tray, not in the top bar. Goes mostly by the last 15% used; the first 2 minutes after switching on or unplugging don't count. Checked with made-up drains and the levels from captures 113–123; a real play session on the dongle is still to come. Released in 0.3.5.
 
@@ -40,6 +40,8 @@ Agreed order (Owen, 2026-12-21): 0.3.2 safety fixes, copy and update notice → 
 - Offer PROTOCOL.md upstream to padctl and InputPlumber when Owen is ready (posts under his name).
 
 ## Done
+- 2026-12-23: **v0.3.7-alpha**: one copy at a time (`one_copy` in `app/src-tauri/src/lib.rs`; Owen had two running). "Restart now" gives up the claim before starting the new version. Tested on a hidden desktop with the controller left out. Owen will use it for the first real try of the Install update button.
+- 2026-12-23: **v0.3.6-alpha**: Install update button and signed releases.
 - 2026-12-22: **v0.3.5-alpha**: heartbeat that keeps the live stream running, padctl warning, starter presets, community presets, battery time left. Owen chose to release before the battery play test.
 - 2026-12-22: **v0.3.4-alpha**: Tools section in Settings (controller health check, guided calibration, diagnostic report) and the WebKit quit fix. All three tools tried by Owen on the real pad.
 - 2026-12-21: **v0.3.3-alpha**: named controllers (welcome box, colour, rename, name on backups and in the tray), white and black drawings matched to Owen's photo and description, one Backups window with a dropdown, tidier bottom bar, bigger settings cog. Tested by Owen on the dongle and the cable: same name both ways, no repeat welcome box or backup. The backup dropdown was only tried with a pretend controller. All per-model details are in crates/tuxsir-core/src/model.rs.

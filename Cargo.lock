@@ -3937,6 +3937,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin-single-instance"
+version = "2.5.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "726b6da0dd5bd1344f84f4108a622c07d01923baacb5c803a605189672c5352f"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "windows-sys 0.61.2",
+ "zbus 5.19.0",
+]
+
+[[package]]
 name = "tauri-runtime"
 version = "2.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4409,7 +4425,7 @@ dependencies = [
 
 [[package]]
 name = "tuxsir"
-version = "0.3.6-alpha"
+version = "0.3.7-alpha"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4422,7 +4438,7 @@ dependencies = [
 
 [[package]]
 name = "tuxsir-core"
-version = "0.3.6-alpha"
+version = "0.3.7-alpha"
 dependencies = [
  "libc",
  "serde",
@@ -4432,7 +4448,7 @@ dependencies = [
 
 [[package]]
 name = "tuxsir-redux"
-version = "0.3.6-alpha"
+version = "0.3.7-alpha"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4448,6 +4464,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-autostart",
  "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
  "tempfile",
  "toml 0.8.23",
  "tuxsir-core",

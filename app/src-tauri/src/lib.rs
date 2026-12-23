@@ -1162,10 +1162,28 @@ fn quit(app: &AppHandle) {
     }
 }
 
+/// Opening the app while it's already running (often hidden in the tray) brings
+/// back its window. Two copies would share one controller and notify twice.
+/// Must be the first plugin, so a second copy stops before it does anything.
+fn one_copy() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    // Development builds count separately from the installed app.
+    let id = if cfg!(debug_assertions) { "io.github.tuxsir-redux.dev" } else { "io.github.tuxsir-redux" };
+    tauri_plugin_single_instance::Builder::new()
+        .dbus_id(id)
+        .callback(|app, args, _| {
+            // Started hidden at login: the running copy can stay hidden too.
+            if !args.iter().any(|a| a == "--minimized") {
+                reveal(app);
+            }
+        })
+        .build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let started_hidden = std::env::args().any(|a| a == "--minimized");
     tauri::Builder::default()
+        .plugin(one_copy())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
         .manage(AppState::default())

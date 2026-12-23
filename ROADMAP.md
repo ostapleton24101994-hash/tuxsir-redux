@@ -91,6 +91,7 @@ Things GameSir Connect can't do:
 - [x] **Starter presets** (0.3.5-alpha)**:** Shooter, Racing, Souls-style, Platformer / retro, Gyro aim. Tick which parts to load (sticks, triggers, gyro, back paddles, a light colour); the rest of the profile stays as it is
 - [x] **Community presets** (0.3.5-alpha)**:** share a profile from the Config library through a form here. Accepted ones are built into the next release. Controller buttons only, no keyboard keys or macros
 - [x] **Battery time left** (0.3.5-alpha)**:** a rough "about 8 hours left" when you hover over the battery, in the tray and in the low battery notification. Shown only after watching the level drop by about 5%, and remembered for each controller
+- [x] **One copy at a time** (0.3.7-alpha)**:** opening the app while it's in the tray brings back its window instead of starting a second copy
 - [x] **Install updates from the app** (0.3.6-alpha)**:** an **Install update** button that downloads the right package, checks it's genuine, and installs it after asking for the password. Releases are signed from 0.3.6 on, so this works for the updates after it
 
 ## v0.4: Per-game profiles and unlimited profiles
